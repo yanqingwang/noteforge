@@ -18,6 +18,7 @@ Obsidian 用起来很舒服，但是太大了——不仅安装包大，启动�
 - **底部面板**：搜索 / 大纲 / 标签三页签，Ctrl+J 开合，高度可拖拽并持久化（对标 Zed 的 dock 模型）
 - **统一快捷键**：菜单、命令面板、键盘绑定同源于 `commands.ts`，改键位只改一处
 - **状态栏信息**：光标行列、选区字数、当前视图模式与两个沉浸开关同栏可见
+- **亮 / 暗主题**：语义设计令牌（`--nf-*`）单点切换，状态色按 WCAG AA 校过对比度
 - **Nextcloud 加密镜像同步**：vault 与 Nextcloud 目录 1:1 镜像，四象限增量，冲突双版本保留，双侧回收站防误删；内容 AES-256-GCM 加密后上传，服务器只存密文
 - **大 Vault 优化**：SHA256 去重 → 缓存文件树 → 内存常驻 vault
 - **源码语法高亮**：wikilink / 标题 / 加粗 / 代码着色 + 行号
@@ -25,6 +26,20 @@ Obsidian 用起来很舒服，但是太大了——不仅安装包大，启动�
 - **Obsidian 插件兼容**：直接使用官方市场的插件（装在 `.obsidian/plugins/`，与 Obsidian 共用同一目录与 `data.json`）；内置插件市场可搜索并一键安装；插件命令、视图、设置页全部接入宿主 UI
 
 **截至 2026-12-01**：对官方市场按下载量分层抽样的 121 个真实插件——**78 个完全可用**、19 个视图出错、3 个设置页出错、4 个仅加载、17 个失败。兼容层与 Obsidian 共用同一份产物（`dist-harness/obsidian-shim.mjs`），逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。明细见下方「Obsidian 插件兼容性」。
+
+## 安装
+
+现成产物（版本 0.4.1）：
+
+| 平台 | 产物 | 安装 / 运行 |
+|---|---|---|
+| **Manjaro / Arch** | `pkg/manjaro/noteforge-0.4.1-1-x86_64.pkg.tar.zst` | `sudo pacman -U noteforge-0.4.1-1-x86_64.pkg.tar.zst` |
+| Debian / Ubuntu | `target/release/bundle/deb/NoteForge_0.4.1_amd64.deb` | `sudo apt install ./NoteForge_0.4.1_amd64.deb` |
+| 任意发行版（免安装） | `target/release/bundle/appimage/NoteForge_0.4.1_amd64.AppImage` | `chmod +x NoteForge_0.4.1_amd64.AppImage && ./NoteForge_0.4.1_amd64.AppImage` |
+
+安装内容：桌面应用 `noteforge`、CLI `nf-app` / `nf-vaultgen`、桌面入口（`/usr/share/applications/noteforge.desktop`）与图标。
+同版本号重复 `pacman -U` 会提示 `reinstall?`，确认即覆盖安装；卸载 `sudo pacman -Rns noteforge`。
+产物自行构建见下方「快速构建」，Arch 包由 `pkg/manjaro/PKGBUILD` 生成。
 
 ## 图片插入与渲染设置
 
@@ -59,9 +74,12 @@ crates/
 ├── nf-app/         # 纯 CLI 版本
 src-tauri/          # Tauri 2 应用（含 sync_cmd.rs 同步命令）
 frontend/           # React 前端（Vite + TSX + CodeMirror 6）
-├── src/styles/     # tokens.css（设计令牌）+ global.css
-├── src/commands.ts # 快捷键 / 命令 / 菜单的单一真源
-└── src/editor/     # livePreview / extensions / highlight
+├── src/styles/       # tokens.css（设计令牌：明暗两套语义色）+ global.css
+├── src/commands.ts   # 快捷键 / 命令 / 菜单的单一真源（HOTKEYS 表）
+├── src/appMenus.ts   # 菜单数据（纯函数，动作由上下文注入）
+├── src/hooks/        # useEditorCursor 等
+├── src/utils/        # layout（夹取/定位）、htmlAssets（HTML 资源改写）、renderable
+└── src/editor/       # livePreview / extensions（含 LP_PALETTE 调色板表）/ highlight
 ```
 
 ## 快速构建
@@ -100,7 +118,14 @@ cargo test --workspace
 
 # 特定 crate
 cargo test -p nf-sync
+
+# 前端：类型检查 / 单测 / lint
+cd frontend && npx tsc -b
+cd frontend && npm test        # vitest：429 项 / 35 文件
+cd frontend && npm run lint    # oxlint：当前 0 警告
 ```
+
+验证记录（每轮改动的实测结果、已知限制）见 [docs/verification-log.md](docs/verification-log.md)。
 
 ## Obsidian 插件兼容性
 
