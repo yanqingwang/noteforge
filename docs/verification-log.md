@@ -219,3 +219,25 @@
 | 白字 on `--nf-brand` | 5.17 | 5.17 |
 
 清理前同位置实测：`#b25` 暗色 2.76、`#c33` 暗色 3.25、`#b45309` 暗色 3.32、`#dc2626` 暗色 3.45、`#d33` 暗色 3.65，以及亮色下 `#2a7` 2.96、`#b8860b` 3.25 —— 均低于 AA 正文门槛 4.5:1。
+
+---
+
+# 验证日志 - 2026-12-01（四）发布打包
+
+## 先修的两个构建阻断
+
+| 问题 | 处理 |
+|---|---|
+| `tauri build` 直接拒绝：`Found version mismatched Tauri packages`（Rust crate tauri 2.13 / plugin-dialog 2.9，而 npm 包还是 2.11.1 / 2.7.1） | npm 包升到 `@tauri-apps/api` 2.13.0、`@tauri-apps/plugin-dialog` 2.9.0、`@tauri-apps/cli` 2.13.0，三者用精确版本锁定（`^` 会在下次 install 漂到不匹配的 minor） |
+| bundle 元数据缺失：deb 里 `Description: (none)`、`Maintainer: noteforge` | `tauri.conf.json` 补 `publisher` / `copyright` / `category` / `shortDescription` / `longDescription` / `homepage`。注意 `category` 只接受 Tauri 的 AppCategory 枚举，写 `Office` 会报 `invalid category`，改 `Productivity` |
+
+## 验证结果
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归（版本升级后） | ✅ tsc 0 / 429 tests / 35 files / vite build 1.35s |
+| release 编译 | ✅ `Finished release profile [optimized] in 17m 07s`（LTO + codegen-units=1，16 核） |
+| deb 元数据 | ✅ `Maintainer: NoteForge (yanqingwang)`、`Homepage`、`Description` 短长两段齐全、`Depends: libwebkit2gtk-4.1-0, libgtk-3-0` |
+| deb 内容 | ✅ `usr/bin/noteforge`、`usr/share/applications/NoteForge.desktop`、`usr/share/icons/hicolor/512x512/apps/noteforge.png`、`usr/lib/NoteForge/gstreamer-1.0/libgsttauriasset.so` |
+| AppImage 冒烟 | ✅ `APPIMAGE_EXTRACT_AND_RUN=1 timeout 12 ./NoteForge_0.4.1_amd64.AppImage` → 退出码 124（仍在运行），无报错输出 |
+| AppImage 内容 | ✅ 解包 312 MiB；`AppRun`、`NoteForge.png`、`usr/share/applications/NoteForge.desktop`（Exec/Icon/Categories 正确） |

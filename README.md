@@ -67,19 +67,24 @@ frontend/           # React 前端（Vite + TSX + CodeMirror 6）
 ## 快速构建
 
 ```bash
-# 依赖（macOS）
-# Xcode Command Line Tools 自带 clang / otools / ar；webkit2gtk 走 Tauri 内置脚本自动拉取
+# 依赖
+#   macOS：Xcode Command Line Tools（自带 clang / otool / ar）
+#   Linux：libxkbcommon fontconfig libgl webkit2gtk-4.1
 
 # 前端
 cd frontend && npm install && npm run build
 
 # Tauri 应用（必须用 tauri-cli：它会注入 custom-protocol 特性，
 # 否则产物会去连 vite devUrl，真机打开是空白）
-node frontend/node_modules/@tauri-apps/cli/tauri.js build --bundles app
+# Linux 产物：target/release/bundle/{deb,appimage}/；macOS 用 --bundles app
+node frontend/node_modules/@tauri-apps/cli/tauri.js build --bundles deb,appimage
 
 # 运行（开发模式，需先 npm run dev 起 vite）
 node frontend/node_modules/@tauri-apps/cli/tauri.js dev
 ```
+
+> `@tauri-apps/api` / `plugin-*` 的 npm 版本必须与 `Cargo.lock` 中同名 crate 的 minor 一致，
+> 否则 tauri-cli 直接拒绝构建（`Found version mismatched Tauri packages`）。
 
 ### 仅 CLI 版本
 

@@ -27,6 +27,12 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "NoteForge (yanqingwang)",
+    "copyright": "Copyright © 2026 NoteForge contributors",
+    "category": "Productivity",
+    "shortDescription": "本地优先的 Markdown 知识管理桌面应用",
+    "longDescription": "NoteForge 是本地优先的 Markdown 知识管理桌面应用：CodeMirror 6 即输即显编辑、Wikilink 双链与图谱、全文搜索、Obsidian 插件兼容，以及 Nextcloud 加密镜像同步。",
+    "homepage": "https://github.com/yanqingwang/noteforge",
     "icon": [
       "icons/icon.icns",
       "icons/icon.png",

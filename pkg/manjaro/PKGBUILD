@@ -30,15 +30,18 @@ build() {
         cd "${_project_root}"
     fi
 
-    export CARGO_TARGET_DIR="${srcdir}/target"
+    # 复用项目 target 缓存（干净克隆时自然全量编译）；可用环境变量覆盖
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${_project_root}/target}"
     # Use cargo tauri build for proper asset embedding; fallback to cargo build
     cargo tauri build --no-bundle 2>/dev/null || \
     cargo build --release --workspace
+    # CLI 工具（tauri build 只产出桌面二进制）
+    cargo build --release --workspace --bins
 }
 
 check() {
     cd "${_project_root}"
-    export CARGO_TARGET_DIR="${srcdir}/target"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${_project_root}/target}"
     cargo test --release --workspace --exclude noteforge 2>/dev/null || true
 }
 
@@ -62,8 +65,14 @@ package() {
         exit 1
     fi
 
-    install -Dm755 "${srcdir}/target/release/nf-vaultgen" "${bindir}/nf-vaultgen" 2>/dev/null || true
-    install -Dm755 "${srcdir}/target/release/nf-app" "${bindir}/nf-app" 2>/dev/null || true
+    local projbin="${_project_root}/target/release"
+    for bin in nf-vaultgen nf-app; do
+        if [ -f "${srcdir}/target/release/${bin}" ]; then
+            install -Dm755 "${srcdir}/target/release/${bin}" "${bindir}/${bin}"
+        elif [ -f "${projbin}/${bin}" ]; then
+            install -Dm755 "${projbin}/${bin}" "${bindir}/${bin}"
+        fi
+    done
 
     cat > "${appdir}/noteforge.desktop" << EOF
 [Desktop Entry]
