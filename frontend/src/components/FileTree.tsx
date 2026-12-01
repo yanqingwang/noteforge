@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { FileEntry } from "../App";
 import { Icon } from "./Icon";
 import { Folder, FileText, Globe, Home } from "lucide-react";
+import { isRenderableFile } from "../utils/renderable";
 
 type SortMode = "name-asc" | "name-desc" | "modified-desc" | "modified-asc" | "size-desc" | "size-asc";
 
@@ -20,24 +21,8 @@ interface FileTreeProps {
   onStatus?: (msg: string) => void;
 }
 
-/**
- * 树中展示的文件类型：Markdown 笔记 + HTML 报告 + **插件接管的扩展名**。
- *
- * extraExts 来自插件的 `registerExtensions(['mdx'], viewType)`（如 quadrant-chart）。
- * 不把它们算进来，.mdx 这类文件在文件树和快速切换器里直接消失 ——
- * 用户根本没法打开它们，功能等于没做。
- */
-export function isRenderableFile(path: string, extraExts: readonly string[] = []): boolean {
-  if (/\.(?:md|html?)$/i.test(path)) return true;
-  if (!extraExts.length) return false;
-  const dot = path.lastIndexOf(".");
-  if (dot < 0) return false;
-  const ext = path.slice(dot + 1).toLowerCase();
-  return extraExts.some((e) => String(e).replace(/^\./, "").toLowerCase() === ext);
-}
-
 /** 收集一个文件路径的全部祖先目录（vault 相对路径） */
-export function ancestorDirs(path: string): string[] {
+function ancestorDirs(path: string): string[] {
   const parts = path.split("/");
   parts.pop();
   const dirs: string[] = [];

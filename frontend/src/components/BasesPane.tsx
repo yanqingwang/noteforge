@@ -239,7 +239,7 @@ export function BasesPane({ basePath, onNavigate, onStatus, onDirtyChange }: Bas
         </span>
         {dirty && (
           <>
-            <span style={{ ...badgeStyle(), color: "#b8860b" }} title="改动只在本次会话里，.base 文件没有被修改">
+            <span style={{ ...badgeStyle(), color: "var(--nf-warning)" }} title="改动只在本次会话里，.base 文件没有被修改">
               未保存
             </span>
             <button onClick={resetOverlay} style={btnStyle()} title="放弃本次会话里的视图改动">
@@ -277,7 +277,7 @@ export function BasesPane({ basePath, onNavigate, onStatus, onDirtyChange }: Bas
 
       {errors.length > 0 && (
         <details style={errBoxStyle()}>
-          <summary style={{ cursor: "pointer", fontSize: 12, color: "#b25" }}>
+          <summary style={{ cursor: "pointer", fontSize: 12, color: "var(--nf-danger)" }}>
             {errors.length} 处求值问题（点开看）
           </summary>
           <pre style={{ fontSize: 11, margin: "6px 0 0", whiteSpace: "pre-wrap", maxHeight: 160, overflow: "auto" }}>{errors.join("\n")}</pre>
@@ -721,7 +721,7 @@ function ToolPanel(props: {
 }
 
 /** 调插件声明的 options() 并展平分组，拿不到就当没声明（插件的 options 抛错不该挡住界面） */
-export function optionItemsOf(
+function optionItemsOf(
   options: ((cfg: never) => unknown) | undefined,
 ): BasesOption[] {
   if (!options) return [];
@@ -955,7 +955,7 @@ function errBoxStyle(): React.CSSProperties {
   return { padding: "4px 8px", background: "var(--nf-error-bg)", borderBottom: "1px solid var(--nf-error-border)" };
 }
 function errStyle(): React.CSSProperties {
-  return { padding: 10, color: "#c33", fontSize: 13 };
+  return { padding: 10, color: "var(--nf-danger)", fontSize: 13 };
 }
 function countStyle(): React.CSSProperties {
   return { fontSize: 11, opacity: 0.7 };

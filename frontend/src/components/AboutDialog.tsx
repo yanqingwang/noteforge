@@ -40,7 +40,7 @@ export default function AboutDialog({ open, onClose }: AboutDialogProps) {
         textAlign: "center",
       }}>
         <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}>
-          <NotebookPen size={48} strokeWidth={1.5} color="#3B5BDB" />
+          <NotebookPen size={48} strokeWidth={1.5} color="var(--nf-brand)" />
         </div>
         <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>NoteForge</h2>
         <p style={{ color: "var(--nf-muted)", fontSize: 14, margin: "0 0 16px" }}>
@@ -56,7 +56,7 @@ export default function AboutDialog({ open, onClose }: AboutDialogProps) {
         </table>
         <button onClick={onClose} style={{
           marginTop: 20, padding: "8px 32px", border: "none", borderRadius: 6,
-          background: "#2563eb", color: "white", fontSize: 14, cursor: "pointer",
+          background: "var(--nf-brand)", color: "var(--nf-on-brand)", fontSize: 14, cursor: "pointer",
         }}>确定</button>
       </div>
     </div>

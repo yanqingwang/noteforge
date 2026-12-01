@@ -24,7 +24,7 @@ Obsidian 用起来很舒服，但是太大了——不仅安装包大，启动�
 - **Markdown 渲染**：comrak + GFM 扩展（渲染单一准绳）
 - **Obsidian 插件兼容**：直接使用官方市场的插件（装在 `.obsidian/plugins/`，与 Obsidian 共用同一目录与 `data.json`）；内置插件市场可搜索并一键安装；插件命令、视图、设置页全部接入宿主 UI
 
-**截至 2026-12-01**：对官方市场按下载量分层抽样的 121 个真实插件——**77 个完全可用**、19 个视图出错、3 个设置页出错、4 个仅加载、18 个失败。兼容层与 Obsidian 共用同一份产物（`dist-harness/obsidian-shim.mjs`），逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。明细见下方「Obsidian 插件兼容性」。
+**截至 2026-12-01**：对官方市场按下载量分层抽样的 121 个真实插件——**78 个完全可用**、19 个视图出错、3 个设置页出错、4 个仅加载、17 个失败。兼容层与 Obsidian 共用同一份产物（`dist-harness/obsidian-shim.mjs`），逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。明细见下方「Obsidian 插件兼容性」。
 
 ## 图片插入与渲染设置
 
@@ -107,15 +107,15 @@ cargo test -p nf-sync
 
 | 判定 | 数量 |
 | --- | ---: |
-| ✅ 完全可用 | 77 |
+| ✅ 完全可用 | 78 |
 | ⚠️ 可用但视图出错 | 19 |
 | ⚠️ 可用但设置页出错 | 3 |
 | 🟡 仅加载 | 4 |
 | 📦 产物不可达 | 0 |
-| ❌ 失败 | 18 |
+| ❌ 失败 | 17 |
 | **合计** | **121** |
 
-### 完全可用插件清单（77 个，按功能分类）
+### 完全可用插件清单（78 个，按功能分类）
 
 **📊 数据视图**：Dataview、Dataview Autocompletion、Dataview Publisher、Dataview Serializer、Dataview to Properties、Dataview Toggle、Projects Plus、Smart Connections Visualizer
 
@@ -125,7 +125,7 @@ cargo test -p nf-sync
 
 **🗺 导航与大纲**：Auto Link Title、Consistent Attachments and Links、Custom File Explorer sorting、File Explorer Note Count、Find orphaned files and broken links、Outliner、Quick Explorer
 
-**📈 图表与白板**：Advanced Canvas、Charts、Charts View、Diagrams、Enhancing Mindmap、Excalidraw、Simple CanvaSearch
+**📈 图表与白板**：Advanced Canvas、Charts、Charts View、Diagrams、Enhancing Mindmap、Excalidraw、Mindmap NextGen、Simple CanvaSearch
 
 **🤖 AI 与智能体**：AI Providers、ChatGPT MD、ExcaliBrain、Karpathy LLM Wiki、Smart Second Brain、Typing Assistant、Vault Agent
 
@@ -145,7 +145,7 @@ cargo test -p nf-sync
 
 <!-- compat:end -->
 
-复跑说明：2026-12-01 这次完全可用数从 71 升到 77，**兼容层本身本轮没有改动** —— 变化的 6 个插件（ChatGPT MD、Importer、Outliner、Reminder、Simple CanvaSearch、TaskNotes）此前都被判为 `fail-harness`（harness 子进程超时/异常退出），复跑后正常通过；另有 calendar-bases、local-gpt 从 `fail-harness` 变为「仅加载」。上表与清单由 `frontend/scripts/compat/gen-readme-compat.mjs` 从 `compat-results.json` 自动生成，不要手改。
+复跑说明（2026-12-01）：完全可用数从 71 升到 78，但**兼容层这两轮没有功能性改动** —— 涨的 7 个插件此前都被判 `fail-harness`（harness 子进程超时/异常退出）：ChatGPT MD、Importer、Outliner、Reminder、Simple CanvaSearch、TaskNotes、Mindmap NextGen；另有 calendar-bases、local-gpt 从 `fail-harness` 变为「仅加载」。也就是说这个数字对 harness 的机器负载敏感，跨轮次 ±1~2 属正常抖动（本轮两次复跑分别是 77 和 78）。上表与清单由 `frontend/scripts/compat/gen-readme-compat.mjs` 从 `compat-results.json` 自动生成，不要手改。
 
 ## 架构要点
 

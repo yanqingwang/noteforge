@@ -1,100 +1,100 @@
 {
-  "generatedAt": "2026-12-01T10:54:16.002Z",
+  "generatedAt": "2026-12-01T11:54:48.084Z",
   "sampleGeneratedAt": "2026-10-07T08:51:27.194Z",
   "total": 121,
   "summary": {
-    "passed": 77,
+    "passed": 78,
     "viewError": 19,
     "settingsError": 3,
     "loadOnly": 4,
     "artifactMissing": 0,
-    "failed": 18
+    "failed": 17
   },
   "missingApi": {
     "MarkdownPreviewRenderer": 1
   },
   "usedApi": {
-    "AbstractInputSuggest": 117,
-    "App": 117,
-    "BasesEntry": 117,
-    "BasesEntryGroup": 117,
-    "BasesQueryResult": 117,
-    "BasesView": 117,
-    "BasesViewConfig": 117,
-    "ButtonComponent": 117,
-    "CodeMirror": 117,
-    "ColorComponent": 117,
-    "Component": 117,
-    "ConfirmationModal": 117,
-    "DropdownComponent": 117,
-    "Editor": 117,
-    "EditorSuggest": 117,
-    "Events": 117,
-    "ExtraButtonComponent": 117,
-    "FileSystemAdapter": 117,
-    "FuzzySuggestModal": 117,
-    "ItemView": 117,
-    "Keymap": 117,
-    "MarkdownRenderChild": 117,
-    "MarkdownRenderer": 117,
-    "MarkdownView": 117,
-    "Menu": 117,
-    "MenuItem": 117,
-    "Modal": 117,
-    "Notice": 117,
-    "Platform": 117,
-    "Plugin": 117,
-    "PluginSettingTab": 117,
-    "QueryController": 117,
-    "Scope": 117,
-    "SearchComponent": 117,
-    "SecretComponent": 117,
-    "Setting": 117,
-    "SettingGroup": 117,
-    "SettingPage": 117,
-    "SliderComponent": 117,
-    "SuggestModal": 117,
-    "TAbstractFile": 117,
-    "TFile": 117,
-    "TFolder": 117,
-    "TextAreaComponent": 117,
-    "TextComponent": 117,
-    "TextFileView": 117,
-    "ToggleComponent": 117,
-    "Value": 117,
-    "ValueComponent": 117,
-    "View": 117,
-    "WorkspaceLeaf": 117,
-    "WorkspaceSplit": 117,
-    "addIcon": 117,
-    "arrayBufferToBase64": 117,
-    "base64ToArrayBuffer": 117,
-    "debounce": 117,
-    "escapeRegExp": 117,
-    "getAllTags": 117,
-    "getFrontMatterInfo": 117,
-    "getIconIds": 117,
-    "getLinkpath": 117,
-    "htmlToMarkdown": 117,
-    "markdownToHtml": 117,
-    "moment": 117,
-    "normalizePath": 117,
-    "parseFrontMatterAliases": 117,
-    "parseFrontMatterEntry": 117,
-    "parseFrontMatterTags": 117,
-    "parseLinktext": 117,
-    "parsePropertyId": 117,
-    "parseYaml": 117,
-    "prepareFuzzySearch": 117,
-    "prepareSimpleSearch": 117,
-    "request": 117,
-    "requestUrl": 117,
-    "requireApiVersion": 117,
-    "sanitizeHTML": 117,
-    "sanitizeHTMLToDom": 117,
-    "setIcon": 117,
-    "stringifyYaml": 117,
-    "getLanguage": 19,
+    "AbstractInputSuggest": 118,
+    "App": 118,
+    "BasesEntry": 118,
+    "BasesEntryGroup": 118,
+    "BasesQueryResult": 118,
+    "BasesView": 118,
+    "BasesViewConfig": 118,
+    "ButtonComponent": 118,
+    "CodeMirror": 118,
+    "ColorComponent": 118,
+    "Component": 118,
+    "ConfirmationModal": 118,
+    "DropdownComponent": 118,
+    "Editor": 118,
+    "EditorSuggest": 118,
+    "Events": 118,
+    "ExtraButtonComponent": 118,
+    "FileSystemAdapter": 118,
+    "FuzzySuggestModal": 118,
+    "ItemView": 118,
+    "Keymap": 118,
+    "MarkdownRenderChild": 118,
+    "MarkdownRenderer": 118,
+    "MarkdownView": 118,
+    "Menu": 118,
+    "MenuItem": 118,
+    "Modal": 118,
+    "Notice": 118,
+    "Platform": 118,
+    "Plugin": 118,
+    "PluginSettingTab": 118,
+    "QueryController": 118,
+    "Scope": 118,
+    "SearchComponent": 118,
+    "SecretComponent": 118,
+    "Setting": 118,
+    "SettingGroup": 118,
+    "SettingPage": 118,
+    "SliderComponent": 118,
+    "SuggestModal": 118,
+    "TAbstractFile": 118,
+    "TFile": 118,
+    "TFolder": 118,
+    "TextAreaComponent": 118,
+    "TextComponent": 118,
+    "TextFileView": 118,
+    "ToggleComponent": 118,
+    "Value": 118,
+    "ValueComponent": 118,
+    "View": 118,
+    "WorkspaceLeaf": 118,
+    "WorkspaceSplit": 118,
+    "addIcon": 118,
+    "arrayBufferToBase64": 118,
+    "base64ToArrayBuffer": 118,
+    "debounce": 118,
+    "escapeRegExp": 118,
+    "getAllTags": 118,
+    "getFrontMatterInfo": 118,
+    "getIconIds": 118,
+    "getLinkpath": 118,
+    "htmlToMarkdown": 118,
+    "markdownToHtml": 118,
+    "moment": 118,
+    "normalizePath": 118,
+    "parseFrontMatterAliases": 118,
+    "parseFrontMatterEntry": 118,
+    "parseFrontMatterTags": 118,
+    "parseLinktext": 118,
+    "parsePropertyId": 118,
+    "parseYaml": 118,
+    "prepareFuzzySearch": 118,
+    "prepareSimpleSearch": 118,
+    "request": 118,
+    "requestUrl": 118,
+    "requireApiVersion": 118,
+    "sanitizeHTML": 118,
+    "sanitizeHTMLToDom": 118,
+    "setIcon": 118,
+    "stringifyYaml": 118,
+    "getLanguage": 20,
     "FileView": 5,
     "getIcon": 5,
     "setTooltip": 5,
@@ -304,7 +304,7 @@
         "getLanguage×1",
         "setIcon×1"
       ],
-      "ms": 2280,
+      "ms": 1694,
       "asyncErrors": [
         "sleep is not defined"
       ]
@@ -419,7 +419,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1528
+      "ms": 1271
     },
     {
       "id": "dataview",
@@ -538,7 +538,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 1717
+      "ms": 1425
     },
     {
       "id": "obsidian-tasks-plugin",
@@ -664,7 +664,7 @@
         "getLanguage×1",
         "moment×1"
       ],
-      "ms": 1842
+      "ms": 1659
     },
     {
       "id": "table-editor-obsidian",
@@ -807,7 +807,7 @@
       "topApi": [
         "addIcon×19"
       ],
-      "ms": 1800
+      "ms": 1592
     },
     {
       "id": "obsidian-git",
@@ -1014,7 +1014,7 @@
         "setIcon×11",
         "debounce×2"
       ],
-      "ms": 2696
+      "ms": 2228
     },
     {
       "id": "calendar",
@@ -1133,7 +1133,7 @@
         "moment×2",
         "debounce×1"
       ],
-      "ms": 1598,
+      "ms": 1555,
       "asyncErrors": [
         "Cannot destructure property 'vault' of 'window.app' as it is undefined."
       ]
@@ -1255,7 +1255,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 2217
+      "ms": 2018
     },
     {
       "id": "obsidian-kanban",
@@ -1370,7 +1370,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1584
+      "ms": 1305
     },
     {
       "id": "copilot",
@@ -1525,7 +1525,7 @@
         "requestUrl×2",
         "addIcon×1"
       ],
-      "ms": 2935
+      "ms": 2716
     },
     {
       "id": "realclaudian",
@@ -1633,7 +1633,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "ms": 1379
+      "ms": 1938
     },
     {
       "id": "remotely-save",
@@ -1655,7 +1655,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 92198
+      "ms": 91410
     },
     {
       "id": "obsidian-icon-folder",
@@ -1770,7 +1770,7 @@
       "topApi": [
         "getIconIds×1"
       ],
-      "ms": 1395
+      "ms": 1306
     },
     {
       "id": "quickadd",
@@ -1887,7 +1887,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1589
+      "ms": 1513
     },
     {
       "id": "editing-toolbar",
@@ -2106,7 +2106,7 @@
         "requireApiVersion×3",
         "debounce×1"
       ],
-      "ms": 2422
+      "ms": 1796
     },
     {
       "id": "omnisearch",
@@ -2128,7 +2128,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 91366
+      "ms": 91075
     },
     {
       "id": "tasknotes",
@@ -2323,7 +2323,7 @@
         "setIcon×1",
         "setTooltip×1"
       ],
-      "ms": 2785
+      "ms": 1855
     },
     {
       "id": "obsidian-minimal-settings",
@@ -2484,7 +2484,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1593
+      "ms": 954
     },
     {
       "id": "obsidian-importer",
@@ -2598,7 +2598,7 @@
       "topApi": [
         "getLanguage×1"
       ],
-      "ms": 2017
+      "ms": 1183
     },
     {
       "id": "obsidian-outliner",
@@ -2719,7 +2719,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1830
+      "ms": 950
     },
     {
       "id": "homepage",
@@ -2835,7 +2835,7 @@
       "topApi": [
         "getLanguage×1"
       ],
-      "ms": 1775
+      "ms": 915
     },
     {
       "id": "smart-connections",
@@ -2949,7 +2949,7 @@
       "topApi": [
         "addIcon×11"
       ],
-      "ms": 1569
+      "ms": 885
     },
     {
       "id": "recent-files-obsidian",
@@ -3065,7 +3065,7 @@
       "topApi": [
         "addIcon×1"
       ],
-      "ms": 1849
+      "ms": 957
     },
     {
       "id": "obsidian-linter",
@@ -3195,7 +3195,7 @@
         "getLanguage×3",
         "debounce×1"
       ],
-      "ms": 2166
+      "ms": 1195
     },
     {
       "id": "tag-wrangler",
@@ -3358,7 +3358,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1438
+      "ms": 907
     },
     {
       "id": "obsidian42-brat",
@@ -3490,7 +3490,7 @@
         "requireApiVersion×2",
         "addIcon×1"
       ],
-      "ms": 1731
+      "ms": 947
     },
     {
       "id": "obsidian-livesync",
@@ -3657,7 +3657,7 @@
         "debounce×1",
         "getLanguage×1"
       ],
-      "ms": 2553,
+      "ms": 1717,
       "asyncErrors": [
         "Local database is not ready yet."
       ]
@@ -3814,7 +3814,7 @@
         "addIcon×25",
         "requireApiVersion×2"
       ],
-      "ms": 1576,
+      "ms": 1071,
       "asyncErrors": [
         "Method computeFileMetadataAsync does not exist on target",
         "Cannot read properties of undefined (reading 'file-properties')",
@@ -3846,7 +3846,7 @@
       "bytes": 1088807,
       "manifestVersion": "0.40.31",
       "ref": "cache",
-      "errorStack": "TypeError: this.component.load is not a function |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:87830) |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138235) |     at n.open (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:4225:8) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138211) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3)",
+      "errorStack": "TypeError: this.component.load is not a function |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:87830) |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138235) |     at n.open (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:4233:8) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138211) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9311:3)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -3933,7 +3933,7 @@
       "topApi": [
         "requireApiVersion×2"
       ],
-      "ms": 1430
+      "ms": 958
     },
     {
       "id": "periodic-notes",
@@ -4060,7 +4060,7 @@
         "addIcon×5",
         "setIcon×2"
       ],
-      "ms": 1564
+      "ms": 960
     },
     {
       "id": "obsidian-advanced-uri",
@@ -4182,7 +4182,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1585
+      "ms": 971
     },
     {
       "id": "better-word-count",
@@ -4297,7 +4297,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 1623
+      "ms": 990
     },
     {
       "id": "various-complements",
@@ -4408,7 +4408,7 @@
       "topApi": [
         "debounce×3"
       ],
-      "ms": 1390
+      "ms": 870
     },
     {
       "id": "image-converter",
@@ -4527,7 +4527,7 @@
         "setTooltip×8",
         "debounce×2"
       ],
-      "ms": 1742
+      "ms": 1047
     },
     {
       "id": "obsidian-hider",
@@ -4639,7 +4639,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1647
+      "ms": 955
     },
     {
       "id": "obsidian-full-calendar",
@@ -4758,7 +4758,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1756
+      "ms": 1028
     },
     {
       "id": "folder-notes",
@@ -4885,7 +4885,7 @@
       "topApi": [
         "requireApiVersion×1"
       ],
-      "ms": 1593
+      "ms": 1005
     },
     {
       "id": "media-extended",
@@ -5128,7 +5128,7 @@
         "debounce×8",
         "addIcon×6"
       ],
-      "ms": 2950,
+      "ms": 1747,
       "asyncErrors": [
         "sleep is not defined",
         "this.workspace.getViewFactory is not a function",
@@ -5247,7 +5247,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1615
+      "ms": 925
     },
     {
       "id": "oz-image-plugin",
@@ -5378,7 +5378,7 @@
         "loadMathJax×1",
         "loadMermaid×1"
       ],
-      "ms": 1615
+      "ms": 975
     },
     {
       "id": "excalibrain",
@@ -5487,7 +5487,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1377
+      "ms": 1097
     },
     {
       "id": "better-export-pdf",
@@ -5598,7 +5598,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1304
+      "ms": 994
     },
     {
       "id": "mermaid-tools",
@@ -5717,7 +5717,7 @@
         "addIcon×1",
         "loadMermaid×1"
       ],
-      "ms": 1488
+      "ms": 1136
     },
     {
       "id": "obsidian-quiet-outline",
@@ -5845,7 +5845,7 @@
         "debounce×3",
         "getLanguage×1"
       ],
-      "ms": 1476,
+      "ms": 1044,
       "asyncErrors": [
         "this.app.workspace.getActiveFileView is not a function",
         "键 \"G\" 已注册（重复注册会互相覆盖）"
@@ -5983,7 +5983,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1374
+      "ms": 1112
     },
     {
       "id": "obsidian-charts",
@@ -6099,7 +6099,7 @@
       "topApi": [
         "addIcon×1"
       ],
-      "ms": 1502
+      "ms": 1102
     },
     {
       "id": "file-explorer-note-count",
@@ -6210,7 +6210,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 1250
+      "ms": 968
     },
     {
       "id": "colored-text",
@@ -6330,7 +6330,7 @@
       "topApi": [
         "setIcon×1"
       ],
-      "ms": 1259
+      "ms": 960
     },
     {
       "id": "code-styler",
@@ -6450,7 +6450,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1371
+      "ms": 1084
     },
     {
       "id": "obsidian-enhancing-mindmap",
@@ -6571,7 +6571,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1382
+      "ms": 1122
     },
     {
       "id": "colored-tags",
@@ -6681,7 +6681,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1176,
+      "ms": 968,
       "asyncErrors": [
         "metadataCache.getTags is not a function"
       ]
@@ -6846,7 +6846,7 @@
         "debounce×2",
         "normalizePath×2"
       ],
-      "ms": 1248
+      "ms": 1071
     },
     {
       "id": "find-unlinked-files",
@@ -6966,7 +6966,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1362
+      "ms": 973
     },
     {
       "id": "obsidian-file-color",
@@ -7077,7 +7077,7 @@
       "topApi": [
         "debounce×2"
       ],
-      "ms": 1272,
+      "ms": 1019,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'settings')"
       ]
@@ -7109,7 +7109,7 @@
       "bytes": 172982,
       "manifestVersion": "0.14.0",
       "ref": "cache",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'body') |     at SuperchargedLinks.initModalObservers (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1614:35) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1500:18) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3) |     at SuperchargedLinks.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1498:28) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'body') |     at SuperchargedLinks.initModalObservers (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1614:35) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1500:18) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9311:3) |     at SuperchargedLinks.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1498:28) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -7195,7 +7195,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 1168
+      "ms": 890
     },
     {
       "id": "drawio-obsidian",
@@ -7322,7 +7322,7 @@
       "topApi": [
         "addIcon×2"
       ],
-      "ms": 1715,
+      "ms": 1432,
       "asyncErrors": [
         "Cannot read properties of null (reading 'style')"
       ]
@@ -7440,7 +7440,7 @@
         "addIcon×6",
         "sanitizeHTMLToDom×5"
       ],
-      "ms": 1308
+      "ms": 1003
     },
     {
       "id": "nutstore-sync",
@@ -7565,7 +7565,7 @@
         "normalizePath×1",
         "moment×1"
       ],
-      "ms": 1767
+      "ms": 1388
     },
     {
       "id": "google-calendar",
@@ -7587,7 +7587,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 180132
+      "ms": 180130
     },
     {
       "id": "novel-word-count",
@@ -7721,7 +7721,7 @@
         "parseFrontMatterAliases×5",
         "debounce×3"
       ],
-      "ms": 1251
+      "ms": 1031
     },
     {
       "id": "calendarium",
@@ -7850,7 +7850,7 @@
       "topApi": [
         "addIcon×3"
       ],
-      "ms": 1156
+      "ms": 924
     },
     {
       "id": "google-drive-sync",
@@ -7961,7 +7961,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 1177
+      "ms": 1031
     },
     {
       "id": "todoist-sync-plugin",
@@ -8081,7 +8081,7 @@
       "topApi": [
         "setIcon×7"
       ],
-      "ms": 1291
+      "ms": 1167
     },
     {
       "id": "heatmap-calendar",
@@ -8192,7 +8192,7 @@
       "topApi": [
         "setIcon×1"
       ],
-      "ms": 1207
+      "ms": 1050
     },
     {
       "id": "obsidian-task-progress-bar",
@@ -8296,7 +8296,7 @@
       "apiErrors": {},
       "bytes": 2705895,
       "manifestVersion": "10.1.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "task-genius-onboarding: this.skipButton.buttonEl.toggleVisibility is not a function",
         "fluent-task-genius-view: Cannot read properties of undefined (reading 'setText')",
@@ -8399,7 +8399,7 @@
         "requestUrl×1",
         "moment×1"
       ],
-      "ms": 24855
+      "ms": 2555
     },
     {
       "id": "mousewheel-image-zoom",
@@ -8508,7 +8508,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1142
+      "ms": 1094
     },
     {
       "id": "quick-explorer",
@@ -8678,7 +8678,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1231
+      "ms": 1018
     },
     {
       "id": "obsidian-paste-image-rename",
@@ -8790,7 +8790,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1384
+      "ms": 1076
     },
     {
       "id": "obsidian-local-images-plus",
@@ -8898,7 +8898,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "ms": 1274
+      "ms": 944
     },
     {
       "id": "fast-note-sync",
@@ -9025,7 +9025,7 @@
         "addIcon×7",
         "normalizePath×2"
       ],
-      "ms": 1579
+      "ms": 1092
     },
     {
       "id": "canvas-mindmap",
@@ -9154,7 +9154,7 @@
         "setIcon×2",
         "setTooltip×2"
       ],
-      "ms": 1426,
+      "ms": 982,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'setText')"
       ]
@@ -9269,7 +9269,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1409
+      "ms": 1020
     },
     {
       "id": "consistent-attachments-and-links",
@@ -9385,7 +9385,7 @@
       "topApi": [
         "getLanguage×1"
       ],
-      "ms": 1503
+      "ms": 1041
     },
     {
       "id": "obsidian-rollover-daily-todos",
@@ -9499,7 +9499,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 2069,
+      "ms": 1593,
       "asyncErrors": [
         "Cannot destructure property 'template' of 'main.getDailyNoteSettings(...)' as it is undefined."
       ]
@@ -9625,7 +9625,7 @@
       "topApi": [
         "requestUrl×2"
       ],
-      "ms": 1756
+      "ms": 1148
     },
     {
       "id": "journals",
@@ -9768,7 +9768,7 @@
         "moment×3",
         "getLanguage×1"
       ],
-      "ms": 1772,
+      "ms": 1218,
       "asyncErrors": [
         "e.clone is not a function",
         "xY(...).startOf is not a function"
@@ -9887,7 +9887,7 @@
         "Plugin×1",
         "PluginSettingTab×1"
       ],
-      "ms": 1481
+      "ms": 1007
     },
     {
       "id": "obsidian-mindmap-nextgen",
@@ -9895,21 +9895,120 @@
       "category": "图谱白板",
       "downloads": 126958,
       "repo": "james-tindal/obsidian-mindmap-nextgen",
-      "status": "fail-harness",
-      "phase": "harness",
-      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
-      "commands": 0,
-      "views": 0,
-      "settingTabs": 0,
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 2,
+      "views": 1,
+      "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
-      "commandIds": [],
-      "viewShells": {},
+      "commandIds": [
+        "obsidian-mindmap-nextgen:mindmapnextgen:unpinned",
+        "obsidian-mindmap-nextgen:mindmapnextgen:pinned"
+      ],
+      "viewShells": {
+        "mindmap-nextgen-plugin": {
+          "children": 0,
+          "textLen": 0,
+          "tags": []
+        }
+      },
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 91195
+      "bytes": 10651766,
+      "manifestVersion": "1.17.0",
+      "ref": "ghfast.top/releases/latest",
+      "settingRows": 32,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLanguage",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [
+        "getLanguage×2"
+      ],
+      "ms": 49004
     },
     {
       "id": "obsidian-markdown-formatting-assistant-plugin",
@@ -10078,7 +10177,7 @@
         "addIcon×79",
         "debounce×1"
       ],
-      "ms": 1477
+      "ms": 1083
     },
     {
       "id": "auto-note-mover",
@@ -10190,7 +10289,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1531
+      "ms": 907
     },
     {
       "id": "calendar-bases",
@@ -10298,7 +10397,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1432
+      "ms": 945
     },
     {
       "id": "simple-canvasearch",
@@ -10409,7 +10508,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1444
+      "ms": 918
     },
     {
       "id": "actions-uri",
@@ -10521,7 +10620,7 @@
         "normalizePath×57",
         "debounce×1"
       ],
-      "ms": 1346
+      "ms": 957
     },
     {
       "id": "local-gpt",
@@ -10638,7 +10737,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1516
+      "ms": 939
     },
     {
       "id": "obsidian-shellcommands",
@@ -10751,7 +10850,7 @@
       "topApi": [
         "getIconIds×1"
       ],
-      "ms": 1295
+      "ms": 834
     },
     {
       "id": "obsidian-chartsview-plugin",
@@ -10865,7 +10964,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1898
+      "ms": 1284
     },
     {
       "id": "tldraw",
@@ -10980,7 +11079,7 @@
         "addIcon×2",
         "getIcon×1"
       ],
-      "ms": 1590
+      "ms": 982
     },
     {
       "id": "tasks-calendar-wrapper",
@@ -11098,7 +11197,7 @@
       "topApi": [
         "moment×3"
       ],
-      "ms": 1490
+      "ms": 1025
     },
     {
       "id": "task-board",
@@ -11228,7 +11327,7 @@
         "sanitizeHTMLToDom×6",
         "getLanguage×1"
       ],
-      "ms": 1624,
+      "ms": 1053,
       "asyncErrors": [
         "createSvg is not defined"
       ]
@@ -11347,7 +11446,7 @@
       "topApi": [
         "addIcon×3"
       ],
-      "ms": 2099
+      "ms": 1569
     },
     {
       "id": "smart-second-brain",
@@ -11509,7 +11608,7 @@
         "getLanguage×1",
         "requestUrl×1"
       ],
-      "ms": 2876,
+      "ms": 2202,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'addEventListener')"
       ]
@@ -11624,7 +11723,7 @@
         "addIcon×20",
         "sanitizeHTMLToDom×1"
       ],
-      "ms": 1387
+      "ms": 960
     },
     {
       "id": "taskchute-plus",
@@ -11766,7 +11865,7 @@
         "normalizePath×16",
         "getLanguage×2"
       ],
-      "ms": 1588
+      "ms": 1149
     },
     {
       "id": "karpathywiki",
@@ -11894,7 +11993,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1893
+      "ms": 1239
     },
     {
       "id": "colored-tags-wrangler",
@@ -12007,7 +12106,7 @@
       "topApi": [
         "debounce×3"
       ],
-      "ms": 1378
+      "ms": 980
     },
     {
       "id": "typing-assistant",
@@ -12154,7 +12253,7 @@
         "setIcon×31",
         "debounce×1"
       ],
-      "ms": 1456
+      "ms": 984
     },
     {
       "id": "OA-file-hider",
@@ -12265,7 +12364,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1281
+      "ms": 962
     },
     {
       "id": "fileorganizer2000",
@@ -12394,7 +12493,7 @@
       "topApi": [
         "normalizePath×1"
       ],
-      "ms": 1736
+      "ms": 1065
     },
     {
       "id": "auto-template-trigger",
@@ -12503,7 +12602,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1275
+      "ms": 950
     },
     {
       "id": "smart-connections-visualizer",
@@ -12619,7 +12718,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1511
+      "ms": 1040
     },
     {
       "id": "social-archiver",
@@ -12788,7 +12887,7 @@
         "getLanguage×2",
         "requestUrl×1"
       ],
-      "ms": 4176
+      "ms": 2703
     },
     {
       "id": "obsidian-hotkeys-for-templates",
@@ -12900,7 +12999,7 @@
         "Plugin×1",
         "PluginSettingTab×1"
       ],
-      "ms": 1375
+      "ms": 931
     },
     {
       "id": "smart-templates",
@@ -13008,7 +13107,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "ms": 1307
+      "ms": 806
     },
     {
       "id": "obsidian-plugin-prettier",
@@ -13120,7 +13219,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1592
+      "ms": 1071
     },
     {
       "id": "dataview-serializer",
@@ -13239,7 +13338,7 @@
       "topApi": [
         "debounce×2"
       ],
-      "ms": 1638
+      "ms": 1087
     },
     {
       "id": "statusbar-organizer",
@@ -13348,7 +13447,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1434
+      "ms": 878
     },
     {
       "id": "obsidian-notes-from-template",
@@ -13459,7 +13558,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1641
+      "ms": 968
     },
     {
       "id": "dataview-publisher",
@@ -13572,7 +13671,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1540
+      "ms": 955
     },
     {
       "id": "dataview-properties",
@@ -13686,7 +13785,7 @@
         "sanitizeHTMLToDom×4",
         "debounce×1"
       ],
-      "ms": 1669,
+      "ms": 1034,
       "asyncErrors": [
         "Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'."
       ]
@@ -13801,7 +13900,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1688
+      "ms": 959
     },
     {
       "id": "obs-projects-plus",
@@ -13936,7 +14035,7 @@
         "getLanguage×2",
         "addIcon×1"
       ],
-      "ms": 2118
+      "ms": 1502
     },
     {
       "id": "default-template",
@@ -14045,7 +14144,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1423
+      "ms": 984
     },
     {
       "id": "macros",
@@ -14161,7 +14260,7 @@
       "topApi": [
         "setIcon×8"
       ],
-      "ms": 1651
+      "ms": 1018
     },
     {
       "id": "settings-sidebar-organizer",
@@ -14270,7 +14369,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1317
+      "ms": 981
     },
     {
       "id": "note-archiver",
@@ -14383,7 +14482,7 @@
       "topApi": [
         "normalizePath×1"
       ],
-      "ms": 1322
+      "ms": 965
     },
     {
       "id": "auto-file-organizer",
@@ -14494,7 +14593,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1509
+      "ms": 968
     },
     {
       "id": "auto-archive",
@@ -14603,7 +14702,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1467
+      "ms": 924
     },
     {
       "id": "dataview-autocompletion",
@@ -14712,7 +14811,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1471
+      "ms": 977
     },
     {
       "id": "projects-manager",
@@ -14830,7 +14929,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1552
+      "ms": 963
     },
     {
       "id": "dataview-toggle",
@@ -14940,7 +15039,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 1479
+      "ms": 893
     },
     {
       "id": "vault-agent",
@@ -15059,7 +15158,7 @@
       "topApi": [
         "setIcon×4"
       ],
-      "ms": 1682
+      "ms": 1079
     }
   ]
 }

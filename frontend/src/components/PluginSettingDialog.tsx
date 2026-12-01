@@ -120,7 +120,7 @@ export default function PluginSettingDialog({ pluginId, onClose }: PluginSetting
           </div>
         )}
         {error && (
-          <div style={{ padding: "8px 14px", fontSize: 12, color: "#d33", borderBottom: border }}>{error}</div>
+          <div style={{ padding: "8px 14px", fontSize: 12, color: "var(--nf-danger)", borderBottom: border }}>{error}</div>
         )}
 
         <div ref={bodyRef} style={{ flex: 1, overflow: "auto", padding: "6px 16px 14px" }} />

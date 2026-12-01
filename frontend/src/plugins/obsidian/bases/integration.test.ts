@@ -155,6 +155,6 @@ describe("Bases 全栈", () => {
     // 坏 YAML → 空对象 + 记进 issues（静默当空会变成一个安静的 bug）
     expect(api.metadataCache.getCache("bad.md")?.frontmatter).toEqual({});
     // ok 的 frontmatter 仍然是真类型
-    expect((api.metadataCache.getCache("ok.md")?.frontmatter as Record<string, unknown>).a).toBe(1);
+    expect((api.metadataCache.getCache("ok.md")?.frontmatter as Record<string, unknown> | undefined)?.a).toBe(1);
   });
 });

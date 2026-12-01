@@ -225,16 +225,16 @@ function mkMoment(v?: DateLike): MomentLike {
     startOf: (unit) => {
       const d = new Date(toDate(v).valueOf());
       if (unit === "day") d.setHours(0, 0, 0, 0);
-      else if (unit === "month") d.setDate(1), d.setHours(0, 0, 0, 0);
-      else if (unit === "year") d.setMonth(0, 1), d.setHours(0, 0, 0, 0);
+      else if (unit === "month") { d.setDate(1); d.setHours(0, 0, 0, 0); }
+      else if (unit === "year") { d.setMonth(0, 1); d.setHours(0, 0, 0, 0); }
       else if (unit === "hour") d.setMinutes(0, 0, 0);
       return mkMoment(d);
     },
     endOf: (unit) => {
       const d = new Date(toDate(v).valueOf());
       if (unit === "day") d.setHours(23, 59, 59, 999);
-      else if (unit === "month") d.setMonth(d.getMonth() + 1, 0), d.setHours(23, 59, 59, 999);
-      else if (unit === "year") d.setMonth(11, 31), d.setHours(23, 59, 59, 999);
+      else if (unit === "month") { d.setMonth(d.getMonth() + 1, 0); d.setHours(23, 59, 59, 999); }
+      else if (unit === "year") { d.setMonth(11, 31); d.setHours(23, 59, 59, 999); }
       else if (unit === "hour") d.setMinutes(59, 59, 999);
       return mkMoment(d);
     },

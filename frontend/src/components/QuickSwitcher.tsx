@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { isRenderableFile } from "./FileTree";
+import { isRenderableFile } from "../utils/renderable";
 import { Icon } from "./Icon";
 import { FileText, Globe } from "lucide-react";
 import { rankCandidates } from "../utils/matchScore";

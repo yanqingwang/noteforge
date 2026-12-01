@@ -180,3 +180,42 @@
 **界面验证方式**：Tauri 窗口在 Wayland 下无法脚本化置前（`wmctrl`/`xdotool` 缺失、KWin 脚本接口只读），改为用 Chrome automation（端口 9360）在同一份前端产物上注入 `localStorage` 主题值并触发 Ctrl+J，取真实渲染截图 + 计算样式 —— 验证的是真实组件与真实 CSS 变量，不是源码文本断言。验证用的临时默认值已回滚（`theme` 恢复读 `nf-theme`、`bottomDockVisible` 恢复 `false`）。
 
 **已知限制**：Wayland 无脚本化键鼠注入，桌面应用窗口未做点击级验证；插件兼容回归跑在 Node + jsdom 的 shim harness 上，不覆盖真实 WebView。
+
+---
+
+# 验证日志 - 2026-12-01（三）遗留发现清理
+
+## 范围
+
+| 发现 | 处理 |
+|---|---|
+| `frontend/src/components/Toolbar.tsx` 零引用、硬编码浅色主题 | 删除（34 行）；全仓确认无 import |
+| 13 处硬编码状态色，暗色下对比度不足（最低 2.76:1） | 提为语义令牌 `--nf-danger/--nf-warning/--nf-success/--nf-brand/--nf-on-brand`，明暗两套按 WCAG AA 重算 |
+| `editor/extensions.ts` 38 处 `dark ? … : …` 散落三元 | 收敛为 `LP_PALETTE` 调色板表；**颜色值逐字节不变**（用一次性等价性测试比对新旧 `JSON.stringify` 后删除） |
+| 编辑菜单「复制」是无动作死项 | 接线到 CM 选区 + `navigator.clipboard`（上一轮提交已完成） |
+| `readNoteRef` 只在「打开 Vault」对话框里赋值 | 移到组件体与 `activeFileRef` / `newNoteRef` 同处赋值；修复自动恢复 vault 时插件 `openFile` 静默失效 |
+| oxlint 12 条告警（unused catch、`no-useless-escape`、`exhaustive-deps`、`only-export-components`、逗号表达式、`this` 别名、测试里的可选链） | 逐条消除；`pluginTick` 一处为「失效触发器」误报，按仓库既有写法加注释 + `eslint-disable-next-line` |
+
+## 验证结果
+
+| 检查项 | 结果 |
+|---|---|
+| `oxlint src/` | ✅ **0 warnings**（清理前 24 条） |
+| `tsc -b` | ✅ EXIT=0 |
+| 前端全量测试 | ✅ 429 passed / 35 files（较清理前 +5：新增 `theme.test.ts` 调色板守卫） |
+| `vite build` | ✅ built in 1.68s |
+| 主题等价性 | ✅ 一次性测试比对 `lpThemeStyles(false/true)` 与重构前 `JSON.stringify` 完全一致，随后删除临时文件 |
+| 令牌解析（真实浏览器） | ✅ 亮/暗两套 6 个变量 `getComputedStyle` 取值均为预期；对比度实测见下表 |
+| 令牌表一致性 | ✅ 亮/暗两块变量集合核对：暗色块不含亮色缺失项（`--nf-font/--nf-radius/--nf-row-h` 为与主题无关的密度变量，只定义一次）；修复了本轮一度漏掉的暗色 `--nf-shadow` / `--nf-overlay` |
+| Obsidian 插件兼容回归 | ✅ **完全可用 78/121**（失败 17），与本轮干净复跑的 77 相比唯一变化是 `obsidian-mindmap-nextgen` 由 `fail-harness` 变 `pass` —— **无插件回退**；兼容层的 4 处 lint 改动语义等价（逗号表达式拆句、catch 参数、显式两步断言、`this` 存储加注释） |
+
+### 状态色对比度（WCAG 相对亮度计算）
+
+| 令牌 | 亮色（底色 #ffffff） | 暗色（底色 #1e1e1e） |
+|---|---:|---:|
+| `--nf-danger` | 5.14 | 5.51 |
+| `--nf-warning` | 5.54 | 7.52 |
+| `--nf-success` | 5.32 | 7.97 |
+| 白字 on `--nf-brand` | 5.17 | 5.17 |
+
+清理前同位置实测：`#b25` 暗色 2.76、`#c33` 暗色 3.25、`#b45309` 暗色 3.32、`#dc2626` 暗色 3.45、`#d33` 暗色 3.65，以及亮色下 `#2a7` 2.96、`#b8860b` 3.25 —— 均低于 AA 正文门槛 4.5:1。

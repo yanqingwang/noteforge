@@ -278,7 +278,7 @@ export function summaryValue(
     };
     try {
       return evalExpr(customSrc, scope);
-    } catch (e) {
+    } catch {
       // 汇总公式写错不该让整表崩：给空值，错误由调用方另行提示
       return NULL;
     }

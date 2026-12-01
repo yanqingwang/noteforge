@@ -5,7 +5,7 @@
  * 走 jsDelivr 取，避免本机到 github.com 不通。索引有 2.5MB，缓存在 localStorage 24h。
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { obsidianRuntime, type PluginSummary } from "../plugins/obsidianRuntime";
 import { categorizePlugin, categoryLabel, categoryOrder } from "../plugins/categorize";
@@ -180,18 +180,18 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
   const fg = "var(--nf-text)";
   const border = "1px solid var(--nf-border)";
 
-  const refreshInstalled = async () => {
+  const refreshInstalled = useCallback(async () => {
     try {
       const list = await invoke<InstalledPlugin[]>("list_plugins", { vaultRoot: vaultPath });
       setInstalled(list);
     } catch (e) {
       setStatus(`读取已安装插件失败：${e instanceof Error ? e.message : String(e)}`);
     }
-  };
+  }, [vaultPath]);
 
   useEffect(() => {
     void refreshInstalled();
-  }, [vaultPath]);
+  }, [refreshInstalled]);
 
   const install = async (e: MarketEntry) => {
     setInstalling(e.id);
@@ -309,10 +309,10 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
                         <div style={{ opacity: 0.65, fontSize: 12, marginTop: 2 }}>{p.description}</div>
                         <div style={{ opacity: 0.5, fontSize: 11, marginTop: 2 }}>
                           {p.author} · {Math.round(p.bytes / 1024)} KB · {p.id}
-                          {!p.has_main && <span style={{ color: "#d33" }}> · 缺少 main.js</span>}
-                          {p.enabled && rt?.error && <span style={{ color: "#d33" }}> · 加载失败：{rt.error}</span>}
+                          {!p.has_main && <span style={{ color: "var(--nf-danger)" }}> · 缺少 main.js</span>}
+                          {p.enabled && rt?.error && <span style={{ color: "var(--nf-danger)" }}> · 加载失败：{rt.error}</span>}
                           {p.enabled && !rt?.error && rt?.loaded && (
-                            <span style={{ color: "#2a7" }}> · 已加载（命令 {rt.commands.length} / 视图 {rt.views.length}）</span>
+                            <span style={{ color: "var(--nf-success)" }}> · 已加载（命令 {rt.commands.length} / 视图 {rt.views.length}）</span>
                           )}
                         </div>
                       </div>

@@ -27,6 +27,12 @@
   --nf-error-bg: #fff5f5;
   --nf-error-border: #f0d0d0;
   --nf-warn-border: #e0d0a0;
+  /* 状态色：明暗各一套，按 WCAG AA（正文 ≥4.5:1）校过 */
+  --nf-danger: #c33;
+  --nf-warning: #8a6100;
+  --nf-success: #1f7a4d;
+  --nf-brand: #2563eb;
+  --nf-on-brand: #ffffff;
   --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   --nf-overlay: rgba(0, 0, 0, 0.3);
 
@@ -62,6 +68,11 @@
   --nf-error-bg: #2a1f1f;
   --nf-error-border: #4a2a2a;
   --nf-warn-border: #5a4a20;
+  --nf-danger: #ef6a6a;
+  --nf-warning: #e0a33e;
+  --nf-success: #4ec98a;
+  --nf-brand: #2563eb;
+  --nf-on-brand: #ffffff;
   --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   --nf-overlay: rgba(0, 0, 0, 0.55);
 }

@@ -13,7 +13,8 @@ import { FileText } from "lucide-react";
 import { editorBridge, EchoTracker, emitCursor } from "../editor/bridge";
 import type { OutlineItem } from "../editor/bridge";
 import { extractOutline } from "../editor/bridge";
-import HtmlViewer, { resolveVaultPath } from "./HtmlViewer";
+import HtmlViewer from "./HtmlViewer";
+import { resolveVaultPath } from "../utils/htmlAssets";
 import { resolveWikilink } from "../editor/wikilink";
 import { findAnchorPos } from "../editor/anchor";
 
@@ -281,7 +282,7 @@ const EditorPane = memo(function EditorPane({
       prevModeRef.current = mode;
       if (!showHtml) view.focus();
     }
-  }, [mode, theme, vaultConfig, resolveImageSrc, showHtml, focusMode, typewriterMode]);
+  }, [mode, theme, vaultConfig, resolveImageSrc, showHtml, focusMode, typewriterMode, getTags, resolveLink, getAttachConfig, getActiveFile]);
 
   // ── 外部内容变化（文件切换 / 缓存加载）→ 全文替换 ──
   useEffect(() => {

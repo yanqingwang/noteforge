@@ -83,7 +83,7 @@ export function ImageViewer({ filePath }: { filePath: string }) {
       .then(setDataUrl)
       .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)));
   }, [filePath]);
-  if (err) return <p style={{ padding: 16, color: "#d33" }}>加载失败: {err}</p>;
+  if (err) return <p style={{ padding: 16, color: "var(--nf-danger)" }}>加载失败: {err}</p>;
   if (!dataUrl) return <p style={{ padding: 16, color: "var(--nf-muted)" }}>加载中...</p>;
   return (
     <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--nf-panel)", overflow: "auto" }}>

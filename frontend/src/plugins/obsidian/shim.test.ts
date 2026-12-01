@@ -503,7 +503,9 @@ describe("导出清单", () => {
     expect(typeof req?.("os").platform).toBe("function");
     // 未提供的模块返回「调用即抛」的壳，而不是让插件拿到 undefined
     const unknownMod = req?.("some-missing-module") as { foo?: () => unknown };
-    expect(() => (unknownMod?.foo as () => unknown)()).toThrow();
+    expect(unknownMod).not.toBeNull();
+    const foo = (unknownMod as { foo: () => unknown }).foo;
+    expect(() => foo()).toThrow();
   });
 
   it("moment.localeData() 带 _week（插件读 ._week.dow）", () => {

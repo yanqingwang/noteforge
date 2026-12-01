@@ -345,7 +345,7 @@ export function makeTagSource(getTags: () => string[]) {
     if (hashPos > 0) {
       const prev = context.state.sliceDoc(hashPos - 1, hashPos);
       // # 前面是词字符/括号/# → 不是标签起始（标题记号、wikilink 锚点、URL）
-      if (/[\w\[\]#]/.test(prev)) return null;
+      if (/[\w[\]#]/.test(prev)) return null;
     }
     const filter = m.text.slice(1).toLowerCase();
     const options = getTags()
@@ -364,102 +364,149 @@ export function makeTagSource(getTags: () => string[]) {
 
 // ── 主题 ────────────────────────────────────────────────────────────
 
-const lpThemeStyles = (dark: boolean) => ({
-  "&": {
-    fontSize: "14px",
-    backgroundColor: dark ? "#1e1e1e" : "#fefefe",
-    color: dark ? "#d4d4d4" : "#24292f",
+/**
+ * 编辑器配色：亮/暗两套写死在这里。
+ *
+ * CodeMirror 主题是 JS 注入的 CSS 字符串，语法高亮又是一套独立调色板，
+ * 强行换成 CSS 变量会让 JS 侧读色（高亮混合等）拿不到值 —— 所以这里用查表，
+ * 不用 `dark ? … : …` 三元：颜色值集中一处，改配色只改这张表。
+ */
+const LP_PALETTE = {
+  light: {
+    bg: "#fefefe", fg: "#24292f", caret: "#222",
+    gutterBg: "#fafafa", gutterFg: "#bbb",
+    activeLine: "rgba(0,0,0,0.03)", activeLineGutterFg: "#666",
+    h6: "#666", del: "#999",
+    inlineCodeBg: "#f0f1f3", inlineCodeFg: "#cf222e",
+    mark: "#b3b3b3",
+    quoteBorder: "#d0d7de", quoteFg: "#57606a",
+    codeBg: "#f6f8fa",
+    tableBorder: "#d0d7de", tableSep: "#b6bdc4",
+    tableHoverBg: "#eef2f7", tableHoverSep: "#a8b2ba",
+    link: "#0969da", wikilinkBg: "#ddf4ff", wikilinkHoverBg: "#b6e0ff",
+    missingFg: "#bc4c00", missingBg: "#ffe8d6",
+    bullet: "#57606a",
+    selection: "#b4d5fe !important",
+    searchMatch: "#fff3c4", searchMatchSelected: "#ffd700",
   },
-  ".cm-scroller": {
-    fontFamily: '"SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace',
-    lineHeight: "1.7",
-    padding: "12px 16px",
+  dark: {
+    bg: "#1e1e1e", fg: "#d4d4d4", caret: "#e6e6e6",
+    gutterBg: "#252526", gutterFg: "#5a5a5a",
+    activeLine: "rgba(255,255,255,0.05)", activeLineGutterFg: "#cfcfcf",
+    h6: "#9a9a9a", del: "#808080",
+    inlineCodeBg: "#2d2d30", inlineCodeFg: "#f0a5a5",
+    mark: "#5a5a5a",
+    quoteBorder: "#3c3c3c", quoteFg: "#a0a0a0",
+    codeBg: "#252526",
+    tableBorder: "#3c3c3c", tableSep: "#4d4d4d",
+    tableHoverBg: "#2f2f33", tableHoverSep: "#5a5a5a",
+    link: "#6cb2ff", wikilinkBg: "#1c3a5e", wikilinkHoverBg: "#26507f",
+    missingFg: "#f0883e", missingBg: "#3a2a12",
+    bullet: "#8a8a8a",
+    selection: "#264f78 !important",
+    searchMatch: "#5a3d10", searchMatchSelected: "#8a5a12",
   },
-  ".cm-content": { caretColor: dark ? "#e6e6e6" : "#222" },
-  ".cm-gutters": {
-    backgroundColor: dark ? "#252526" : "#fafafa",
-    color: dark ? "#5a5a5a" : "#bbb", border: "none",
-  },
-  ".cm-activeLine": { backgroundColor: dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)" },
-  ".cm-activeLineGutter": { backgroundColor: "transparent", color: dark ? "#cfcfcf" : "#666" },
-  // Live preview 视觉
-  ".lp-heading": { fontWeight: 600 },
-  ".lp-h1": { fontSize: "1.9em", lineHeight: "1.4" },
-  ".lp-h2": { fontSize: "1.6em", lineHeight: "1.4" },
-  ".lp-h3": { fontSize: "1.35em" },
-  ".lp-h4": { fontSize: "1.2em" },
-  ".lp-h5": { fontSize: "1.1em" },
-  ".lp-h6": { fontSize: "1em", color: dark ? "#9a9a9a" : "#666" },
-  ".lp-bold": { fontWeight: 700 },
-  ".lp-italic": { fontStyle: "italic" },
-  ".lp-del": { textDecoration: "line-through", color: dark ? "#808080" : "#999" },
-  ".lp-inline-code": {
-    background: dark ? "#2d2d30" : "#f0f1f3", borderRadius: "4px",
-    padding: "1px 4px", color: dark ? "#f0a5a5" : "#cf222e", fontSize: "0.92em",
-  },
-  ".lp-mark": { color: dark ? "#5a5a5a" : "#b3b3b3" },
-  ".lp-quote": {
-    borderLeft: dark ? "3px solid #3c3c3c" : "3px solid #d0d7de",
-    paddingLeft: "10px", color: dark ? "#a0a0a0" : "#57606a",
-  },
-  ".lp-codeline": { background: dark ? "#252526" : "#f6f8fa" },
-  ".lp-codeblock": {
-    background: dark ? "#252526" : "#f6f8fa", borderRadius: "6px",
-    margin: "0", overflowX: "auto", display: "block",
-  },
-  // ── 表格（live 模式渲染成表格外观，光标行回显源码）──
-  ".lp-trow": {
-    fontFamily: "inherit", fontSize: "1em",
-    padding: "3px 0", lineHeight: "1.6",
-  },
-  ".lp-trow-head": {
-    fontWeight: 600,
-    background: dark ? "#252526" : "#f6f8fa",
-    borderTop: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderLeft: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderRight: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-  },
-  ".lp-trow-last": {
-    borderLeft: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderRight: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderBottom: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-  },
-  ".lp-trow-delim": {
-    borderBottom: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderLeft: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    borderRight: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`,
-    background: "transparent",
-  },
-  ".lp-tcell": { padding: "0 6px" },
-  ".lp-tsep": {
-    color: dark ? "#4d4d4d" : "#b6bdc4",
-    fontWeight: 400,
-  },
-  ".lp-trow:hover .lp-tcell": { background: dark ? "#2f2f33" : "#eef2f7" },
-  ".lp-trow:hover .lp-tsep": { color: dark ? "#5a5a5a" : "#a8b2ba" },
-  ".lp-link": { color: dark ? "#6cb2ff" : "#0969da", textDecoration: "underline" },
-  ".lp-wikilink": {
-    color: dark ? "#6cb2ff" : "#0969da", background: dark ? "#1c3a5e" : "#ddf4ff",
-    borderRadius: "3px", padding: "1px 4px", cursor: "pointer",
-  },
-  ".lp-wikilink:hover": { background: dark ? "#26507f" : "#b6e0ff", textDecoration: "underline" },
-  ".lp-wikilink-missing": {
-    color: dark ? "#f0883e" : "#bc4c00", background: dark ? "#3a2a12" : "#ffe8d6",
-    borderBottom: "1px dashed currentColor",
-  },
-  ".lp-embed-image": { display: "block", margin: "6px 0" },
-  ".lp-task-checkbox": { marginRight: "4px", cursor: "pointer" },
-  ".lp-bullet": { color: dark ? "#8a8a8a" : "#57606a", fontWeight: 700 },
-  ".lp-hr": {
-    display: "inline-block", width: "100%", verticalAlign: "middle",
-    borderTop: `1px solid ${dark ? "#3c3c3c" : "#d0d7de"}`, height: 0,
-  },
-  // ── 焦点模式（打字机模式的上下留白见 typewriterPadding 主题） ──
-  ".nf-focus-dim": { opacity: 0.3, transition: "opacity .15s" },
-  ".cm-selectionBackground": { backgroundColor: dark ? "#264f78 !important" : "#b4d5fe !important" },
-  ".cm-searchMatch": { backgroundColor: dark ? "#5a3d10" : "#fff3c4" },
-  ".cm-searchMatch-selected": { backgroundColor: dark ? "#8a5a12" : "#ffd700" },
-});
+} as const;
+
+export const lpThemeStyles = (dark: boolean) => {
+  const p = LP_PALETTE[dark ? "dark" : "light"];
+  return {
+    "&": {
+      fontSize: "14px",
+      backgroundColor: p.bg,
+      color: p.fg,
+    },
+    ".cm-scroller": {
+      fontFamily: '"SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace',
+      lineHeight: "1.7",
+      padding: "12px 16px",
+    },
+    ".cm-content": { caretColor: p.caret },
+    ".cm-gutters": {
+      backgroundColor: p.gutterBg,
+      color: p.gutterFg, border: "none",
+    },
+    ".cm-activeLine": { backgroundColor: p.activeLine },
+    ".cm-activeLineGutter": { backgroundColor: "transparent", color: p.activeLineGutterFg },
+    // Live preview 视觉
+    ".lp-heading": { fontWeight: 600 },
+    ".lp-h1": { fontSize: "1.9em", lineHeight: "1.4" },
+    ".lp-h2": { fontSize: "1.6em", lineHeight: "1.4" },
+    ".lp-h3": { fontSize: "1.35em" },
+    ".lp-h4": { fontSize: "1.2em" },
+    ".lp-h5": { fontSize: "1.1em" },
+    ".lp-h6": { fontSize: "1em", color: p.h6 },
+    ".lp-bold": { fontWeight: 700 },
+    ".lp-italic": { fontStyle: "italic" },
+    ".lp-del": { textDecoration: "line-through", color: p.del },
+    ".lp-inline-code": {
+      background: p.inlineCodeBg, borderRadius: "4px",
+      padding: "1px 4px", color: p.inlineCodeFg, fontSize: "0.92em",
+    },
+    ".lp-mark": { color: p.mark },
+    ".lp-quote": {
+      borderLeft: `3px solid ${p.quoteBorder}`,
+      paddingLeft: "10px", color: p.quoteFg,
+    },
+    ".lp-codeline": { background: p.codeBg },
+    ".lp-codeblock": {
+      background: p.codeBg, borderRadius: "6px",
+      margin: "0", overflowX: "auto", display: "block",
+    },
+    // ── 表格（live 模式渲染成表格外观，光标行回显源码）──
+    ".lp-trow": {
+      fontFamily: "inherit", fontSize: "1em",
+      padding: "3px 0", lineHeight: "1.6",
+    },
+    ".lp-trow-head": {
+      fontWeight: 600,
+      background: p.codeBg,
+      borderTop: `1px solid ${p.tableBorder}`,
+      borderLeft: `1px solid ${p.tableBorder}`,
+      borderRight: `1px solid ${p.tableBorder}`,
+    },
+    ".lp-trow-last": {
+      borderLeft: `1px solid ${p.tableBorder}`,
+      borderRight: `1px solid ${p.tableBorder}`,
+      borderBottom: `1px solid ${p.tableBorder}`,
+    },
+    ".lp-trow-delim": {
+      borderBottom: `1px solid ${p.tableBorder}`,
+      borderLeft: `1px solid ${p.tableBorder}`,
+      borderRight: `1px solid ${p.tableBorder}`,
+      background: "transparent",
+    },
+    ".lp-tcell": { padding: "0 6px" },
+    ".lp-tsep": {
+      color: p.tableSep,
+      fontWeight: 400,
+    },
+    ".lp-trow:hover .lp-tcell": { background: p.tableHoverBg },
+    ".lp-trow:hover .lp-tsep": { color: p.tableHoverSep },
+    ".lp-link": { color: p.link, textDecoration: "underline" },
+    ".lp-wikilink": {
+      color: p.link, background: p.wikilinkBg,
+      borderRadius: "3px", padding: "1px 4px", cursor: "pointer",
+    },
+    ".lp-wikilink:hover": { background: p.wikilinkHoverBg, textDecoration: "underline" },
+    ".lp-wikilink-missing": {
+      color: p.missingFg, background: p.missingBg,
+      borderBottom: "1px dashed currentColor",
+    },
+    ".lp-embed-image": { display: "block", margin: "6px 0" },
+    ".lp-task-checkbox": { marginRight: "4px", cursor: "pointer" },
+    ".lp-bullet": { color: p.bullet, fontWeight: 700 },
+    ".lp-hr": {
+      display: "inline-block", width: "100%", verticalAlign: "middle",
+      borderTop: `1px solid ${p.tableBorder}`, height: 0,
+    },
+    // ── 焦点模式（打字机模式的上下留白见 typewriterPadding 主题） ──
+    ".nf-focus-dim": { opacity: 0.3, transition: "opacity .15s" },
+    ".cm-selectionBackground": { backgroundColor: p.selection },
+    ".cm-searchMatch": { backgroundColor: p.searchMatch },
+    ".cm-searchMatch-selected": { backgroundColor: p.searchMatchSelected },
+  };
+};
 
 export const nfTheme = EditorView.theme(lpThemeStyles(false));
 export const nfThemeDark = EditorView.theme(lpThemeStyles(true));

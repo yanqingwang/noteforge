@@ -507,6 +507,8 @@ export class Menu {
   showAtPosition(x: number, y: number): this {
     // 关闭上一个菜单（全局只允许一个）
     closeOpenMenu();
+    // 有意把实例存进模块级变量：全局只允许一个菜单，close() 时靠它做身份判断
+    // eslint-disable-next-line typescript/no-this-alias
     openMenu = this;
 
     const el = document.createElement("div");

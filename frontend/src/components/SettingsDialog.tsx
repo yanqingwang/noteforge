@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Icon } from "./Icon";
@@ -62,10 +62,10 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
   const [message, setMessage] = useState("");
   const [syncing, setSyncing] = useState(false);
 
-  const showStatus = (msg: string) => {
+  const showStatus = useCallback((msg: string) => {
     setSyncStatus(msg);
     onSyncStatus?.(msg);
-  };
+  }, [onSyncStatus]);
 
   // ── Nextcloud sync settings ──
   const [syncUrl, setSyncUrl] = useState("");
@@ -172,7 +172,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
       }
     });
     return () => { unlisten.then(fn => fn()).catch(() => {}); };
-  }, [open]);
+  }, [open, showStatus]);
 
   useEffect(() => {
     if (!open) return;
@@ -599,13 +599,13 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
 
         <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <button onClick={handleTest} disabled={syncing}
-            style={{ padding: "6px 16px", border: "1px solid #2563eb", borderRadius: 6,
-              background: "var(--nf-bg)", color: syncing ? "var(--nf-muted)" : "#2563eb", cursor: syncing ? "not-allowed" : "pointer", fontSize: 12 }}>
+            style={{ padding: "6px 16px", border: "1px solid var(--nf-brand)", borderRadius: 6,
+              background: "var(--nf-bg)", color: syncing ? "var(--nf-muted)" : "var(--nf-brand)", cursor: syncing ? "not-allowed" : "pointer", fontSize: 12 }}>
             {syncing ? "⏳ ..." : "测试连接"}
           </button>
           <button onClick={handleSyncClick} disabled={syncing}
             style={{ padding: "6px 16px", border: "none", borderRadius: 6,
-              background: syncing ? "#93c5fd" : "#2563eb", color: "#fff",
+              background: syncing ? "var(--nf-chrome)" : "var(--nf-brand)", color: syncing ? "var(--nf-muted)" : "var(--nf-on-brand)",
               cursor: syncing ? "not-allowed" : "pointer", fontSize: 12 }}>
             {syncing ? "⏳ 同步中..." : "立即同步"}
           </button>
@@ -628,7 +628,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
             取消
           </button>
           <button onClick={handleSave}
-            style={{ padding: "8px 20px", border: "none", borderRadius: 6, background: "#2563eb", color: "#fff", cursor: "pointer", fontSize: 13 }}>
+            style={{ padding: "8px 20px", border: "none", borderRadius: 6, background: "var(--nf-brand)", color: "var(--nf-on-brand)", cursor: "pointer", fontSize: 13 }}>
             保存
           </button>
         </div>
@@ -685,10 +685,10 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
               {report.items.length === 0 && <p style={{ fontSize: 12, color: "var(--nf-muted)" }}>无变更</p>}
               {report.items.map((it, i) => (
                 <div key={i} style={{ fontSize: 12, padding: "4px 0", borderBottom: "1px solid var(--nf-border)", display: "flex", gap: 8 }}>
-                  <span style={{ color: it.ok ? "#16a34a" : "#dc2626", minWidth: 14 }}>{it.ok ? "✓" : "✗"}</span>
+                  <span style={{ color: it.ok ? "var(--nf-success)" : "var(--nf-danger)", minWidth: 14 }}>{it.ok ? "✓" : "✗"}</span>
                   <span style={{ color: "var(--nf-muted)", minWidth: 90 }}>{actionLabel(it.action)}</span>
                   <span style={{ flex: 1, wordBreak: "break-all" }}>{it.path}</span>
-                  {!it.ok && <span style={{ color: "#dc2626" }}>{it.message}</span>}
+                  {!it.ok && <span style={{ color: "var(--nf-danger)" }}>{it.message}</span>}
                 </div>
               ))}
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>

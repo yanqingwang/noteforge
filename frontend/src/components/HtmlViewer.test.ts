@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
-import { resolveVaultPath, rewriteHtml } from "./HtmlViewer";
+import { resolveVaultPath, rewriteHtml } from "../utils/htmlAssets";
 
 const DATA_PNG = "data:image/png;base64,SU1H";
 

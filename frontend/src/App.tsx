@@ -167,15 +167,6 @@ function App() {
     };
   }, [vaultPath, settingsOpen]);
 
-  // Auto-open last vault on startup
-  useEffect(() => {
-    if (!initialized) {
-      setInitialized(true);
-      const last = localStorage.getItem('nf-last-vault');
-      if (last) openVault(last);
-    }
-  }, [initialized]);
-
   // 全库标签索引：立即重建（打开 vault / 手动刷新）
   const refreshTags = useCallback(() => {
     invoke<TagInfo[]>("list_tags").then(setTagIndex).catch(() => setTagIndex([]));
@@ -222,6 +213,15 @@ function App() {
       refreshTags();
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `打开失败: ${e}` } as any); }
   }, [refreshTags]);
+
+  // Auto-open last vault on startup
+  useEffect(() => {
+    if (!initialized) {
+      setInitialized(true);
+      const last = localStorage.getItem('nf-last-vault');
+      if (last) openVault(last);
+    }
+  }, [initialized, openVault]);
 
   const readNote = useCallback(async (notePath: string) => {
     if (!vaultPath) { dispatch({ type: 'SET_STATUS', text: '没有打开 Vault' } as any); return; }
@@ -318,14 +318,13 @@ function App() {
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `读取失败: ${e}` } as any); }
   }, [vaultPath, contentCache, files]);
 
-  const handleBrowse = async () => {
+  const handleBrowse = useCallback(async () => {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ directory: true, multiple: false });
-  readNoteRef.current = readNote;
       if (selected) openVault(selected as string);
-    } catch (e) { /* manual fallback */ }
-  };
+    } catch { /* 用户取消或对话框不可用：保持当前 vault */ }
+  }, [openVault]);
 
   const activeFile = findActivePath(state.main);
   const cursorInfo = useEditorCursor(activeFile);
@@ -449,6 +448,9 @@ function App() {
   const activeFileRef = useRef<string | null>(null);
   activeFileRef.current = activeFile;
   newNoteRef.current = newNote;
+  // 必须在这里赋值：只在「打开 Vault」对话框路径里赋值，会让自动恢复的 vault
+  // 一直没有打开文件的能力（插件 openFile / 跳转静默失效）
+  readNoteRef.current = readNote;
   // 动作表放在 ref 里，keydown 只注册一次，不受闭包过期影响
   const hotkeyActionRef = useRef<Partial<Record<CommandId, () => void>>>({});
   hotkeyActionRef.current = {
@@ -591,6 +593,8 @@ function App() {
       base.push({ id: `obsidian-plugin-${oc.id}`, name: oc.name, action: oc.run });
     }
     return base;
+    // pluginTick 是失效触发器：插件注册/注销后要让 memo 重算，不是被读取的值
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handleBrowse, vaultStats, newNote, saveNote, reopenVault, pluginTick, focusMode, typewriterMode]);
 
   // 「工具」菜单里的插件区：只保留管理入口。
