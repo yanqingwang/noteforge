@@ -1,3 +1,10 @@
+//! 原生编辑器内核（实验性，当前无二进制引用）。
+//!
+//! 提供基于 Rope 的缓冲区与撤销栈，独立于 WebView 里的 CodeMirror 6。
+//! 立项用途：为「原生渲染层 PoC」预留引擎（见编辑体验迭代规划 S3）；在 PoC
+//! 启动前不得接入 src-tauri 命令层，也不得与 `nf-render::render` 的 CLI 渲染
+//! 路径混用。当前桌面应用的所有编辑能力仍由 CM6 提供。
+
 use ropey::Rope;
 
 /// Position in the buffer (line, column).

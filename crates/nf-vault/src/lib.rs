@@ -1,7 +1,7 @@
 use nf_core::vault::VaultConfig;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Vault file system operations with optional encryption support.
 pub struct Vault {
@@ -50,6 +50,41 @@ impl Vault {
     /// The vault config.
     pub fn config(&self) -> &VaultConfig {
         &self.config
+    }
+
+    /// Resolve a vault-relative path, refusing anything that can escape the vault.
+    ///
+    /// `Path::join` replaces the whole base for an absolute path and silently walks
+    /// out via `..`; the IPC commands (`read_file`, `read_file_data`, `write_attachment`)
+    /// are reachable by third-party plugin JS in the WebView, so this is the single
+    /// choke point that keeps all note/attachment IO inside `root`.
+    ///
+    /// 合法的 vault 内相对写法（如笔记在 `reports/sub/`、图片写 `../attachments/x.png`）
+    /// 采用词法归一化后放行；只有归一化后落到 root 之外才拒绝。
+    pub fn resolve_in_vault(&self, rel_path: &str) -> Result<PathBuf, VaultError> {
+        let rel = Path::new(rel_path);
+        if rel.is_absolute() {
+            return Err(VaultError::InvalidPath(rel_path.into()));
+        }
+        let mut full = self.root.to_path_buf();
+        for component in rel.components() {
+            match component {
+                Component::Normal(part) => full.push(part),
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    if !full.pop() || !full.starts_with(&self.root) {
+                        return Err(VaultError::InvalidPath(rel_path.into()));
+                    }
+                }
+                Component::RootDir | Component::Prefix(_) => {
+                    return Err(VaultError::InvalidPath(rel_path.into()));
+                }
+            }
+        }
+        if !full.starts_with(&self.root) {
+            return Err(VaultError::InvalidPath(rel_path.into()));
+        }
+        Ok(full)
     }
 
     // ── File tree ──────────────────────────────────────────────────────────
@@ -101,7 +136,7 @@ impl Vault {
 
     /// Read a note's content by relative path (plaintext — local vault is not encrypted).
     pub fn read_note(&self, rel_path: &str) -> Result<Vec<u8>, VaultError> {
-        let full = self.root.join(rel_path);
+        let full = self.resolve_in_vault(rel_path)?;
         if !full.exists() {
             return Err(VaultError::NotFound(rel_path.into()));
         }
@@ -110,7 +145,7 @@ impl Vault {
 
     /// Write a note using atomic save (plaintext — local vault is not encrypted).
     pub fn write_note(&self, rel_path: &str, content: &[u8]) -> Result<(), VaultError> {
-        let full = self.root.join(rel_path);
+        let full = self.resolve_in_vault(rel_path)?;
         if let Some(parent) = full.parent() {
             fs::create_dir_all(parent)
                 .map_err(|e| VaultError::Write(rel_path.into(), e))?;
@@ -125,7 +160,7 @@ impl Vault {
 
     /// Create a new empty note (only if it doesn't exist).
     pub fn create_note(&self, rel_path: &str) -> Result<(), VaultError> {
-        let full = self.root.join(rel_path);
+        let full = self.resolve_in_vault(rel_path)?;
         if full.exists() {
             return Err(VaultError::AlreadyExists(rel_path.into()));
         }
@@ -140,8 +175,8 @@ impl Vault {
 
     /// Rename/move a note.
     pub fn rename_note(&self, old_rel: &str, new_rel: &str) -> Result<(), VaultError> {
-        let old = self.root.join(old_rel);
-        let new = self.root.join(new_rel);
+        let old = self.resolve_in_vault(old_rel)?;
+        let new = self.resolve_in_vault(new_rel)?;
         if !old.exists() {
             return Err(VaultError::NotFound(old_rel.into()));
         }
@@ -158,7 +193,7 @@ impl Vault {
 
     /// Delete a note.
     pub fn delete_note(&self, rel_path: &str) -> Result<(), VaultError> {
-        let full = self.root.join(rel_path);
+        let full = self.resolve_in_vault(rel_path)?;
         if !full.exists() {
             return Err(VaultError::NotFound(rel_path.into()));
         }
@@ -220,6 +255,9 @@ pub enum VaultError {
 
     #[error("file already exists: {0}")]
     AlreadyExists(String),
+
+    #[error("path escapes vault: {0}")]
+    InvalidPath(String),
 
     #[error("read error: {0}: {1}")]
     Read(String, std::io::Error),
@@ -327,4 +365,49 @@ mod tests {
         assert_eq!(cfg.line_ending, loaded.line_ending);
     }
 
+
+    #[test]
+    fn test_reject_absolute_path_and_parent_traversal() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        let parent = vault_path.parent().unwrap();
+        let outside = parent.join("outside-secret.md");
+        std::fs::write(&outside, b"secret").unwrap();
+
+        let absolute = outside.to_string_lossy().to_string();
+        assert!(matches!(vault.read_note(&absolute), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.write_note(&absolute, b"x"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.read_note("../outside-secret.md"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.create_note("../escaped.md"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.delete_note("../outside-secret.md"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.rename_note("../outside-secret.md", "x.md"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.rename_note("x.md", "../escaped.md"), Err(VaultError::InvalidPath(_))));
+        // 逃逸路径绝不能被写到 vault 外
+        assert!(!parent.join("escaped.md").exists());
+        assert_eq!(std::fs::read(&outside).unwrap(), b"secret");
+    }
+
+    #[test]
+    fn test_resolve_keeps_normal_relative_paths() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        assert_eq!(vault.resolve_in_vault("notes/a.md").unwrap(), vault_path.join("notes/a.md"));
+        assert!(vault.resolve_in_vault("a.md").is_ok());
+        assert_eq!(vault.resolve_in_vault("dir/./a.md").unwrap(), vault_path.join("dir/a.md"));
+    }
+
+    #[test]
+    fn test_in_vault_parent_path_is_normalized_not_rejected() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        // 笔记在 reports/sub/、图片写 ../attachments/x.png：合法且归一化到 vault 内
+        assert_eq!(
+            vault.resolve_in_vault("reports/sub/../attachments/x.png").unwrap(),
+            vault_path.join("reports/attachments/x.png")
+        );
+        assert_eq!(vault.resolve_in_vault("a/../b.md").unwrap(), vault_path.join("b.md"));
+        // 但连续回退越过 root 仍必须拒绝
+        assert!(matches!(vault.resolve_in_vault("../../outside.md"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.resolve_in_vault("../outside.md"), Err(VaultError::InvalidPath(_))));
+    }
 }

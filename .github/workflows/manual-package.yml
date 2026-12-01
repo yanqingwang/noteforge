@@ -45,16 +45,21 @@ jobs:
         with:
           workspaces: |
             .
-            frontend/src-tauri -> target
+            src-tauri -> target
+
+      - name: Audit Rust dependencies
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
 
       - name: Build frontend
         working-directory: frontend
         run: npm ci && npm run build
 
       - name: Build package
+        # tauri.conf.json 在仓库根 src-tauri/，必须用 cli 的绝对路径从根目录启动
         run: |
-          cd frontend
-          npx tauri build --bundles ${{ github.event.inputs.package }}
+          node frontend/node_modules/@tauri-apps/cli/tauri.js build --bundles ${{ github.event.inputs.package }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

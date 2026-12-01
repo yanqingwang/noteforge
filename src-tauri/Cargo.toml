@@ -20,7 +20,6 @@ nf-vault = { path = "../crates/nf-vault" }
 nf-markdown = { path = "../crates/nf-markdown" }
 nf-index = { path = "../crates/nf-index" }
 nf-graph = { path = "../crates/nf-graph" }
-nf-plugin = { path = "../crates/nf-plugin" }
 nf-workspace = { path = "../crates/nf-workspace" }
 nf-render = { path = "../crates/nf-render" }
 nf-vaultgen = { path = "../crates/nf-vaultgen" }

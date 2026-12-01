@@ -17,6 +17,8 @@ pub struct AppState {
     vault: Mutex<Option<Vault>>,
     tree_cache: Mutex<Vec<FileEntry>>,
     sync_config: Mutex<Option<sync_cmd::NextcloudConfig>>,
+    /// 当前已授权给 asset:// 的 vault 根目录（配置里的全盘 `**` 已移除）。
+    asset_root: Mutex<Option<String>>,
 }
 
 impl AppState {
@@ -25,15 +27,29 @@ impl AppState {
             vault: Mutex::new(None),
             tree_cache: Mutex::new(Vec::new()),
             sync_config: Mutex::new(None),
+            asset_root: Mutex::new(None),
         }
     }
 
-    fn ensure_open(&self, path: &str) -> Result<(), String> {
-        let mut v = self.vault.lock().map_err(|e| e.to_string())?;
-        if v.as_ref().is_none_or(|v| v.root().to_string_lossy() != path) {
-            *v = Some(Vault::open(std::path::Path::new(path)).map_err(|e| e.to_string())?);
-            let mut tc = self.tree_cache.lock().map_err(|e| e.to_string())?;
-            tc.clear();
+    fn ensure_open(&self, path: &str, app: &tauri::AppHandle) -> Result<(), String> {
+        {
+            let mut v = self.vault.lock().map_err(|e| e.to_string())?;
+            if v.as_ref().is_none_or(|v| v.root().to_string_lossy() != path) {
+                *v = Some(Vault::open(std::path::Path::new(path)).map_err(|e| e.to_string())?);
+                let mut tc = self.tree_cache.lock().map_err(|e| e.to_string())?;
+                tc.clear();
+            }
+        }
+
+        // asset:// 只授权「本会话打开过的 vault 目录」，替代 tauri.conf.json 里的全盘 `**`。
+        // Scope 内部是 Arc，allow_directory 运行时即时生效；切回旧 vault 时会再次授权，
+        // 不用 forbid_directory（forbid 永久优先，会让切回后的图片加载失败）。
+        let mut allowed = self.asset_root.lock().map_err(|e| e.to_string())?;
+        if allowed.as_deref() != Some(path) {
+            app.asset_protocol_scope()
+                .allow_directory(std::path::Path::new(path), true)
+                .map_err(|e| format!("asset scope 授权失败: {e}"))?;
+            *allowed = Some(path.to_string());
         }
         Ok(())
     }
@@ -96,8 +112,8 @@ struct GraphEdge {
 // ── Tauri Commands ──────────────────────────────────────────────────
 
 #[tauri::command]
-fn open_vault(path: &str, state: tauri::State<'_, AppState>) -> Result<Vec<FileEntry>, String> {
-    state.ensure_open(path)?;
+fn open_vault(path: &str, state: tauri::State<'_, AppState>, app: tauri::AppHandle) -> Result<Vec<FileEntry>, String> {
+    state.ensure_open(path, &app)?;
     let vault = state.vault.lock().map_err(|e| e.to_string())?;
     let v = vault.as_ref().unwrap();
     let tree = v.file_tree().map_err(|e| e.to_string())?;
@@ -417,7 +433,7 @@ async fn stat_note(note_path: String, app: tauri::AppHandle) -> Result<FileStamp
         let state = app.state::<AppState>();
         let vault = state.vault.lock().map_err(|e| e.to_string())?;
         let vault = vault.as_ref().ok_or_else(|| "No vault open".to_string())?;
-        let abs = vault.root().join(&note_path);
+        let abs = vault.resolve_in_vault(&note_path).map_err(|e| e.to_string())?;
         let meta = std::fs::metadata(&abs).map_err(|e| e.to_string())?;
         let mtime_ms = meta
             .modified()

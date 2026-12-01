@@ -7,7 +7,6 @@ members = [
     "crates/nf-graph",
     "crates/nf-index",
     "crates/nf-markdown",
-    "crates/nf-plugin",
     "crates/nf-render",
     "crates/nf-sync",
     "crates/nf-vault",
@@ -35,9 +34,7 @@ toml = "0.8"
 pulldown-cmark = "0.12"
 regex = "1"
 ropey = "1"
-slint = "1"
 tree-sitter = "0.19"
-wasmtime = "28"
 comrak = "0.30"
 tree-sitter-markdown = "0.7"
 tantivy = "0.22"

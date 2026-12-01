@@ -37,7 +37,7 @@ Configurable under **Settings → Files & Links** (mirroring Obsidian). Default 
 | Paste → WebP | Off | On (png/jpg/bmp only; svg/gif/ico untouched) |
 | Loading mode | Inline Data URL | Resource protocol `asset://` (requires rebuild) |
 
-> `asset://` requires enabling `assetProtocol` + `scope` in `tauri.conf.json`, adding `protocol-asset` feature to the `tauri` dependency, and allowing `http://asset.localhost` in the CSP `img-src`. This relaxes the webview's file-read scope — recommended only for single-machine note-taking.
+> `asset://` requires enabling `assetProtocol` in `tauri.conf.json` (leave `scope` empty), adding the `protocol-asset` feature to the `tauri` dependency, and allowing `http://asset.localhost` in the CSP `img-src`. The webview no longer gets whole-disk access: on `open_vault` the app calls `asset_protocol_scope().allow_directory(vault, true)`, so only vaults opened in this session are readable. The former `scope: ["**"]` has been removed.
 
 ## Architecture
 
@@ -49,7 +49,6 @@ crates/
 ├── nf-markdown/    # Markdown metadata parsing (frontmatter, links, tags)
 ├── nf-index/       # Full-text search index + block ref IDs
 ├── nf-graph/       # Knowledge graph (force-directed)
-├── nf-plugin/      # WASM plugin runtime (wasmtime)
 ├── nf-vaultgen/    # Test vault generator (11 profiles, 68 tests)
 ├── nf-workspace/   # Multi-vault workspace
 ├── nf-sync/        # Nextcloud mirror sync (filter + merge3 + conflict + purge + AES)
@@ -159,7 +158,7 @@ Vault content is AES-256-GCM encrypted before upload. Salt is published in a rem
 | Editor | CodeMirror 6 (decorative Live Preview) |
 | Markdown | comrak (Rust) — GFM extensions |
 | Sync | WebDAV (Nextcloud) + AES-256-GCM |
-| Plugins | WASM + wasmtime |
+| Plugins | Obsidian plugin JS shim (`obsidian-shim.mjs`) |
 | Metadata | redb (embedded KV) |
 | Graph layout | Force-directed |
 

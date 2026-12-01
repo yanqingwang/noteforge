@@ -122,3 +122,30 @@
 | 打字机居中 | ✅ 首行上方出现大面积留白，标题行落在编辑器垂直中央；状态栏两按钮高亮为开启态 |
 | 已知限制 | ① Wayland 无 xdotool/ydotool/wtype，无法脚本化注入键鼠，桌面验证靠「临时自动打开笔记 hook + spectacle 截屏」，验证后已删除临时代码；② 两模式装饰会随 HMR 失效（EditorView 扩展不重建），桌面验证须重启二进制；③ 无空行隔开的长文档，焦点块会覆盖整篇，属预期语义 |
 
+
+---
+
+# 验证日志 - 2026-12-01（P0 安全收敛 + Tauri 2.13 升级）
+
+## 本轮改动
+
+1. **依赖升级**：`tauri 2.11.5 → 2.13.0`（`tauri-build 2.8.0` / `tauri-plugin-dialog 2.9.0` / `wry 0.58.2` / `gtk 0.19` / `webkit2gtk 3.0.0`），覆盖 GHSA-w28w-mhc8-qvjv（`<=2.11.5` 高危）。`cargo audit` 的既有公告同步清零：cookie 0.18.3、url 2.5.9、crossbeam-epoch 0.9.21、h2 0.4.19、rustls 0.23.46、rustls-webpki 0.103.16、zstd 0.13.4 / zstd-safe 7.4.0 / zstd-sys 2.1.3、tokio 1.53.3。
+2. **死代码清理**：删除无引用的 `slint` workspace 依赖；移除 `nf-plugin` crate（`wasmtime 28` 无任何调用方，独占 25 条 RustSec 公告）；`nf-editor` 以模块文档明确立项为「原生渲染层 PoC 预留引擎」，未接入前不进命令层。README / README.en / 产品说明书 / 部署说明书同步。
+3. **路径安全**：新增 `nf-vault::resolve_in_vault()`，统一收口 `read_note` / `write_note` / `create_note` / `rename_note` / `delete_note`、`index_metadata` 与 `stat_note`。绝对路径与越界 `..` 拒绝；**vault 内合法相对写法**（`../attachments/x.png`）经词法归一化放行，不误伤既有图片路径配置。
+4. **asset:// 收敛**：`tauri.conf.json` 的 `assetProtocol.scope` 从 `["**"]` 改为 `[]`；`ensure_open()` 在打开 vault 时调用 `asset_protocol_scope().allow_directory(vault, true)` 动态授权。切回旧 vault 会重新授权（不用 `forbid_directory`，避免永久拒绝）。
+5. **CI**：两个 workflow 的 `rust-cache` 路径 `frontend/src-tauri` → 仓库根 `src-tauri`，新增 `cargo audit` 步骤；`manual-package.yml` 的 `cd frontend && npx tauri build` 改为根目录 `node frontend/node_modules/@tauri-apps/cli/tauri.js build`（原命令找不到 `src-tauri/tauri.conf.json`）。
+6. **测试可靠性**：`vitest.config.ts` 增加 `testTimeout: 15000` 与 `fileParallelism: false`。jsdom/CM6 live 用例此前「单独跑全绿、全量并行 5 例假失败」，串行后稳定。
+
+## 验证结果
+
+| 检查项 | 结果 |
+|--------|------|
+| `cargo check --workspace --all-targets` | ✅ EXIT=0（仅既有 unused-dependency 警告） |
+| `cargo test --workspace` | ✅ EXIT=0（含新增路径逃逸/归一化 3 例） |
+| `cargo build -p noteforge` | ✅ EXIT=0，debug 二进制产出 |
+| `cargo audit --no-fetch` | ✅ EXIT=0，**0 vulnerabilities**（7 条 unmaintained/unsound 警告，不构成失败） |
+| 前端全量测试 | ✅ 394 passed / 30 files（串行 49.13s） |
+| `tsc -b + vite build` | ✅ built in 1.94s |
+| Tauri 桌面启动冒烟 | ✅ `timeout 12 ./target/debug/noteforge` 返回 124（超时仍在运行 = 正常启动），无 panic |
+
+**已知限制**：Tauri 2.13 启动会提示「asset:// 音视频 GStreamer 插件未下载」；本应用不通过 `asset://` 播放音视频，可忽略，需要时跑一次 `tauri build` 会拉取。Wayland 无脚本化键鼠注入，未做点击级验证；asset scope 的运行时授权由 `cargo check` + Tauri 2.13 源码语义（`scope::fs::Scope` 为 `Arc`，`allow_directory` 即时生效）保证，未做 UI 截图级验证。

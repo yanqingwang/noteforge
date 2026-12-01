@@ -10,7 +10,6 @@
 
 use serde::Serialize;
 use std::collections::HashMap;
-use std::path::Path;
 
 /// 只对这些扩展名解析正文（frontmatter / 链接 / 标签 / 标题）。
 /// 与 Obsidian 一致：note properties 只对 Markdown 系文件可用。
@@ -196,13 +195,15 @@ pub fn index_metadata(
     files: Vec<String>,
     root: String,
     state: tauri::State<'_, super::AppState>,
+    app: tauri::AppHandle,
 ) -> Result<MetaIndex, String> {
     // 与其它命令一致：确保打开的就是这个 vault（否则前端传错 root 会静默读到空索引）
-    state.ensure_open(&root)?;
+    state.ensure_open(&root, &app)?;
     let entries: Vec<FileEntryLite> = files.into_iter().map(|path| FileEntryLite { path }).collect();
     let resolver = LinkResolver::new(&entries);
-    let root_path = Path::new(&root);
-
+    // 全部路径经 vault 解析器收敛，拒绝绝对路径与 `..`（插件 JS 也能调用本命令）
+    let vault_guard = state.vault.lock().map_err(|e| e.to_string())?;
+    let vault = vault_guard.as_ref().ok_or_else(|| "No vault open".to_string())?;
     let mut out: Vec<MetaFileEntry> = Vec::with_capacity(entries.len());
     let mut backlinks: HashMap<String, Vec<String>> = HashMap::new();
     let mut scanned = 0usize;
@@ -210,7 +211,10 @@ pub fn index_metadata(
 
     for e in &entries {
         let ext = ext_of(&e.path);
-        let abs = root_path.join(&e.path);
+        let abs = match vault.resolve_in_vault(&e.path) {
+            Ok(p) => p,
+            Err(_) => { skipped += 1; continue; }
+        };
         let (size, mtime_ms, ctime_ms) = match std::fs::metadata(&abs) {
             Ok(md) => {
                 let mtime = md

@@ -20,7 +20,7 @@
       "dangerousDisableAssetCspModification": ["script-src", "style-src"],
       "assetProtocol": {
         "enable": true,
-        "scope": ["**"]
+        "scope": []
       }
     }
   },

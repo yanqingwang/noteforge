@@ -37,7 +37,7 @@ Obsidian 用起来很舒服，但是太大了——不仅安装包大，启动�
 | 粘贴转 WebP | 关 | 开（仅 png/jpg/bmp；不动 svg/gif/ico） |
 | 图片加载方式 | 内嵌 Data URL | 资源协议 `asset://`（需重构建生效） |
 
-> `asset://` 模式需在 `tauri.conf.json` 启用 `assetProtocol`（`scope`），并给 `tauri` 依赖加 `protocol-asset` feature；CSP `img-src` 放行 `http://asset.localhost`。该模式会放宽 webview 的文件读取范围，建议仅用于单机笔记场景。
+> `asset://` 模式需在 `tauri.conf.json` 启用 `assetProtocol`（`scope` 留空），并给 `tauri` 依赖加 `protocol-asset` feature；CSP `img-src` 放行 `http://asset.localhost`。**静态授权不再覆盖全盘**：应用打开 vault 时通过 `asset_protocol_scope().allow_directory(vault, true)` 只授权当前 vault 目录（含本会话已打开过的 vault），配置文件里的 `scope: ["**"]` 已移除。
 
 ## 架构
 
@@ -49,7 +49,6 @@ crates/
 ├── nf-markdown/    # Markdown 元数据解析（frontmatter, links, tags）
 ├── nf-index/       # 全文搜索索引 + 块引用 ID
 ├── nf-graph/       # 知识图谱（力导向布局）
-├── nf-plugin/      # WASM 插件运行时（wasmtime）
 ├── nf-vaultgen/    # 测试 vault 生成器（11 种 profile，68 测试）
 ├── nf-workspace/   # 多 vault workspace
 ├── nf-sync/        # Nextcloud 镜像同步（filter + merge3 + conflict + purge + AES）
@@ -153,12 +152,12 @@ AES-256-GCM 对 vault 内容加密后再上传，salt 发布在远端 `nf-sync-m
 
 | 层 | 技术 |
 |---|---|
-| 桌面框架 | Tauri 2 |
+| 桌面框架 | Tauri 2.13（`Cargo.lock` 锁定，含 GHSA-w28w-mhc8-qvjv 修复） |
 | 前端 | React 19 + TypeScript + Vite |
 | 编辑器 | CodeMirror 6（装饰式 Live Preview） |
 | Markdown | comrak (Rust) — GFM 扩展 |
 | 同步 | WebDAV（Nextcloud）+ AES-256-GCM |
-| 插件 | WASM + wasmtime |
+| 插件 | Obsidian 插件 JS 兼容层（`obsidian-shim.mjs`） |
 | 元数据 | redb（嵌入式 KV） |
 | 图算法 | 力导向布局 |
 
