@@ -16,7 +16,7 @@ interface PluginSettingDialogProps {
   onClose: () => void;
 }
 
-export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginSettingDialogProps) {
+export default function PluginSettingDialog({ pluginId, onClose }: PluginSettingDialogProps) {
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [tick, setTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -58,8 +58,8 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
     return () => window.removeEventListener("keydown", h);
   }, [onClose]);
 
-  const fg = dark ? "#ccc" : "#333";
-  const border = dark ? "#3a3a3a" : "#e8e8e8";
+  const fg = "var(--nf-text)";
+  const border = "1px solid var(--nf-border)";
 
   return (
     <div
@@ -69,7 +69,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,.35)",
+        background: "var(--nf-overlay)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -80,7 +80,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
         role="dialog"
         aria-label={`${meta?.name ?? pluginId} 设置`}
         style={{
-          background: dark ? "#252526" : "#fff",
+          background: "var(--nf-bg)",
           color: fg,
           borderRadius: 8,
           width: "min(720px, 94vw)",
@@ -88,7 +88,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 12px 40px rgba(0,0,0,.35)",
+          boxShadow: "var(--nf-shadow)",
         }}
       >
         <div
@@ -97,7 +97,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
             alignItems: "center",
             gap: 8,
             padding: "10px 14px",
-            borderBottom: `1px solid ${border}`,
+            borderBottom: border,
           }}
         >
           <span style={{ fontWeight: 600, fontSize: 14 }}>{meta?.name ?? pluginId}</span>
@@ -115,12 +115,12 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
         </div>
 
         {meta?.description && (
-          <div style={{ padding: "8px 14px", fontSize: 12, opacity: 0.65, borderBottom: `1px solid ${border}` }}>
+          <div style={{ padding: "8px 14px", fontSize: 12, opacity: 0.65, borderBottom: border }}>
             {meta.description}
           </div>
         )}
         {error && (
-          <div style={{ padding: "8px 14px", fontSize: 12, color: "#d33", borderBottom: `1px solid ${border}` }}>{error}</div>
+          <div style={{ padding: "8px 14px", fontSize: 12, color: "#d33", borderBottom: border }}>{error}</div>
         )}
 
         <div ref={bodyRef} style={{ flex: 1, overflow: "auto", padding: "6px 16px 14px" }} />
@@ -128,7 +128,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
         <div
           style={{
             padding: "8px 14px",
-            borderTop: `1px solid ${border}`,
+            borderTop: border,
             display: "flex",
             gap: 8,
             alignItems: "center",
@@ -148,7 +148,7 @@ export default function PluginSettingDialog({ pluginId, dark, onClose }: PluginS
 }
 
 const btn: React.CSSProperties = {
-  border: "1px solid #bbb",
+  border: "1px solid var(--nf-border-strong)",
   background: "transparent",
   color: "inherit",
   borderRadius: 4,

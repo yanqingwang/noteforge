@@ -33,25 +33,25 @@ export default function AboutDialog({ open, onClose }: AboutDialogProps) {
     <div style={{
       position: "fixed", inset: 0, zIndex: 2000,
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: "rgba(0,0,0,0.3)",
+      background: "var(--nf-overlay)",
     }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} style={{
-        background: "white", borderRadius: 12, padding: 32, minWidth: 360, maxWidth: 420,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.2)", textAlign: "center",
+      <div ref={ref} className="nf-popover" style={{
+        borderRadius: 12, padding: 32, minWidth: 360, maxWidth: 420,
+        textAlign: "center",
       }}>
         <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}>
           <NotebookPen size={48} strokeWidth={1.5} color="#3B5BDB" />
         </div>
         <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>NoteForge</h2>
-        <p style={{ color: "#666", fontSize: 14, margin: "0 0 16px" }}>
+        <p style={{ color: "var(--nf-muted)", fontSize: 14, margin: "0 0 16px" }}>
           本地优先 Markdown 知识管理桌面应用
         </p>
         <table style={{ margin: "0 auto", fontSize: 13, textAlign: "left" }}>
           <tbody>
-            <tr><td style={{ padding: "4px 12px", color: "#999" }}>版本</td><td>{version}</td></tr>
-            <tr><td style={{ padding: "4px 12px", color: "#999" }}>构建</td><td>{build}</td></tr>
-            <tr><td style={{ padding: "4px 12px", color: "#999" }}>框架</td><td>Tauri 2 + React + TypeScript</td></tr>
-            <tr><td style={{ padding: "4px 12px", color: "#999" }}>后端</td><td>Rust (11 crates)</td></tr>
+            <tr><td style={{ padding: "4px 12px", color: "var(--nf-muted)" }}>版本</td><td>{version}</td></tr>
+            <tr><td style={{ padding: "4px 12px", color: "var(--nf-muted)" }}>构建</td><td>{build}</td></tr>
+            <tr><td style={{ padding: "4px 12px", color: "var(--nf-muted)" }}>框架</td><td>Tauri 2 + React + TypeScript</td></tr>
+            <tr><td style={{ padding: "4px 12px", color: "var(--nf-muted)" }}>后端</td><td>Rust (11 crates)</td></tr>
           </tbody>
         </table>
         <button onClick={onClose} style={{

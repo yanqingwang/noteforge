@@ -29,28 +29,28 @@ export default function WikilinkAutocomplete({ files, onSelect, onClose, anchorR
   };
 
   return (
-    <div style={{
+    <div className="nf-popover" style={{
       position: "fixed", top: anchorRect.bottom + 4, left: anchorRect.left,
-      background: "white", borderRadius: 6, boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
       minWidth: 280, maxHeight: 300, overflow: "auto", zIndex: 1000,
     }}>
-      <div style={{ padding: "6px 10px", borderBottom: "1px solid #eee" }}>
+      <div style={{ padding: "6px 10px", borderBottom: "1px solid var(--nf-border)" }}>
         <input ref={inputRef} value={query} onChange={e => { setQuery(e.target.value); setSelectedIndex(0); }}
           onKeyDown={handleKeyDown}
-          placeholder="搜索文件..." style={{ width: "100%", border: "none", outline: "none", fontSize: 13 }} />
+          placeholder="搜索文件..." style={{ width: "100%", border: "none", outline: "none", fontSize: 13, background: "transparent", color: "inherit" }} />
       </div>
       {results.map((f, i) => (
         <div key={f.path} onClick={() => onSelect(f.path)}
-          style={{ padding: "6px 10px", cursor: "pointer", fontSize: 13,
-            background: i === selectedIndex ? "#e8f0fe" : "transparent",
-            display: "flex", alignItems: "center", gap: 6 }}
+          className="nf-popover-item"
+          style={{ padding: "6px 10px", fontSize: 13,
+            background: i === selectedIndex ? "var(--nf-selected)" : "transparent",
+            gap: 6 }}
           onMouseEnter={() => setSelectedIndex(i)}>
-          <span style={{ display: "inline-flex", color: "#777" }}><Icon as={FileText} size={13} /></span>
+          <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}><Icon as={FileText} size={13} /></span>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.path}</span>
         </div>
       ))}
       {results.length === 0 && (
-        <div style={{ padding: 12, color: "#999", fontSize: 12, textAlign: "center" }}>无匹配文件</div>
+        <div style={{ padding: 12, color: "var(--nf-muted)", fontSize: 12, textAlign: "center" }}>无匹配文件</div>
       )}
     </div>
   );

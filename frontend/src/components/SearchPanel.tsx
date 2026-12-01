@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { Search, FileText } from "lucide-react";
@@ -14,31 +15,34 @@ export default function SearchPanel({ vaultPath, onOpenNote }: SearchPanelProps)
   const doSearch = async () => {
     if (!query.trim() || !vaultPath) return;
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
       const res: { path: string; excerpt: string }[] = await invoke("search_notes", { vaultPath, query });
       setResults(res);
     } catch (e) { console.error(e); }
   };
 
   return (
-    <div style={{ width: 280, background: "#fffbe6", borderRight: "1px solid #e0e0e0", display: "flex", flexDirection: "column" }}>
-      <div style={{ padding: "10px 12px", fontWeight: 700, borderBottom: "1px solid #eee", display: "flex", alignItems: "center", gap: 6 }}>
-        <Icon as={Search} size={14} /> 搜索
-      </div>
-      <div style={{ padding: 8, display: "flex", gap: 4 }}>
+    <div style={{ height: "100%", background: "var(--nf-bg)", display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "5px 8px", display: "flex", gap: 6, alignItems: "center",
+        borderBottom: "1px solid var(--nf-border)", flexShrink: 0 }}>
+        <span style={{ color: "var(--nf-muted)", display: "inline-flex" }}><Icon as={Search} size={13} /></span>
         <input value={query} onChange={e => setQuery(e.target.value)}
                onKeyDown={e => e.key === "Enter" && doSearch()}
-               placeholder="搜索内容..." style={{ flex: 1, padding: "4px 8px" }} />
-        <button onClick={doSearch}>搜索</button>
+               placeholder="搜索内容…（Enter）"
+               style={{ flex: 1, padding: "3px 7px", fontSize: 12,
+                 background: "var(--nf-bg)", color: "var(--nf-text)",
+                 border: "1px solid var(--nf-border)", borderRadius: "var(--nf-radius)", outline: "none" }} />
+        <button className="nf-btn" onClick={doSearch}>搜索</button>
       </div>
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
         {results.map(r => (
-          <div key={r.path} onClick={() => onOpenNote(r.path)}
-               style={{ padding: "8px 12px", cursor: "pointer", borderBottom: "1px solid #f0f0f0", fontSize: 12,
-                 display: "flex", alignItems: "center", gap: 5 }}>
-            <Icon as={FileText} size={13} /> {r.path}
+          <div key={r.path} className="nf-popover-item" onClick={() => onOpenNote(r.path)}
+               style={{ borderRadius: 0, gap: 6, borderBottom: "1px solid var(--nf-border)" }}>
+            <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}><Icon as={FileText} size={13} /></span>
+            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.path}</span>
+            {r.excerpt && <span className="nf-faint" style={{ fontSize: 11, maxWidth: "45%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.excerpt}</span>}
           </div>
         ))}
+        {results.length === 0 && <div style={{ padding: "10px 12px", fontSize: 12, color: "var(--nf-faint)" }}>输入关键词后按 Enter 搜索</div>}
       </div>
     </div>
   );

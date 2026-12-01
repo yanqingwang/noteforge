@@ -20,6 +20,10 @@ export const editorBridge: {
   /** 当前文档是否有未保存修改（外部磁盘刷新据此决定是否覆盖） */
   isDirty: (() => boolean) | null;
   jumpListeners: ((item: OutlineItem) => void)[];
+  /** 光标/选区状态订阅者（状态栏使用） */
+  cursorListeners: ((info: CursorInfo) => void)[];
+  /** 最近一次广播的光标状态：晚挂载的订阅者用它做初值 */
+  lastCursor: CursorInfo | null;
   /**
    * 当前 CodeMirror 视图。Obsidian 插件的 Editor API（dataview/tasks 等重度依赖）
    * 需要直接操作编辑器状态，因此把视图实例暴露出来。
@@ -31,8 +35,28 @@ export const editorBridge: {
   requestSave: null,
   isDirty: null,
   jumpListeners: [],
+  cursorListeners: [],
+  lastCursor: null,
   view: null,
 };
+
+/** 光标 / 选区 / 字数状态（状态栏展示用） */
+export interface CursorInfo {
+  /** 1-based 行号 */
+  line: number;
+  /** 1-based 列号 */
+  col: number;
+  /** 选区字符数（无选区为 0） */
+  selected: number;
+  /** 文档字数（空白分隔的词数） */
+  words: number;
+}
+
+/** 向所有订阅者广播最新的光标状态；同时缓存一份给晚挂载的订阅者 */
+export function emitCursor(info: CursorInfo) {
+  editorBridge.lastCursor = info;
+  for (const fn of editorBridge.cursorListeners) fn(info);
+}
 
 export function requestOutlineJump(item: OutlineItem) {
   for (const fn of editorBridge.jumpListeners) fn(item);

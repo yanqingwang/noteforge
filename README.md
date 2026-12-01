@@ -15,13 +15,16 @@ Obsidian 用起来很舒服，但是太大了——不仅安装包大，启动�
 - **Wikilink 双链**：`[[链接|别名]]` 胶囊渲染 + 自动补全 + 跳转导航 + 图谱视图
 - **图片嵌入与粘贴**：`![[图片.png]]` 与标准 `![](图片.png)` 均可内联预览；粘贴/拖拽自动存入附件目录，插入方式可配置
 - **编辑效率**：16 组格式快捷键、列表续行、自动配对、2 秒自动保存（原子写）
+- **底部面板**：搜索 / 大纲 / 标签三页签，Ctrl+J 开合，高度可拖拽并持久化（对标 Zed 的 dock 模型）
+- **统一快捷键**：菜单、命令面板、键盘绑定同源于 `commands.ts`，改键位只改一处
+- **状态栏信息**：光标行列、选区字数、当前视图模式与两个沉浸开关同栏可见
 - **Nextcloud 加密镜像同步**：vault 与 Nextcloud 目录 1:1 镜像，四象限增量，冲突双版本保留，双侧回收站防误删；内容 AES-256-GCM 加密后上传，服务器只存密文
 - **大 Vault 优化**：SHA256 去重 → 缓存文件树 → 内存常驻 vault
 - **源码语法高亮**：wikilink / 标题 / 加粗 / 代码着色 + 行号
 - **Markdown 渲染**：comrak + GFM 扩展（渲染单一准绳）
 - **Obsidian 插件兼容**：直接使用官方市场的插件（装在 `.obsidian/plugins/`，与 Obsidian 共用同一目录与 `data.json`）；内置插件市场可搜索并一键安装；插件命令、视图、设置页全部接入宿主 UI
 
-**截至 2026-10-19**：对官方市场按下载量分层抽样的 121 个真实插件——71 个完全可用、19 个可用但视图出错、26 个失败。兼容层与 Obsidian 共用同一份产物（`dist-harness/obsidian-shim.mjs`），逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。
+**截至 2026-12-01**：对官方市场按下载量分层抽样的 121 个真实插件——**77 个完全可用**、19 个视图出错、3 个设置页出错、4 个仅加载、18 个失败。兼容层与 Obsidian 共用同一份产物（`dist-harness/obsidian-shim.mjs`），逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。明细见下方「Obsidian 插件兼容性」。
 
 ## 图片插入与渲染设置
 
@@ -56,6 +59,8 @@ crates/
 ├── nf-app/         # 纯 CLI 版本
 src-tauri/          # Tauri 2 应用（含 sync_cmd.rs 同步命令）
 frontend/           # React 前端（Vite + TSX + CodeMirror 6）
+├── src/styles/     # tokens.css（设计令牌）+ global.css
+├── src/commands.ts # 快捷键 / 命令 / 菜单的单一真源
 └── src/editor/     # livePreview / extensions / highlight
 ```
 
@@ -96,38 +101,51 @@ cargo test -p nf-sync
 
 对官方市场按下载量分层抽样的 121 个真实插件，用应用侧同一份兼容层代码（构建为 `dist-harness/obsidian-shim.mjs`）在 Node+jsdom 中执行产物，逐插件独立进程、180s 硬杀，覆盖 require / 求值 / 构造 / onload / 视图创建 五个阶段。
 
-**最新结果（2026-10-19）**：
+<!-- compat:begin -->
+
+**最新结果（2026-12-01）**：
 
 | 判定 | 数量 |
 | --- | ---: |
-| ✅ 完全可用 | 71 |
+| ✅ 完全可用 | 77 |
 | ⚠️ 可用但视图出错 | 19 |
 | ⚠️ 可用但设置页出错 | 3 |
-| 🟡 仅加载 | 2 |
-| ❌ 失败 | 26 |
+| 🟡 仅加载 | 4 |
+| 📦 产物不可达 | 0 |
+| ❌ 失败 | 18 |
 | **合计** | **121** |
 
-与 10-07 首轮报告对比：失败数从 32 降至 26（-18.8%），修复了 excalidraw-plugin（lezer 双实例）、livesync（`addEventListener`）、folder-note-plugin / hotkeys-for-templates（Plugin 基类 `new` 语义）、smart-second-brain / karpathywiki（harness 超时）等关键插件。缺失的高频 API `parseFrontMatterAliases`（5 次）和 `BasesView`（2 次）已在 shim 中补齐。
+### 完全可用插件清单（77 个，按功能分类）
 
-### 完全可用插件清单（71 个，按功能分类）
+**📊 数据视图**：Dataview、Dataview Autocompletion、Dataview Publisher、Dataview Serializer、Dataview to Properties、Dataview Toggle、Projects Plus、Smart Connections Visualizer
 
-**📊 数据与查询**：Dataview、Dataview Serializer、Dataview Publisher、Dataview to Properties、Dataview Autocompletion、Dataview Toggle
+**⚡ 模板与自动化**：Auto Note Mover、Auto Template Trigger、Default Template、From Template、Hotkeys for templates、Macros、QuickAdd、YouTube Template
 
-**✏️ 编辑增强**：Advanced Tables、Editing Toolbar、Outliner、Linter、Auto Link Title、Image in Editor、Code Styler、Text Format、Markdown Formatting Assistant、Typing Assistant、Prettier Format
+**✏️ 编辑写作**：Better Word Count、Editing Toolbar、Linter、Markdown Formatting Assistant、Novel word count、Prettier Format、Text Format
 
-**📈 图表与可视化**：Excalidraw、Advanced Canvas、ExcaliBrain、Charts、Enhancing Mindmap、Diagrams、Heatmap Calendar、Simple CanvaSearch、Charts View、Smart Connections Visualizer
+**🗺 导航与大纲**：Auto Link Title、Consistent Attachments and Links、Custom File Explorer sorting、File Explorer Note Count、Find orphaned files and broken links、Outliner、Quick Explorer
 
-**🗂 文件管理**：Image Converter、Folder notes、Better Export PDF、File Explorer Note Count、Find orphaned files and broken links、File Color、Custom File Explorer sorting、Mousewheel Image zoom、Paste image rename、Clear Unused Images、Consistent Attachments and Links、Folder Note、File Hider、Settings Sidebar Organizer、Note archiver、Auto File Organizer、Auto Archive、Consistent Attachments and Links
+**📈 图表与白板**：Advanced Canvas、Charts、Charts View、Diagrams、Enhancing Mindmap、Excalidraw、Simple CanvaSearch
 
-**🔄 同步与备份**：Self-hosted LiveSync、Google Drive Sync、Todoist Sync、Advanced URI、Actions URI
+**🤖 AI 与智能体**：AI Providers、ChatGPT MD、ExcaliBrain、Karpathy LLM Wiki、Smart Second Brain、Typing Assistant、Vault Agent
 
-**✅ 任务与效率**：Tasks、QuickAdd、Periodic Notes、Quick Explorer、Auto Note Mover、Auto Template Trigger、Hotkeys for templates、From Template、YouTube Template、Projects Plus、Default Template、Macros
+**🎨 样式与外观**：Code Styler、Colored Tags Wrangler、Colored Text、File Color、File Hider、Hider、Minimal Theme Settings
 
-**🤖 AI 与智能**：AI Providers、Karpathy LLM Wiki、Vault Agent、Excalibrain、Colored Tags Wrangler、Colored Text
+**🖼 媒体与附件**：Better Export PDF、Clear Unused Images、Image Converter、Image in Editor、Mousewheel Image zoom、Paste image rename
 
-**🎨 界面与主题**：Minimal Theme Settings、Homepage、OA File Hider、Colored Tags Wrangler、Colorful Tags
+**🗂 整理与归档**：Auto Archive、Auto File Organizer、Folder Note、Folder notes、Note archiver、Settings Sidebar Organizer
 
-**🔧 工具**：BRAT、Better Word Count、Novel word count、Editor Command Palette、Smart Connections Visualizer、Excalibrain
+**🔄 同步与集成**：Actions URI、Advanced URI、Google Drive Sync、Self-hosted LiveSync
+
+**✅ 任务与待办**：TaskNotes、Tasks、Todoist Sync
+
+**📅 日历与日记**：Heatmap Calendar、Periodic Notes、Reminder
+
+**🧩 其他**：Advanced Tables、BRAT、Homepage、Importer
+
+<!-- compat:end -->
+
+复跑说明：2026-12-01 这次完全可用数从 71 升到 77，**兼容层本身本轮没有改动** —— 变化的 6 个插件（ChatGPT MD、Importer、Outliner、Reminder、Simple CanvaSearch、TaskNotes）此前都被判为 `fail-harness`（harness 子进程超时/异常退出），复跑后正常通过；另有 calendar-bases、local-gpt 从 `fail-harness` 变为「仅加载」。上表与清单由 `frontend/scripts/compat/gen-readme-compat.mjs` 从 `compat-results.json` 自动生成，不要手改。
 
 ## 架构要点
 
@@ -160,6 +178,7 @@ AES-256-GCM 对 vault 内容加密后再上传，salt 发布在远端 `nf-sync-m
 | 插件 | Obsidian 插件 JS 兼容层（`obsidian-shim.mjs`） |
 | 元数据 | redb（嵌入式 KV） |
 | 图算法 | 力导向布局 |
+| 设计令牌 | CSS 变量语义层（`--nf-*`），亮/暗只换一组变量 |
 
 ## License
 

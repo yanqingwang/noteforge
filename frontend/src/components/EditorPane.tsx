@@ -10,7 +10,7 @@ import type { AttachConfig } from "../editor/extensions";
 import { makeImageSrcResolver } from "../editor/imageSrc";
 import { Icon } from "./Icon";
 import { FileText } from "lucide-react";
-import { editorBridge, EchoTracker } from "../editor/bridge";
+import { editorBridge, EchoTracker, emitCursor } from "../editor/bridge";
 import type { OutlineItem } from "../editor/bridge";
 import { extractOutline } from "../editor/bridge";
 import HtmlViewer, { resolveVaultPath } from "./HtmlViewer";
@@ -136,6 +136,8 @@ const EditorPane = memo(function EditorPane({
     };
   }, []);
   const dirtyRef = useRef(false);
+  // 文档字数缓存（仅在内容变化时重算，选区移动直接复用）
+  const wordCountRef = useRef(0);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 编辑器 echo 指纹（乱序安全）：App 异步渲染回写的任何近期旧值都不回灌
   const echoTracker = useRef(new EchoTracker());
@@ -163,6 +165,27 @@ const EditorPane = memo(function EditorPane({
 
   const emitOutline = (docStr: string) => {
     cbRef.current.onOutline?.(extractOutline(docStr));
+  };
+  /** 计算当前光标 / 选区信息并广播 */
+  const emitCursorInfo = (view: EditorView) => {
+    const main = view.state.selection.main;
+    const head = main.head;
+    const line = view.state.doc.lineAt(head);
+    const words = wordCountRef.current;
+    emitCursor({
+      line: line.number,
+      col: head - line.from + 1,
+      selected: Math.abs(main.to - main.from),
+      words,
+    });
+  };
+
+  /**
+   * 统计文档字数：中日韩字符逐字计数，其余字母/数字按连续词计数。
+   */
+  const countWords = (docStr: string) => {
+    const m = docStr.match(/[\p{Script=Han}]|[\p{L}\p{N}_]+/gu);
+    return m ? m.length : 0;
   };
 
   // ── 创建 EditorView（一次） ──
@@ -196,9 +219,13 @@ const EditorPane = memo(function EditorPane({
               const docStr = u.state.doc.toString();
               echoTracker.current.mark(docStr);
               editorBridge.latestDoc = docStr;
+              wordCountRef.current = countWords(docStr);
               cbRef.current.onContentChange?.(docStr);
               emitOutline(docStr);
               scheduleAutoSave();
+            }
+            if (u.docChanged || u.selectionSet) {
+              emitCursorInfo(u.view);
             }
           }),
           keymap.of([
@@ -222,6 +249,9 @@ const EditorPane = memo(function EditorPane({
     editorBridge.jumpListeners.push(jumpListener);
     // 初始大纲
     emitOutline(view.state.doc.toString());
+    // 初始光标信息
+    wordCountRef.current = countWords(view.state.doc.toString());
+    emitCursorInfo(view);
     return () => {
       view.destroy();
       viewRef.current = null;
@@ -395,22 +425,22 @@ const EditorPane = memo(function EditorPane({
     // 不成滚动容器 → 外层 overflow:hidden 只裁不滚（表现：滚轮滚不动编辑区）。
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
       {/* Tab bar */}
-      <div style={{ display: "flex", alignItems: "center", padding: "4px 8px", background: "#f8f8f8", borderBottom: "1px solid #eee", gap: 4 }}>
-        <span style={{ flex: 1, fontSize: 13, color: "#666", display: "flex", alignItems: "center", gap: 5 }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "4px 8px", background: "var(--nf-surface)", borderBottom: "1px solid var(--nf-border)", gap: 4 }}>
+        <span style={{ flex: 1, fontSize: 13, color: "var(--nf-muted)", display: "flex", alignItems: "center", gap: 5 }}>
           <Icon as={FileText} size={14} /> {activeFile || "未打开笔记"}
         </span>
-        <div className="view-mode-bar" style={{ display: "flex", gap: 2, background: "#e8e8e8", borderRadius: 4, padding: 2 }}>
+        <div className="view-mode-bar" style={{ display: "flex", gap: 2, background: "var(--nf-panel)", borderRadius: 4, padding: 2 }}>
           {/* HTML 文件：只给「源码 / HTML」两种并列格式 */}
           {isHtmlFile ? (["source", "html"] as ViewMode[]).map(m => (
             <button key={m} onClick={() => setMode(m)}
               style={{ padding: "4px 10px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12,
-                background: mode === m ? "#fff" : "transparent", boxShadow: mode === m ? "0 1px 2px rgba(0,0,0,0.1)" : "none" }}>
+                background: mode === m ? "var(--nf-bg)" : "transparent", boxShadow: mode === m ? "0 1px 2px var(--nf-overlay)" : "none" }}>
               {m === "html" ? "HTML" : "源码"}
             </button>
           )) : (["source", "split", "live", "preview"] as ViewMode[]).map(m => (
             <button key={m} onClick={() => setMode(m)}
               style={{ padding: "4px 10px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12,
-                background: mode === m ? "#fff" : "transparent", boxShadow: mode === m ? "0 1px 2px rgba(0,0,0,0.1)" : "none" }}>
+                background: mode === m ? "var(--nf-bg)" : "transparent", boxShadow: mode === m ? "0 1px 2px var(--nf-overlay)" : "none" }}>
               {m === "source" ? "源码" : m === "preview" ? "预览" : m === "live" ? "即输即显" : "分栏"}
             </button>
           ))}
@@ -429,7 +459,7 @@ const EditorPane = memo(function EditorPane({
         }} />
         {!activeFile && effectiveMode !== "preview" && !showHtml && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
-            justifyContent: "center", color: "#999", pointerEvents: "none", background: "#fefefe" }}>
+            justifyContent: "center", color: "var(--nf-muted)", pointerEvents: "none", background: "var(--nf-bg)" }}>
             <p>选择笔记查看内容</p>
           </div>
         )}
@@ -438,7 +468,7 @@ const EditorPane = memo(function EditorPane({
         {!isHtmlFile && (effectiveMode === "preview" || effectiveMode === "split") && (
           <div ref={previewRef} style={{
             width: effectiveMode === "split" ? "50%" : "100%",
-            borderLeft: effectiveMode === "split" ? "1px solid #ddd" : "none",
+            borderLeft: effectiveMode === "split" ? "1px solid var(--nf-border)" : "none",
             overflowY: "auto", padding: 16, scrollbarGutter: "stable"
           }} className="markdown-body"
             dangerouslySetInnerHTML={{ __html: previewHtml }} />
@@ -452,9 +482,9 @@ const EditorPane = memo(function EditorPane({
 
       <style>{`
         .markdown-body a[data-note], .markdown-body a.wikilink {
-          color: #0969da; background: #ddf4ff; border-radius: 3px; padding: 1px 4px; text-decoration: none; cursor: pointer;
+          color: var(--nf-accent); background: var(--nf-accent-bg); border-radius: 3px; padding: 1px 4px; text-decoration: none; cursor: pointer;
         }
-        .markdown-body a[data-note]:hover { background: #b6e0ff; text-decoration: underline; }
+        .markdown-body a[data-note]:hover { background: var(--nf-selected); text-decoration: underline; }
         .cm-editor { height: 100%; overflow: hidden; }
         .cm-editor.cm-focused { outline: none; }
         /* scrollbar-gutter: stable —— 滚动条出现/消失不再引起内容横向跳动 */

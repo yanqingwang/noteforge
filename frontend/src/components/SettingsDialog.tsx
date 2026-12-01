@@ -36,17 +36,17 @@ interface SyncReport {
 
 const monoStyle: React.CSSProperties = {
   width: "100%", height: 64, padding: 10, fontSize: 13,
-  border: "1px solid #ddd", borderRadius: 6, resize: "vertical",
+  border: "1px solid var(--nf-border)", borderRadius: 6, resize: "vertical",
   fontFamily: '"SF Mono", Consolas, monospace', boxSizing: "border-box",
 };
 const labelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 500, display: "block", marginBottom: 4 };
-const hintStyle: React.CSSProperties = { color: "#999", fontSize: 11, margin: "-4px 0 10px" };
+const hintStyle: React.CSSProperties = { color: "var(--nf-muted)", fontSize: 11, margin: "-4px 0 10px" };
 const checkStyle: React.CSSProperties = {
   fontSize: 12.5, display: "flex", alignItems: "center", gap: 8, margin: "0 0 8px", cursor: "pointer",
 };
 
 const inputStyle: React.CSSProperties = {
-  width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #ddd", borderRadius: 6, marginBottom: 8, boxSizing: "border-box",
+  width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid var(--nf-border)", borderRadius: 6, marginBottom: 8, boxSizing: "border-box",
 };
 
 export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncStatus }: SettingsDialogProps) {
@@ -304,12 +304,12 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
     <div style={{
       position: "fixed", inset: 0, zIndex: 2000,
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: "rgba(0,0,0,0.3)",
+      background: "var(--nf-overlay)",
     }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div style={{
-        background: "white", borderRadius: 12, padding: 28, minWidth: 420, maxWidth: 520,
+        background: "var(--nf-bg)", borderRadius: 12, padding: 28, minWidth: 420, maxWidth: 520,
         maxHeight: "85vh", overflowY: "auto",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
+        boxShadow: "var(--nf-shadow)",
       }}>
         <h2 style={{ margin: "0 0 16px", fontSize: 18, ...hStyle }}><Icon as={Settings} size={18} /> 设置</h2>
 
@@ -358,7 +358,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
           <option value="data">内嵌 Data URL（默认，兼容性最好）</option>
           <option value="asset">资源协议 asset://（大图更省内存）</option>
         </select>
-        <p style={{ color: "#999", fontSize: 11, margin: "-2px 0 16px" }}>
+        <p style={{ color: "var(--nf-muted)", fontSize: 11, margin: "-2px 0 16px" }}>
           附件目录相对于 vault 根目录；粘贴/拖拽图片按上方「链接样式 / 文件名 / 按月分目录」规则保存并插入。
           「资源协议」需重新构建/启动应用后生效。
         </p>
@@ -369,15 +369,15 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
           placeholder={"archive\ntemplate\nnode_modules"}
           style={{
             width: "100%", height: 90, padding: 10, fontSize: 13,
-            border: "1px solid #ddd", borderRadius: 6, resize: "vertical",
+            border: "1px solid var(--nf-border)", borderRadius: 6, resize: "vertical",
             fontFamily: '"SF Mono", Consolas, monospace', boxSizing: "border-box",
           }} />
 
-        <p style={{ color: "#999", fontSize: 11, margin: "6px 0 0" }}>
+        <p style={{ color: "var(--nf-muted)", fontSize: 11, margin: "6px 0 0" }}>
           每行一个目录名，保存后生效。排除的目录不会出现在文件树中。
         </p>
 
-        <hr style={{ margin: "16px 0", border: "none", borderTop: "1px solid #eee" }} />
+        <hr style={{ margin: "16px 0", border: "none", borderTop: "1px solid var(--nf-border)" }} />
         <h3 style={{ fontSize: 15, margin: "0 0 8px", ...hStyle }}><Icon as={Cloud} size={15} /> Nextcloud 同步</h3>
 
         <input value={syncUrl} onChange={e => setSyncUrl(e.target.value)}
@@ -390,7 +390,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
             type="password" placeholder="应用密码（非登录密码）"
             style={{ ...inputStyle, flex: 1 }} />
         </div>
-        <p style={{ color: "#999", fontSize: 11, margin: "-4px 0 8px" }}>
+        <p style={{ color: "var(--nf-muted)", fontSize: 11, margin: "-4px 0 8px" }}>
           应用密码在 Nextcloud「设置 → 安全 → 设备与活动」中生成。密码仅保存在本机内存，不落盘。
         </p>
         <input value={remoteRoot} onChange={e => setRemoteRoot(e.target.value)}
@@ -418,10 +418,10 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
           placeholder={"drafts/\n*.pdf"}
           style={{
             width: "100%", height: 60, padding: 10, fontSize: 13,
-            border: "1px solid #ddd", borderRadius: 6, resize: "vertical",
+            border: "1px solid var(--nf-border)", borderRadius: 6, resize: "vertical",
             fontFamily: '"SF Mono", Consolas, monospace', boxSizing: "border-box", marginBottom: 8,
           }} />
-        <p style={{ color: "#999", fontSize: 11, margin: "-4px 0 8px" }}>
+        <p style={{ color: "var(--nf-muted)", fontSize: 11, margin: "-4px 0 8px" }}>
           每行一个通配规则。默认已忽略 .noteforge/、.git/、*.tmp 等。
         </p>
 
@@ -429,15 +429,15 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
         <button onClick={() => setShowAdvanced(v => !v)}
           style={{
             display: "flex", alignItems: "center", gap: 6, width: "100%", textAlign: "left",
-            padding: "8px 10px", marginBottom: 8, border: "1px solid #ddd", borderRadius: 6,
-            background: "#fafafa", cursor: "pointer", fontSize: 13, fontWeight: 500,
+            padding: "8px 10px", marginBottom: 8, border: "1px solid var(--nf-border)", borderRadius: 6,
+            background: "var(--nf-surface)", cursor: "pointer", fontSize: 13, fontWeight: 500,
           }}>
           <Icon as={SlidersHorizontal} size={14} /> 高级同步设置
-          <span style={{ marginLeft: "auto", color: "#888", fontSize: 12 }}>{showAdvanced ? "收起 ▲" : "展开 ▼"}</span>
+          <span style={{ marginLeft: "auto", color: "var(--nf-muted)", fontSize: 12 }}>{showAdvanced ? "收起 ▲" : "展开 ▼"}</span>
         </button>
 
         {showAdvanced && (
-          <div style={{ border: "1px solid #eee", borderRadius: 8, padding: 12, marginBottom: 12 }}>
+          <div style={{ border: "1px solid var(--nf-border)", borderRadius: 8, padding: 12, marginBottom: 12 }}>
             {/* 文件类型过滤 */}
             <h4 style={{ ...hStyle, fontSize: 13, margin: "0 0 6px" }}><Icon as={Filter} size={13} /> 文件类型过滤</h4>
             <label style={labelStyle}>从不同步的扩展名</label>
@@ -600,7 +600,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
         <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
           <button onClick={handleTest} disabled={syncing}
             style={{ padding: "6px 16px", border: "1px solid #2563eb", borderRadius: 6,
-              background: "#fff", color: syncing ? "#999" : "#2563eb", cursor: syncing ? "not-allowed" : "pointer", fontSize: 12 }}>
+              background: "var(--nf-bg)", color: syncing ? "var(--nf-muted)" : "#2563eb", cursor: syncing ? "not-allowed" : "pointer", fontSize: 12 }}>
             {syncing ? "⏳ ..." : "测试连接"}
           </button>
           <button onClick={handleSyncClick} disabled={syncing}
@@ -610,12 +610,12 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
             {syncing ? "⏳ 同步中..." : "立即同步"}
           </button>
           <button onClick={showReport} disabled={syncing}
-            style={{ padding: "6px 16px", border: "1px solid #ddd", borderRadius: 6,
-              background: "#fff", color: "#333", cursor: "pointer", fontSize: 12 }}>
+            style={{ padding: "6px 16px", border: "1px solid var(--nf-border)", borderRadius: 6,
+              background: "var(--nf-bg)", color: "var(--nf-text)", cursor: "pointer", fontSize: 12 }}>
             上次报告
           </button>
         </div>
-        <p style={{ fontSize: 11, color: "#999", margin: "4px 0 8px" }}>
+        <p style={{ fontSize: 11, color: "var(--nf-muted)", margin: "4px 0 8px" }}>
           vault 目录与 Nextcloud 指定目录 1:1 镜像；删除会进入回收站（服务器回收站 / 本地 .noteforge/trash/）。
         </p>
         {syncStatus && <p style={{ fontSize: 12, margin: "4px 0", maxWidth: "100%", wordBreak: "break-word" }}>{syncStatus}</p>}
@@ -624,7 +624,7 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
 
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
           <button onClick={onClose}
-            style={{ padding: "8px 20px", border: "1px solid #ddd", borderRadius: 6, background: "#fff", cursor: "pointer", fontSize: 13 }}>
+            style={{ padding: "8px 20px", border: "1px solid var(--nf-border)", borderRadius: 6, background: "var(--nf-bg)", cursor: "pointer", fontSize: 13 }}>
             取消
           </button>
           <button onClick={handleSave}
@@ -637,33 +637,33 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
         {showFirstSyncChoice && (
           <div style={{
             position: "fixed", inset: 0, zIndex: 2100, display: "flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(0,0,0,0.4)",
+            background: "var(--nf-overlay)",
           }} onClick={(e) => { if (e.target === e.currentTarget) setShowFirstSyncChoice(false); }}>
-            <div style={{ background: "white", borderRadius: 12, padding: 24, minWidth: 380, maxWidth: 440, boxShadow: "0 8px 32px rgba(0,0,0,0.25)" }}>
+            <div style={{ background: "var(--nf-bg)", borderRadius: 12, padding: 24, minWidth: 380, maxWidth: 440, boxShadow: "var(--nf-shadow)" }}>
               <h3 style={{ margin: "0 0 8px", fontSize: 16, ...hStyle }}><Icon as={RefreshCw} size={15} /> 首次同步</h3>
-              <p style={{ fontSize: 13, color: "#555", margin: "0 0 16px" }}>
+              <p style={{ fontSize: 13, color: "var(--nf-muted)", margin: "0 0 16px" }}>
                 这是该笔记库第一次同步。请选择如何处理两侧可能都存在的数据（开始前会自动备份到 <code>.noteforge/backup-首次同步前/</code>）：
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <button onClick={() => runSync("bidirectional")} disabled={syncing}
-                  style={{ padding: "10px 14px", border: "1px solid #2563eb", borderRadius: 8, background: "#fff", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
+                  style={{ padding: "10px 14px", border: "1px solid #2563eb", borderRadius: 8, background: "var(--nf-bg)", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
                   <b>双向增量（推荐）</b><br />
-                  <span style={{ color: "#777", fontSize: 12 }}>本地有→上传，远端有→下载；两侧同名但内容不同→保留冲突副本</span>
+                  <span style={{ color: "var(--nf-muted)", fontSize: 12 }}>本地有→上传，远端有→下载；两侧同名但内容不同→保留冲突副本</span>
                 </button>
                 <button onClick={() => runSync("upload_all")} disabled={syncing}
-                  style={{ padding: "10px 14px", border: "1px solid #e53e3e", borderRadius: 8, background: "#fff", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
+                  style={{ padding: "10px 14px", border: "1px solid #e53e3e", borderRadius: 8, background: "var(--nf-bg)", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
                   <b>以本地为准（全量上传）</b><br />
-                  <span style={{ color: "#777", fontSize: 12 }}>本地内容覆盖服务器，服务器上多出的文件删除（进服务器回收站）</span>
+                  <span style={{ color: "var(--nf-muted)", fontSize: 12 }}>本地内容覆盖服务器，服务器上多出的文件删除（进服务器回收站）</span>
                 </button>
                 <button onClick={() => runSync("download_all")} disabled={syncing}
-                  style={{ padding: "10px 14px", border: "1px solid #e53e3e", borderRadius: 8, background: "#fff", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
+                  style={{ padding: "10px 14px", border: "1px solid #e53e3e", borderRadius: 8, background: "var(--nf-bg)", textAlign: "left", cursor: "pointer", fontSize: 13 }}>
                   <b>以服务器为准（全量下载）</b><br />
-                  <span style={{ color: "#777", fontSize: 12 }}>服务器内容覆盖本地，本地多出的文件移入 .noteforge/trash/</span>
+                  <span style={{ color: "var(--nf-muted)", fontSize: 12 }}>服务器内容覆盖本地，本地多出的文件移入 .noteforge/trash/</span>
                 </button>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
                 <button onClick={() => setShowFirstSyncChoice(false)}
-                  style={{ padding: "6px 16px", border: "1px solid #ddd", borderRadius: 6, background: "#fff", cursor: "pointer", fontSize: 12 }}>
+                  style={{ padding: "6px 16px", border: "1px solid var(--nf-border)", borderRadius: 6, background: "var(--nf-bg)", cursor: "pointer", fontSize: 12 }}>
                   取消
                 </button>
               </div>
@@ -675,25 +675,25 @@ export default function SettingsDialog({ open, onClose, onVaultReopen, onSyncSta
         {report && (
           <div style={{
             position: "fixed", inset: 0, zIndex: 2100, display: "flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(0,0,0,0.4)",
+            background: "var(--nf-overlay)",
           }} onClick={(e) => { if (e.target === e.currentTarget) setReport(null); }}>
-            <div style={{ background: "white", borderRadius: 12, padding: 24, minWidth: 420, maxWidth: 560, maxHeight: "75vh", overflowY: "auto", boxShadow: "0 8px 32px rgba(0,0,0,0.25)" }}>
+            <div style={{ background: "var(--nf-bg)", borderRadius: 12, padding: 24, minWidth: 420, maxWidth: 560, maxHeight: "75vh", overflowY: "auto", boxShadow: "var(--nf-shadow)" }}>
               <h3 style={{ margin: "0 0 8px", fontSize: 16, ...hStyle }}><Icon as={ClipboardList} size={15} /> 同步报告</h3>
-              <p style={{ fontSize: 12, color: "#555", margin: "0 0 12px" }}>
+              <p style={{ fontSize: 12, color: "var(--nf-muted)", margin: "0 0 12px" }}>
                 {repSummary(report)}{report.encrypted ? " · 🔐 加密" : ""}{report.first_sync ? " · 首次同步" : ""}
               </p>
-              {report.items.length === 0 && <p style={{ fontSize: 12, color: "#999" }}>无变更</p>}
+              {report.items.length === 0 && <p style={{ fontSize: 12, color: "var(--nf-muted)" }}>无变更</p>}
               {report.items.map((it, i) => (
-                <div key={i} style={{ fontSize: 12, padding: "4px 0", borderBottom: "1px solid #f0f0f0", display: "flex", gap: 8 }}>
+                <div key={i} style={{ fontSize: 12, padding: "4px 0", borderBottom: "1px solid var(--nf-border)", display: "flex", gap: 8 }}>
                   <span style={{ color: it.ok ? "#16a34a" : "#dc2626", minWidth: 14 }}>{it.ok ? "✓" : "✗"}</span>
-                  <span style={{ color: "#888", minWidth: 90 }}>{actionLabel(it.action)}</span>
+                  <span style={{ color: "var(--nf-muted)", minWidth: 90 }}>{actionLabel(it.action)}</span>
                   <span style={{ flex: 1, wordBreak: "break-all" }}>{it.path}</span>
                   {!it.ok && <span style={{ color: "#dc2626" }}>{it.message}</span>}
                 </div>
               ))}
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
                 <button onClick={() => setReport(null)}
-                  style={{ padding: "6px 16px", border: "1px solid #ddd", borderRadius: 6, background: "#fff", cursor: "pointer", fontSize: 12 }}>
+                  style={{ padding: "6px 16px", border: "1px solid var(--nf-border)", borderRadius: 6, background: "var(--nf-bg)", cursor: "pointer", fontSize: 12 }}>
                   关闭
                 </button>
               </div>

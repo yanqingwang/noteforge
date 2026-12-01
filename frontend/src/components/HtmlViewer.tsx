@@ -212,15 +212,15 @@ const HtmlViewer = memo(function HtmlViewer({ filePath, onStatus }: HtmlViewerPr
   };
 
   const btn: React.CSSProperties = {
-    padding: "2px 8px", border: "1px solid #ddd", borderRadius: 3, cursor: "pointer",
-    background: "#fff", fontSize: 12, color: "#555",
+    padding: "2px 8px", border: "1px solid var(--nf-border)", borderRadius: 3, cursor: "pointer",
+    background: "var(--nf-bg)", fontSize: 12, color: "var(--nf-text)",
   };
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
       {/* 工具栏 */}
       <div style={{ display: "flex", alignItems: "center", padding: "4px 8px", gap: 4,
-        background: "#f8f8f8", borderBottom: "1px solid #eee", fontSize: 12 }}>
+        background: "var(--nf-surface)", borderBottom: "1px solid var(--nf-border)", fontSize: 12 }}>
         <button onClick={toggleMode} style={{ ...btn, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}>
           {mode === "preview" ? <><Icon as={Pencil} size={12} /> 编辑</> : <><Icon as={Eye} size={12} /> 预览</>}
         </button>
@@ -231,9 +231,9 @@ const HtmlViewer = memo(function HtmlViewer({ filePath, onStatus }: HtmlViewerPr
         )}
         {dirty && <span style={{ color: "#b45309" }}>● 未保存</span>}
         <div style={{ flex: 1 }} />
-        <span style={{ color: "#999", display: "inline-flex" }}><Icon as={SearchIcon} size={13} /></span>
+        <span style={{ color: "var(--nf-muted)", display: "inline-flex" }}><Icon as={SearchIcon} size={13} /></span>
         <button onClick={() => applyZoom(zoom - 0.1)} style={btn}>−</button>
-        <span style={{ minWidth: 40, textAlign: "center", color: "#666" }}>{Math.round(zoom * 100)}%</span>
+        <span style={{ minWidth: 40, textAlign: "center", color: "var(--nf-muted)" }}>{Math.round(zoom * 100)}%</span>
         <button onClick={() => applyZoom(zoom + 0.1)} style={btn}>+</button>
         <button onClick={() => { userZoomed.current = false; setZoom(1); }} style={btn}>↺</button>
       </div>
@@ -255,13 +255,13 @@ const HtmlViewer = memo(function HtmlViewer({ filePath, onStatus }: HtmlViewerPr
             flex: 1, width: "100%", boxSizing: "border-box", border: "none", outline: "none",
             resize: "none", padding: 12, fontSize: 13, lineHeight: 1.6,
             fontFamily: "ui-monospace, Menlo, Consolas, monospace",
-            background: "#fff", color: "#24292f",
+            background: "var(--nf-bg)", color: "var(--nf-text)",
           }}
         />
       ) : (
-        <div style={{ flex: 1, overflow: "hidden", background: "#fff" }}>
+        <div style={{ flex: 1, overflow: "hidden", background: "var(--nf-bg)" }}>
           {phase === "loading" && (
-            <p style={{ padding: 16, color: "#999" }}>加载中...</p>
+            <p style={{ padding: 16, color: "var(--nf-muted)" }}>加载中...</p>
           )}
           {phase === "error" && (
             <p style={{ padding: 16, color: "red" }}>加载失败: {errMsg}</p>

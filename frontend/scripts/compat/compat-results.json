@@ -1,103 +1,104 @@
 {
-  "generatedAt": "2026-10-19T06:15:44.132Z",
+  "generatedAt": "2026-12-01T10:54:16.002Z",
   "sampleGeneratedAt": "2026-10-07T08:51:27.194Z",
   "total": 121,
   "summary": {
-    "passed": 71,
+    "passed": 77,
     "viewError": 19,
-    "loadOnly": 2,
+    "settingsError": 3,
+    "loadOnly": 4,
     "artifactMissing": 0,
-    "failed": 26
+    "failed": 18
   },
   "missingApi": {
     "MarkdownPreviewRenderer": 1
   },
   "usedApi": {
-    "AbstractInputSuggest": 109,
-    "App": 109,
-    "BasesEntry": 109,
-    "BasesEntryGroup": 109,
-    "BasesQueryResult": 109,
-    "BasesView": 109,
-    "BasesViewConfig": 109,
-    "ButtonComponent": 109,
-    "CodeMirror": 109,
-    "ColorComponent": 109,
-    "Component": 109,
-    "ConfirmationModal": 109,
-    "DropdownComponent": 109,
-    "Editor": 109,
-    "EditorSuggest": 109,
-    "Events": 109,
-    "ExtraButtonComponent": 109,
-    "FileSystemAdapter": 109,
-    "FuzzySuggestModal": 109,
-    "ItemView": 109,
-    "Keymap": 109,
-    "MarkdownRenderChild": 109,
-    "MarkdownRenderer": 109,
-    "MarkdownView": 109,
-    "Menu": 109,
-    "MenuItem": 109,
-    "Modal": 109,
-    "Notice": 109,
-    "Platform": 109,
-    "Plugin": 109,
-    "PluginSettingTab": 109,
-    "QueryController": 109,
-    "Scope": 109,
-    "SearchComponent": 109,
-    "SecretComponent": 109,
-    "Setting": 109,
-    "SettingGroup": 109,
-    "SettingPage": 109,
-    "SliderComponent": 109,
-    "SuggestModal": 109,
-    "TAbstractFile": 109,
-    "TFile": 109,
-    "TFolder": 109,
-    "TextAreaComponent": 109,
-    "TextComponent": 109,
-    "TextFileView": 109,
-    "ToggleComponent": 109,
-    "Value": 109,
-    "ValueComponent": 109,
-    "View": 109,
-    "WorkspaceLeaf": 109,
-    "WorkspaceSplit": 109,
-    "addIcon": 109,
-    "arrayBufferToBase64": 109,
-    "base64ToArrayBuffer": 109,
-    "debounce": 109,
-    "escapeRegExp": 109,
-    "getAllTags": 109,
-    "getFrontMatterInfo": 109,
-    "getIconIds": 109,
-    "getLinkpath": 109,
-    "htmlToMarkdown": 109,
-    "markdownToHtml": 109,
-    "moment": 109,
-    "normalizePath": 109,
-    "parseFrontMatterAliases": 109,
-    "parseFrontMatterEntry": 109,
-    "parseFrontMatterTags": 109,
-    "parseLinktext": 109,
-    "parsePropertyId": 109,
-    "parseYaml": 109,
-    "prepareFuzzySearch": 109,
-    "prepareSimpleSearch": 109,
-    "request": 109,
-    "requestUrl": 109,
-    "requireApiVersion": 109,
-    "sanitizeHTML": 109,
-    "sanitizeHTMLToDom": 109,
-    "setIcon": 109,
-    "stringifyYaml": 109,
-    "getLanguage": 17,
+    "AbstractInputSuggest": 117,
+    "App": 117,
+    "BasesEntry": 117,
+    "BasesEntryGroup": 117,
+    "BasesQueryResult": 117,
+    "BasesView": 117,
+    "BasesViewConfig": 117,
+    "ButtonComponent": 117,
+    "CodeMirror": 117,
+    "ColorComponent": 117,
+    "Component": 117,
+    "ConfirmationModal": 117,
+    "DropdownComponent": 117,
+    "Editor": 117,
+    "EditorSuggest": 117,
+    "Events": 117,
+    "ExtraButtonComponent": 117,
+    "FileSystemAdapter": 117,
+    "FuzzySuggestModal": 117,
+    "ItemView": 117,
+    "Keymap": 117,
+    "MarkdownRenderChild": 117,
+    "MarkdownRenderer": 117,
+    "MarkdownView": 117,
+    "Menu": 117,
+    "MenuItem": 117,
+    "Modal": 117,
+    "Notice": 117,
+    "Platform": 117,
+    "Plugin": 117,
+    "PluginSettingTab": 117,
+    "QueryController": 117,
+    "Scope": 117,
+    "SearchComponent": 117,
+    "SecretComponent": 117,
+    "Setting": 117,
+    "SettingGroup": 117,
+    "SettingPage": 117,
+    "SliderComponent": 117,
+    "SuggestModal": 117,
+    "TAbstractFile": 117,
+    "TFile": 117,
+    "TFolder": 117,
+    "TextAreaComponent": 117,
+    "TextComponent": 117,
+    "TextFileView": 117,
+    "ToggleComponent": 117,
+    "Value": 117,
+    "ValueComponent": 117,
+    "View": 117,
+    "WorkspaceLeaf": 117,
+    "WorkspaceSplit": 117,
+    "addIcon": 117,
+    "arrayBufferToBase64": 117,
+    "base64ToArrayBuffer": 117,
+    "debounce": 117,
+    "escapeRegExp": 117,
+    "getAllTags": 117,
+    "getFrontMatterInfo": 117,
+    "getIconIds": 117,
+    "getLinkpath": 117,
+    "htmlToMarkdown": 117,
+    "markdownToHtml": 117,
+    "moment": 117,
+    "normalizePath": 117,
+    "parseFrontMatterAliases": 117,
+    "parseFrontMatterEntry": 117,
+    "parseFrontMatterTags": 117,
+    "parseLinktext": 117,
+    "parsePropertyId": 117,
+    "parseYaml": 117,
+    "prepareFuzzySearch": 117,
+    "prepareSimpleSearch": 117,
+    "request": 117,
+    "requestUrl": 117,
+    "requireApiVersion": 117,
+    "sanitizeHTML": 117,
+    "sanitizeHTMLToDom": 117,
+    "setIcon": 117,
+    "stringifyYaml": 117,
+    "getLanguage": 19,
     "FileView": 5,
     "getIcon": 5,
-    "EditableFileView": 5,
     "setTooltip": 5,
+    "EditableFileView": 5,
     "Workspace": 4,
     "loadMermaid": 4,
     "BaseComponent": 3,
@@ -151,23 +152,21 @@
   },
   "topErrors": {},
   "cmModules": {
-    "@codemirror/view": 71,
-    "@codemirror/state": 64,
+    "@codemirror/view": 82,
+    "@codemirror/state": 70,
     "@codemirror/language": 25,
     "@codemirror/commands": 5,
     "@lezer/highlight": 4,
     "@lezer/common": 4,
     "@codemirror/search": 4,
-    "@codemirror/autocomplete": 3,
+    "@codemirror/autocomplete": 4,
     "@lezer/lr": 1,
     "@codemirror/lint": 1,
     "@emotion/is-prop-valid": 1
   },
   "unresolvedRequires": {
-    "node:http": 1,
     "esprima": 1,
     "@emotion/is-prop-valid": 1,
-    "http": 1,
     "jquery": 1
   },
   "results": [
@@ -210,9 +209,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 5061540,
-      "manifestVersion": "2.29.0",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 4987704,
+      "manifestVersion": "2.28.1",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -303,10 +302,9 @@
         "getIcon×37",
         "addIcon×3",
         "getLanguage×1",
-        "requireApiVersion×1",
         "setIcon×1"
       ],
-      "ms": 48663,
+      "ms": 2280,
       "asyncErrors": [
         "sleep is not defined"
       ]
@@ -334,10 +332,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 454294,
+      "bytes": 453498,
       "manifestVersion": "3.0.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'appendChild') |     at le (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:15:33) |     at ea.registerCodeMirrorMode (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:60:30643) |     at ea.setup (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:60:29565) |     at ta.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:60:32274) |     at async testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'appendChild') |     at le (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:15:33) |     at ea.registerCodeMirrorMode (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:62:30585) |     at ea.setup (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:62:29507) |     at ta.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/templater-obsidian/main.js:62:32216) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -421,7 +419,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 23582
+      "ms": 1528
     },
     {
       "id": "dataview",
@@ -453,7 +451,7 @@
       "apiErrors": {},
       "bytes": 2377634,
       "manifestVersion": "0.5.68",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 27,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -540,7 +538,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 24856
+      "ms": 1717
     },
     {
       "id": "obsidian-tasks-plugin",
@@ -573,10 +571,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1051096,
-      "manifestVersion": "8.6.0",
-      "ref": "ghfast.top/releases/latest",
-      "settingRows": 45,
+      "bytes": 935515,
+      "manifestVersion": "8.4.0",
+      "ref": "cache",
+      "settingRows": 58,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -661,12 +659,12 @@
         "stringifyYaml"
       ],
       "topApi": [
-        "sanitizeHTMLToDom×7",
+        "sanitizeHTMLToDom×20",
         "debounce×2",
         "getLanguage×1",
         "moment×1"
       ],
-      "ms": 34608
+      "ms": 1842
     },
     {
       "id": "table-editor-obsidian",
@@ -722,7 +720,7 @@
       "apiErrors": {},
       "bytes": 272036,
       "manifestVersion": "0.23.2",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -809,7 +807,7 @@
       "topApi": [
         "addIcon×19"
       ],
-      "ms": 19932
+      "ms": 1800
     },
     {
       "id": "obsidian-git",
@@ -920,14 +918,12 @@
           "tags": []
         }
       },
-      "unresolvedRequires": [
-        "node:http"
-      ],
+      "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 813552,
-      "manifestVersion": "2.42.0",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 774737,
+      "manifestVersion": "2.41.1",
+      "ref": "cache",
       "viewErrors": [
         "git-read-only-file-view: Cannot read properties of null (reading 'titleEl')"
       ],
@@ -1018,7 +1014,7 @@
         "setIcon×11",
         "debounce×2"
       ],
-      "ms": 17618
+      "ms": 2696
     },
     {
       "id": "calendar",
@@ -1046,7 +1042,7 @@
       "apiErrors": {},
       "bytes": 489435,
       "manifestVersion": "1.5.10",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "calendar: Cannot destructure property 'vault' of 'window.app' as it is undefined."
       ],
@@ -1137,7 +1133,7 @@
         "moment×2",
         "debounce×1"
       ],
-      "ms": 9368,
+      "ms": 1598,
       "asyncErrors": [
         "Cannot destructure property 'vault' of 'window.app' as it is undefined."
       ]
@@ -1172,7 +1168,7 @@
       "apiErrors": {},
       "bytes": 154561,
       "manifestVersion": "1.0.9",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingTabErrors": [
         "渲染后设置页为空（containerEl 子元素=1, 行=0, containerEl 文本长度=0, contentEl 文本长度=0）"
       ],
@@ -1259,7 +1255,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 22427
+      "ms": 2217
     },
     {
       "id": "obsidian-kanban",
@@ -1289,8 +1285,8 @@
       "apiErrors": {},
       "bytes": 990749,
       "manifestVersion": "2.0.51",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot convert undefined or null to object |     at Object.getPrototypeOf (<anonymous>) |     at RB (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-kanban/main.js:69:7258) |     at wf.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-kanban/main.js:69:8197) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot convert undefined or null to object |     at Object.getPrototypeOf (<anonymous>) |     at RB (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-kanban/main.js:69:7258) |     at wf.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-kanban/main.js:69:8197) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -1374,7 +1370,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 31225
+      "ms": 1584
     },
     {
       "id": "copilot",
@@ -1385,8 +1381,8 @@
       "status": "pass-view-error",
       "phase": null,
       "error": null,
-      "commands": 23,
-      "views": 6,
+      "commands": 21,
+      "views": 5,
       "settingTabs": 1,
       "editorExtensions": 3,
       "postProcessors": 0,
@@ -1400,8 +1396,6 @@
         "@codemirror/view"
       ],
       "commandIds": [
-        "copilot:turn-diff-next-change",
-        "copilot:turn-diff-previous-change",
         "copilot:publish-file-to-symposium",
         "copilot:count-word-and-tokens-selection",
         "copilot:count-total-vault-tokens",
@@ -1434,15 +1428,14 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 4963930,
-      "manifestVersion": "4.0.15",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 4946954,
+      "manifestVersion": "4.0.13",
+      "ref": "cache",
       "viewErrors": [
         "copilot-chat-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
         "obsidian-copilot-apply-view: Cannot read properties of undefined (reading 'empty')",
         "copilot-relevant-notes-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
-        "copilot-agent-chat-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
-        "copilot-turn-diff-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+        "copilot-agent-chat-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
       ],
       "settingRows": 1,
       "accessedApi": [
@@ -1532,7 +1525,7 @@
         "requestUrl×2",
         "addIcon×1"
       ],
-      "ms": 27122
+      "ms": 2935
     },
     {
       "id": "realclaudian",
@@ -1554,10 +1547,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 2379048,
-      "manifestVersion": "2.3.24",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "    at JSON.parse (<anonymous>) |     at Pt (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/realclaudian/main.js:3:929) |     at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/realclaudian/main.js:80:4060) |     at Module.evaluatePlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:546:129)",
+      "bytes": 1887692,
+      "manifestVersion": "2.3.13",
+      "ref": "cache",
+      "errorStack": "    at JSON.parse (<anonymous>) |     at Ze (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/realclaudian/main.js:3:918) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/realclaudian/main.js:70:4148) |     at Module.evaluatePlugin (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:546:129)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -1640,7 +1633,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "ms": 23117
+      "ms": 1379
     },
     {
       "id": "remotely-save",
@@ -1662,7 +1655,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 90356
+      "ms": 92198
     },
     {
       "id": "obsidian-icon-folder",
@@ -1690,8 +1683,8 @@
       "apiErrors": {},
       "bytes": 1003749,
       "manifestVersion": "2.14.7",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'map') |     at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-icon-folder/main.js:601:56) |     at Generator.next (<anonymous>) |     at fulfilled (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-icon-folder/main.js:35:58) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'map') |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-icon-folder/main.js:601:56) |     at Generator.next (<anonymous>) |     at fulfilled (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-icon-folder/main.js:35:58)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -1777,7 +1770,7 @@
       "topApi": [
         "getIconIds×1"
       ],
-      "ms": 21642
+      "ms": 1395
     },
     {
       "id": "quickadd",
@@ -1807,9 +1800,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1125548,
-      "manifestVersion": "2.32.1",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 1119211,
+      "manifestVersion": "2.31.0",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -1894,7 +1887,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 26877
+      "ms": 1589
     },
     {
       "id": "editing-toolbar",
@@ -2021,9 +2014,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1719057,
-      "manifestVersion": "4.1.10",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 1710345,
+      "manifestVersion": "4.1.7",
+      "ref": "cache",
       "settingRows": 112,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -2113,7 +2106,7 @@
         "requireApiVersion×3",
         "debounce×1"
       ],
-      "ms": 16074
+      "ms": 2422
     },
     {
       "id": "omnisearch",
@@ -2121,28 +2114,6 @@
       "category": "其他",
       "downloads": 1966306,
       "repo": "scambier/obsidian-omnisearch",
-      "status": "fail-harness",
-      "phase": "isolate",
-      "error": "子进程异常：spawnSync /opt/homebrew/Cellar/node/26.12.0/bin/node ETIMEDOUT",
-      "commands": 0,
-      "views": 0,
-      "settingTabs": 0,
-      "editorExtensions": 0,
-      "postProcessors": 0,
-      "cmModulesUsed": [],
-      "commandIds": [],
-      "viewShells": {},
-      "unresolvedRequires": [],
-      "unsupportedApi": {},
-      "apiErrors": {},
-      "ms": 612650
-    },
-    {
-      "id": "tasknotes",
-      "name": "TaskNotes",
-      "category": "任务待办",
-      "downloads": 1936475,
-      "repo": "callumalpass/tasknotes",
       "status": "fail-harness",
       "phase": "harness",
       "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
@@ -2157,7 +2128,202 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 111313
+      "ms": 91366
+    },
+    {
+      "id": "tasknotes",
+      "name": "TaskNotes",
+      "category": "任务待办",
+      "downloads": 1936475,
+      "repo": "callumalpass/tasknotes",
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 39,
+      "views": 4,
+      "settingTabs": 1,
+      "editorExtensions": 4,
+      "postProcessors": 1,
+      "cmModulesUsed": [
+        "@codemirror/autocomplete",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/view",
+        "@codemirror/view",
+        "@codemirror/view"
+      ],
+      "commandIds": [
+        "tasknotes:open-calendar-view",
+        "tasknotes:open-advanced-calendar-view",
+        "tasknotes:open-tasks-view",
+        "tasknotes:open-agenda-view",
+        "tasknotes:open-pomodoro-view",
+        "tasknotes:open-kanban-view",
+        "tasknotes:update-default-base-files",
+        "tasknotes:open-pomodoro-stats",
+        "tasknotes:open-statistics",
+        "tasknotes:create-new-task",
+        "tasknotes:convert-current-note-to-task",
+        "tasknotes:convert-to-tasknote",
+        "tasknotes:batch-convert-all-tasks",
+        "tasknotes:insert-tasknote-link",
+        "tasknotes:create-inline-task",
+        "tasknotes:quick-actions-current-task",
+        "tasknotes:quick-actions-task-under-cursor",
+        "tasknotes:edit-current-task",
+        "tasknotes:cycle-current-task-status",
+        "tasknotes:cycle-current-task-priority",
+        "tasknotes:add-project-to-current-task",
+        "tasknotes:add-subtask-to-current-note",
+        "tasknotes:go-to-today",
+        "tasknotes:start-pomodoro",
+        "tasknotes:stop-pomodoro",
+        "tasknotes:pause-pomodoro",
+        "tasknotes:refresh-cache",
+        "tasknotes:export-all-tasks-ics",
+        "tasknotes:sync-all-tasks-google-calendar",
+        "tasknotes:sync-current-task-google-calendar",
+        "tasknotes:view-release-notes",
+        "tasknotes:start-time-tracking-current-task",
+        "tasknotes:stop-time-tracking-current-task",
+        "tasknotes:stop-active-time-tracking",
+        "tasknotes:start-time-tracking-with-selector",
+        "tasknotes:edit-time-entries",
+        "tasknotes:create-or-open-task",
+        "tasknotes:create-or-open-task-with-time-tracking",
+        "tasknotes:rollover-overdue-scheduled-tasks"
+      ],
+      "viewShells": {
+        "tasknotes-pomodoro-view": {
+          "children": 1,
+          "textLen": 128,
+          "tags": [
+            "svg",
+            "input"
+          ]
+        },
+        "tasknotes-pomodoro-stats-view": {
+          "children": 1,
+          "textLen": 303,
+          "tags": []
+        },
+        "tasknotes-stats-view": {
+          "children": 1,
+          "textLen": 472,
+          "tags": [
+            "input"
+          ]
+        },
+        "tasknotes-release-notes": {
+          "children": 1,
+          "textLen": 8218,
+          "tags": []
+        }
+      },
+      "unresolvedRequires": [],
+      "unsupportedApi": {},
+      "apiErrors": {},
+      "bytes": 4544257,
+      "manifestVersion": "4.13.8",
+      "ref": "cache",
+      "settingRows": 37,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLanguage",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "setTooltip",
+        "stringifyYaml"
+      ],
+      "topApi": [
+        "normalizePath×18",
+        "requireApiVersion×10",
+        "stringifyYaml×7",
+        "getLanguage×1",
+        "addIcon×1",
+        "requestUrl×1",
+        "setIcon×1",
+        "setTooltip×1"
+      ],
+      "ms": 2785
     },
     {
       "id": "obsidian-minimal-settings",
@@ -2233,7 +2399,7 @@
       "apiErrors": {},
       "bytes": 26403,
       "manifestVersion": "9.0.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 33,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -2318,7 +2484,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 11186
+      "ms": 1593
     },
     {
       "id": "obsidian-importer",
@@ -2326,71 +2492,25 @@
       "category": "其他",
       "downloads": 1763043,
       "repo": "obsidianmd/obsidian-importer",
-      "status": "fail-harness",
-      "phase": "harness",
-      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
-      "commands": 0,
-      "views": 0,
-      "settingTabs": 0,
-      "editorExtensions": 0,
-      "postProcessors": 0,
-      "cmModulesUsed": [],
-      "commandIds": [],
-      "viewShells": {},
-      "unresolvedRequires": [],
-      "unsupportedApi": {},
-      "apiErrors": {},
-      "ms": 104440
-    },
-    {
-      "id": "obsidian-outliner",
-      "name": "Outliner",
-      "category": "导航大纲",
-      "downloads": 1437330,
-      "repo": "vslinko/obsidian-outliner",
-      "status": "fail-harness",
-      "phase": "harness",
-      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
-      "commands": 0,
-      "views": 0,
-      "settingTabs": 0,
-      "editorExtensions": 0,
-      "postProcessors": 0,
-      "cmModulesUsed": [],
-      "commandIds": [],
-      "viewShells": {},
-      "unresolvedRequires": [],
-      "unsupportedApi": {},
-      "apiErrors": {},
-      "ms": 109080
-    },
-    {
-      "id": "homepage",
-      "name": "Homepage",
-      "category": "其他",
-      "downloads": 1369684,
-      "repo": "mirnovov/obsidian-homepage",
       "status": "pass",
       "phase": null,
       "error": null,
-      "commands": 3,
+      "commands": 1,
       "views": 0,
       "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
       "commandIds": [
-        "homepage:copy-debug-info",
-        "homepage:open-homepage",
-        "homepage:set-to-active-file"
+        "obsidian-importer:open-modal"
       ],
       "viewShells": {},
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 59450,
-      "manifestVersion": "4.5.0",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 5048382,
+      "manifestVersion": "3.1.13",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -2478,7 +2598,244 @@
       "topApi": [
         "getLanguage×1"
       ],
-      "ms": 17010
+      "ms": 2017
+    },
+    {
+      "id": "obsidian-outliner",
+      "name": "Outliner",
+      "category": "导航大纲",
+      "downloads": 1437330,
+      "repo": "vslinko/obsidian-outliner",
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 7,
+      "views": 0,
+      "settingTabs": 1,
+      "editorExtensions": 11,
+      "postProcessors": 0,
+      "cmModulesUsed": [
+        "@codemirror/view",
+        "@codemirror/language",
+        "@codemirror/state"
+      ],
+      "commandIds": [
+        "obsidian-outliner:system-info",
+        "obsidian-outliner:move-list-item-up",
+        "obsidian-outliner:move-list-item-down",
+        "obsidian-outliner:indent-list",
+        "obsidian-outliner:outdent-list",
+        "obsidian-outliner:fold",
+        "obsidian-outliner:unfold"
+      ],
+      "viewShells": {},
+      "unresolvedRequires": [],
+      "unsupportedApi": {},
+      "apiErrors": {},
+      "bytes": 475201,
+      "manifestVersion": "4.10.2",
+      "ref": "cache",
+      "settingRows": 10,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [],
+      "ms": 1830
+    },
+    {
+      "id": "homepage",
+      "name": "Homepage",
+      "category": "其他",
+      "downloads": 1369684,
+      "repo": "mirnovov/obsidian-homepage",
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 3,
+      "views": 0,
+      "settingTabs": 1,
+      "editorExtensions": 0,
+      "postProcessors": 0,
+      "cmModulesUsed": [],
+      "commandIds": [
+        "homepage:copy-debug-info",
+        "homepage:open-homepage",
+        "homepage:set-to-active-file"
+      ],
+      "viewShells": {},
+      "unresolvedRequires": [],
+      "unsupportedApi": {},
+      "apiErrors": {},
+      "bytes": 59450,
+      "manifestVersion": "4.5.0",
+      "ref": "cache",
+      "settingRows": 1,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLanguage",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [
+        "getLanguage×1"
+      ],
+      "ms": 1775
     },
     {
       "id": "smart-connections",
@@ -2505,8 +2862,8 @@
       "apiErrors": {},
       "bytes": 1526647,
       "manifestVersion": "4.7.2",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'replace') |     at new SmartPluginSettingsTab (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:32884:27) |     at new ScEarlySettingsTab (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:38900:5) |     at SmartConnectionsPlugin.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:39468:24) |     at testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:28) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'replace') |     at new SmartPluginSettingsTab (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:32884:27) |     at new ScEarlySettingsTab (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:38900:5) |     at SmartConnectionsPlugin.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-connections/main.js:39468:24) |     at testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:28) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -2592,7 +2949,7 @@
       "topApi": [
         "addIcon×11"
       ],
-      "ms": 14925
+      "ms": 1569
     },
     {
       "id": "recent-files-obsidian",
@@ -2618,7 +2975,7 @@
       "apiErrors": {},
       "bytes": 54453,
       "manifestVersion": "1.7.10",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "recent-files: s.getEnabledFeatures(...).contains is not a function"
       ],
@@ -2708,7 +3065,7 @@
       "topApi": [
         "addIcon×1"
       ],
-      "ms": 17037
+      "ms": 1849
     },
     {
       "id": "obsidian-linter",
@@ -2745,10 +3102,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 998462,
-      "manifestVersion": "1.34.2",
-      "ref": "ghfast.top/releases/latest",
-      "settingRows": 169,
+      "bytes": 904949,
+      "manifestVersion": "1.33.0",
+      "ref": "cache",
+      "settingRows": 164,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -2833,12 +3190,12 @@
         "stringifyYaml"
       ],
       "topApi": [
-        "sanitizeHTMLToDom×19",
+        "sanitizeHTMLToDom×17",
         "addIcon×5",
         "getLanguage×3",
         "debounce×1"
       ],
-      "ms": 21445
+      "ms": 2166
     },
     {
       "id": "tag-wrangler",
@@ -2862,7 +3219,7 @@
       "apiErrors": {},
       "bytes": 133501,
       "manifestVersion": "0.6.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -3001,7 +3358,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 18490
+      "ms": 1438
     },
     {
       "id": "obsidian42-brat",
@@ -3043,7 +3400,7 @@
       "apiErrors": {},
       "bytes": 138873,
       "manifestVersion": "2.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 16,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -3133,7 +3490,7 @@
         "requireApiVersion×2",
         "addIcon×1"
       ],
-      "ms": 18618
+      "ms": 1731
     },
     {
       "id": "obsidian-livesync",
@@ -3209,9 +3566,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 4141838,
-      "manifestVersion": "1.0.38",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 4078609,
+      "manifestVersion": "1.0.35",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -3300,7 +3657,7 @@
         "debounce×1",
         "getLanguage×1"
       ],
-      "ms": 30295,
+      "ms": 2553,
       "asyncErrors": [
         "Local database is not ready yet."
       ]
@@ -3369,7 +3726,7 @@
       "apiErrors": {},
       "bytes": 387080,
       "manifestVersion": "7.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 128,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -3457,7 +3814,7 @@
         "addIcon×25",
         "requireApiVersion×2"
       ],
-      "ms": 23421,
+      "ms": 1576,
       "asyncErrors": [
         "Method computeFileMetadataAsync does not exist on target",
         "Cannot read properties of undefined (reading 'file-properties')",
@@ -3488,8 +3845,8 @@
       "apiErrors": {},
       "bytes": 1088807,
       "manifestVersion": "0.40.31",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: this.component.load is not a function |     at n.onOpen (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:87830) |     at n.onOpen (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138235) |     at n.open (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:4225:8) |     at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138211) |     at Workspace.onLayoutReady (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3)",
+      "ref": "cache",
+      "errorStack": "TypeError: this.component.load is not a function |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:87830) |     at n.onOpen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138235) |     at n.open (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:4225:8) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/pdf-plus/main.js:49:138211) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -3576,7 +3933,7 @@
       "topApi": [
         "requireApiVersion×2"
       ],
-      "ms": 26723
+      "ms": 1430
     },
     {
       "id": "periodic-notes",
@@ -3613,7 +3970,7 @@
       "apiErrors": {},
       "bytes": 153320,
       "manifestVersion": "0.0.17",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -3703,7 +4060,7 @@
         "addIcon×5",
         "setIcon×2"
       ],
-      "ms": 31787
+      "ms": 1564
     },
     {
       "id": "obsidian-advanced-uri",
@@ -3738,9 +4095,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 135019,
-      "manifestVersion": "2.2.1",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 134901,
+      "manifestVersion": "2.2.0",
+      "ref": "cache",
       "settingRows": 14,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -3825,7 +4182,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 24004
+      "ms": 1585
     },
     {
       "id": "better-word-count",
@@ -3853,7 +4210,7 @@
       "apiErrors": {},
       "bytes": 2655549,
       "manifestVersion": "0.10.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 5,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -3940,7 +4297,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 24252
+      "ms": 1623
     },
     {
       "id": "various-complements",
@@ -3964,8 +4321,8 @@
       "apiErrors": {},
       "bytes": 364431,
       "manifestVersion": "11.4.2",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'filter') |     at _AutoCompleteSuggest.registerHotkeys (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:8124:21) |     at _AutoCompleteSuggest.updateSettings (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:8097:10) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async _AutoCompleteSuggest.new (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:7813:5) |     at async VariousComponents.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:10856:22)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'filter') |     at _AutoCompleteSuggest.registerHotkeys (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:8124:21) |     at _AutoCompleteSuggest.updateSettings (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:8097:10) |     at async _AutoCompleteSuggest.new (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:7813:5) |     at async VariousComponents.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/various-complements/main.js:10856:22) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -4051,7 +4408,7 @@
       "topApi": [
         "debounce×3"
       ],
-      "ms": 20795
+      "ms": 1390
     },
     {
       "id": "image-converter",
@@ -4080,7 +4437,7 @@
       "apiErrors": {},
       "bytes": 2746745,
       "manifestVersion": "1.4.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 20,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -4170,7 +4527,7 @@
         "setTooltip×8",
         "debounce×2"
       ],
-      "ms": 43749
+      "ms": 1742
     },
     {
       "id": "obsidian-hider",
@@ -4197,7 +4554,7 @@
       "apiErrors": {},
       "bytes": 4306,
       "manifestVersion": "1.7.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 15,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -4282,7 +4639,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 18030
+      "ms": 1647
     },
     {
       "id": "obsidian-full-calendar",
@@ -4312,7 +4669,7 @@
       "apiErrors": {},
       "bytes": 2505691,
       "manifestVersion": "0.10.7",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "full-calendar-view: Cannot read properties of undefined (reading 'empty')",
         "full-calendar-sidebar-view: Cannot read properties of undefined (reading 'empty')"
@@ -4401,7 +4758,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 43862
+      "ms": 1756
     },
     {
       "id": "folder-notes",
@@ -4441,7 +4798,7 @@
       "apiErrors": {},
       "bytes": 331705,
       "manifestVersion": "1.8.26",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 17,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -4528,7 +4885,7 @@
       "topApi": [
         "requireApiVersion×1"
       ],
-      "ms": 20623
+      "ms": 1593
     },
     {
       "id": "media-extended",
@@ -4670,9 +5027,9 @@
         "MarkdownPreviewRenderer": 1
       },
       "apiErrors": {},
-      "bytes": 2914637,
-      "manifestVersion": "4.2.9",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 2913827,
+      "manifestVersion": "4.2.7",
+      "ref": "cache",
       "viewErrors": [
         "mx-file: 键 \"Shift\" 已注册（重复注册会互相覆盖）",
         "mx-url: 键 \"Shift\" 已注册（重复注册会互相覆盖）",
@@ -4771,9 +5128,10 @@
         "debounce×8",
         "addIcon×6"
       ],
-      "ms": 34760,
+      "ms": 2950,
       "asyncErrors": [
         "sleep is not defined",
+        "this.workspace.getViewFactory is not a function",
         "Cannot read properties of undefined (reading 'suggests')",
         "noteforge 未提供模块 \"@electron/remote\" 的导出 \"app\""
       ]
@@ -4804,7 +5162,7 @@
       "apiErrors": {},
       "bytes": 67309,
       "manifestVersion": "1.5.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 8,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -4889,7 +5247,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 15786
+      "ms": 1615
     },
     {
       "id": "oz-image-plugin",
@@ -4930,7 +5288,7 @@
       "apiErrors": {},
       "bytes": 155627,
       "manifestVersion": "2.2.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 8,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5020,7 +5378,7 @@
         "loadMathJax×1",
         "loadMermaid×1"
       ],
-      "ms": 18086
+      "ms": 1615
     },
     {
       "id": "excalibrain",
@@ -5044,7 +5402,7 @@
       "apiErrors": {},
       "bytes": 316751,
       "manifestVersion": "0.2.19",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 46,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5129,7 +5487,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 19175
+      "ms": 1377
     },
     {
       "id": "better-export-pdf",
@@ -5155,7 +5513,7 @@
       "apiErrors": {},
       "bytes": 517897,
       "manifestVersion": "2.0.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 17,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5240,7 +5598,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 21868
+      "ms": 1304
     },
     {
       "id": "mermaid-tools",
@@ -5266,7 +5624,7 @@
       "apiErrors": {},
       "bytes": 91975,
       "manifestVersion": "1.4.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "mermaid-toolbar-view: Cannot read properties of undefined (reading 'addClass')"
       ],
@@ -5359,7 +5717,7 @@
         "addIcon×1",
         "loadMermaid×1"
       ],
-      "ms": 17483
+      "ms": 1488
     },
     {
       "id": "obsidian-quiet-outline",
@@ -5393,9 +5751,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 624758,
-      "manifestVersion": "0.5.21",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 623041,
+      "manifestVersion": "0.5.20",
+      "ref": "cache",
       "viewErrors": [
         "quiet-outline: 键 \"G\" 已注册（重复注册会互相覆盖）"
       ],
@@ -5487,7 +5845,7 @@
         "debounce×3",
         "getLanguage×1"
       ],
-      "ms": 19945,
+      "ms": 1476,
       "asyncErrors": [
         "this.app.workspace.getActiveFileView is not a function",
         "键 \"G\" 已注册（重复注册会互相覆盖）"
@@ -5499,13 +5857,13 @@
       "category": "日历日记",
       "downloads": 339655,
       "repo": "uphy/obsidian-reminder",
-      "status": "fail-construct",
-      "phase": "construct",
-      "error": "P(...).day(...).format is not a function",
-      "commands": 0,
-      "views": 0,
-      "settingTabs": 0,
-      "editorExtensions": 0,
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 9,
+      "views": 1,
+      "settingTabs": 1,
+      "editorExtensions": 3,
       "postProcessors": 0,
       "cmModulesUsed": [
         "@codemirror/state",
@@ -5517,15 +5875,115 @@
         "@codemirror/state",
         "@codemirror/view"
       ],
-      "commandIds": [],
-      "viewShells": {},
+      "commandIds": [
+        "obsidian-reminder-plugin:scan-reminders",
+        "obsidian-reminder-plugin:show-reminders",
+        "obsidian-reminder-plugin:convert-reminder-time-format",
+        "obsidian-reminder-plugin:show-date-chooser",
+        "obsidian-reminder-plugin:toggle-checklist-status",
+        "obsidian-reminder-plugin:set-date-display-format",
+        "obsidian-reminder-plugin:pause-notifications",
+        "obsidian-reminder-plugin:resume-notifications",
+        "obsidian-reminder-plugin:mute-all-reminders"
+      ],
+      "viewShells": {
+        "reminder-list": {
+          "children": 1,
+          "textLen": 0,
+          "tags": []
+        }
+      },
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 240555,
-      "manifestVersion": "1.5.1",
-      "ref": "ghfast.top/releases/latest",
-      "ms": 18739
+      "bytes": 301646,
+      "manifestVersion": "1.4.3",
+      "ref": "cache",
+      "settingRows": 12,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [],
+      "ms": 1374
     },
     {
       "id": "obsidian-charts",
@@ -5554,7 +6012,7 @@
       "apiErrors": {},
       "bytes": 373070,
       "manifestVersion": "3.9.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 12,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5641,7 +6099,7 @@
       "topApi": [
         "addIcon×1"
       ],
-      "ms": 15000
+      "ms": 1502
     },
     {
       "id": "file-explorer-note-count",
@@ -5665,7 +6123,7 @@
       "apiErrors": {},
       "bytes": 33596,
       "manifestVersion": "1.2.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 3,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5752,7 +6210,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 12366
+      "ms": 1250
     },
     {
       "id": "colored-text",
@@ -5785,7 +6243,7 @@
       "apiErrors": {},
       "bytes": 1091846,
       "manifestVersion": "1.3.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 3,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5872,7 +6330,7 @@
       "topApi": [
         "setIcon×1"
       ],
-      "ms": 16666
+      "ms": 1259
     },
     {
       "id": "code-styler",
@@ -5907,7 +6365,7 @@
       "apiErrors": {},
       "bytes": 1114519,
       "manifestVersion": "1.1.7",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -5992,7 +6450,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 10585
+      "ms": 1371
     },
     {
       "id": "obsidian-enhancing-mindmap",
@@ -6028,7 +6486,7 @@
       "apiErrors": {},
       "bytes": 1232114,
       "manifestVersion": "0.2.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 6,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6113,7 +6571,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 10989
+      "ms": 1382
     },
     {
       "id": "colored-tags",
@@ -6137,9 +6595,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 180486,
-      "manifestVersion": "7.0.2",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 179199,
+      "manifestVersion": "7.0.1",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -6223,7 +6681,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 12158,
+      "ms": 1176,
       "asyncErrors": [
         "metadataCache.getTags is not a function"
       ]
@@ -6299,7 +6757,7 @@
       "apiErrors": {},
       "bytes": 972720,
       "manifestVersion": "3.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 28,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6388,7 +6846,7 @@
         "debounce×2",
         "normalizePath×2"
       ],
-      "ms": 14752
+      "ms": 1248
     },
     {
       "id": "find-unlinked-files",
@@ -6423,7 +6881,7 @@
       "apiErrors": {},
       "bytes": 46278,
       "manifestVersion": "1.11.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 37,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6508,7 +6966,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 17361
+      "ms": 1362
     },
     {
       "id": "obsidian-file-color",
@@ -6532,7 +6990,7 @@
       "apiErrors": {},
       "bytes": 999730,
       "manifestVersion": "1.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6619,7 +7077,7 @@
       "topApi": [
         "debounce×2"
       ],
-      "ms": 14042,
+      "ms": 1272,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'settings')"
       ]
@@ -6650,8 +7108,8 @@
       "apiErrors": {},
       "bytes": 172982,
       "manifestVersion": "0.14.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'body') |     at SuperchargedLinks.initModalObservers (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1614:35) |     at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1500:18) |     at Workspace.onLayoutReady (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3) |     at SuperchargedLinks.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1498:28) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'body') |     at SuperchargedLinks.initModalObservers (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1614:35) |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1500:18) |     at Workspace.onLayoutReady (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:9303:3) |     at SuperchargedLinks.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/supercharged-links-obsidian/main.js:1498:28) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -6737,7 +7195,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 6663
+      "ms": 1168
     },
     {
       "id": "drawio-obsidian",
@@ -6774,9 +7232,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 8233626,
+      "bytes": 8233644,
       "manifestVersion": "1.5.4",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6864,7 +7322,7 @@
       "topApi": [
         "addIcon×2"
       ],
-      "ms": 24665,
+      "ms": 1715,
       "asyncErrors": [
         "Cannot read properties of null (reading 'style')"
       ]
@@ -6894,7 +7352,7 @@
       "apiErrors": {},
       "bytes": 80959,
       "manifestVersion": "3.1.6",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 10,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -6982,7 +7440,7 @@
         "addIcon×6",
         "sanitizeHTMLToDom×5"
       ],
-      "ms": 24891
+      "ms": 1308
     },
     {
       "id": "nutstore-sync",
@@ -7014,7 +7472,7 @@
       "apiErrors": {},
       "bytes": 5898155,
       "manifestVersion": "1.5.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "nutstore-sync-chatbox: this.rootEl.onWindowMigrated is not a function"
       ],
@@ -7107,7 +7565,7 @@
         "normalizePath×1",
         "moment×1"
       ],
-      "ms": 23220
+      "ms": 1767
     },
     {
       "id": "google-calendar",
@@ -7117,7 +7575,7 @@
       "repo": "yukigasai/obsidian-google-calendar",
       "status": "fail-harness",
       "phase": "isolate",
-      "error": "子进程异常：spawnSync /opt/homebrew/Cellar/node/26.12.0/bin/node ETIMEDOUT",
+      "error": "子进程异常：spawnSync /usr/bin/node ETIMEDOUT",
       "commands": 0,
       "views": 0,
       "settingTabs": 0,
@@ -7129,7 +7587,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 180006
+      "ms": 180132
     },
     {
       "id": "novel-word-count",
@@ -7174,7 +7632,7 @@
       "apiErrors": {},
       "bytes": 84094,
       "manifestVersion": "5.0.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 10,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -7263,7 +7721,7 @@
         "parseFrontMatterAliases×5",
         "debounce×3"
       ],
-      "ms": 21455
+      "ms": 1251
     },
     {
       "id": "calendarium",
@@ -7305,8 +7763,8 @@
       "apiErrors": {},
       "bytes": 1057130,
       "manifestVersion": "2.1.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: (intermediate value).load is not a function |     at _h.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/calendarium/main.js:448:31843) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:5) |     at async main (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
+      "ref": "cache",
+      "errorStack": "TypeError: (intermediate value).load is not a function |     at _h.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/calendarium/main.js:448:31843) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -7392,7 +7850,7 @@
       "topApi": [
         "addIcon×3"
       ],
-      "ms": 15556
+      "ms": 1156
     },
     {
       "id": "google-drive-sync",
@@ -7416,7 +7874,7 @@
       "apiErrors": {},
       "bytes": 32083,
       "manifestVersion": "3.1.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 6,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -7503,7 +7961,7 @@
       "topApi": [
         "debounce×1"
       ],
-      "ms": 19235
+      "ms": 1177
     },
     {
       "id": "todoist-sync-plugin",
@@ -7536,7 +7994,7 @@
       "apiErrors": {},
       "bytes": 768842,
       "manifestVersion": "2.6.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -7623,7 +8081,7 @@
       "topApi": [
         "setIcon×7"
       ],
-      "ms": 23643
+      "ms": 1291
     },
     {
       "id": "heatmap-calendar",
@@ -7647,7 +8105,7 @@
       "apiErrors": {},
       "bytes": 15945,
       "manifestVersion": "0.7.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -7734,7 +8192,7 @@
       "topApi": [
         "setIcon×1"
       ],
-      "ms": 23640
+      "ms": 1207
     },
     {
       "id": "obsidian-task-progress-bar",
@@ -7745,8 +8203,8 @@
       "status": "pass-view-error",
       "phase": null,
       "error": null,
-      "commands": 8,
-      "views": 6,
+      "commands": 27,
+      "views": 10,
       "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
@@ -7755,7 +8213,13 @@
         "@codemirror/language",
         "@codemirror/state",
         "@codemirror/view",
+        "@codemirror/state",
         "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/language",
+        "@codemirror/state",
         "@codemirror/state",
         "@codemirror/view",
         "@codemirror/state",
@@ -7763,12 +8227,6 @@
         "@codemirror/state",
         "@codemirror/view",
         "@codemirror/state",
-        "@codemirror/state",
-        "@codemirror/state",
-        "@codemirror/view",
-        "@codemirror/state",
-        "@codemirror/language",
-        "@codemirror/language",
         "@codemirror/state",
         "@codemirror/view",
         "@codemirror/state",
@@ -7784,7 +8242,6 @@
         "@codemirror/state",
         "@codemirror/state",
         "@codemirror/state",
-        "@codemirror/state",
         "@codemirror/view",
         "@codemirror/view",
         "@codemirror/view",
@@ -7794,14 +8251,33 @@
         "@codemirror/view"
       ],
       "commandIds": [
+        "obsidian-task-progress-bar:open-task-genius-view",
+        "obsidian-task-progress-bar:open-task-genius-setup",
+        "obsidian-task-progress-bar:open-task-genius-changelog",
+        "obsidian-task-progress-bar:open-timeline-sidebar-view",
+        "obsidian-task-progress-bar:open-task-genius-settings-modal",
+        "obsidian-task-progress-bar:switch-view-inbox",
+        "obsidian-task-progress-bar:switch-view-working-on",
+        "obsidian-task-progress-bar:switch-view-forecast",
+        "obsidian-task-progress-bar:switch-view-projects",
+        "obsidian-task-progress-bar:switch-view-tags",
+        "obsidian-task-progress-bar:switch-view-flagged",
+        "obsidian-task-progress-bar:switch-view-review",
+        "obsidian-task-progress-bar:switch-view-calendar",
+        "obsidian-task-progress-bar:switch-view-kanban",
+        "obsidian-task-progress-bar:switch-view-gantt",
+        "obsidian-task-progress-bar:switch-view-habit",
+        "obsidian-task-progress-bar:switch-view-table",
+        "obsidian-task-progress-bar:switch-view-quadrant",
+        "obsidian-task-progress-bar:open-task-genius-widget-forecast",
+        "obsidian-task-progress-bar:open-task-genius-widget-calendar",
+        "obsidian-task-progress-bar:open-task-genius-widget-tasks",
+        "obsidian-task-progress-bar:open-task-genius-widget-projects",
+        "obsidian-task-progress-bar:open-task-genius-widget-kanban",
         "obsidian-task-progress-bar:quick-capture",
         "obsidian-task-progress-bar:minimal-quick-capture",
         "obsidian-task-progress-bar:quick-file-create",
-        "obsidian-task-progress-bar:toggle-task-filter",
-        "obsidian-task-progress-bar:open-task-genius-view",
-        "obsidian-task-progress-bar:open-timeline-sidebar-view",
-        "obsidian-task-progress-bar:open-task-genius-setup",
-        "obsidian-task-progress-bar:open-task-genius-changelog"
+        "obsidian-task-progress-bar:toggle-task-filter"
       ],
       "viewShells": {
         "task-genius-changelog": {
@@ -7815,21 +8291,23 @@
           "tags": []
         }
       },
-      "unresolvedRequires": [
-        "http"
-      ],
+      "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 4098223,
-      "manifestVersion": "9.13.1",
+      "bytes": 2705895,
+      "manifestVersion": "10.1.3",
       "ref": "ghfast.top/releases/latest",
       "viewErrors": [
         "task-genius-onboarding: this.skipButton.buttonEl.toggleVisibility is not a function",
         "fluent-task-genius-view: Cannot read properties of undefined (reading 'setText')",
-        "task-genius-view: this.sidebarComponent.load is not a function",
-        "task-genius-specific-view: Cannot read properties of undefined (reading 'containerEl')"
+        "task-genius-specific-view: Cannot read properties of undefined (reading 'containerEl')",
+        "task-genius-widget-forecast: WidgetShell not initialized",
+        "task-genius-widget-calendar: WidgetShell not initialized",
+        "task-genius-widget-tasks: WidgetShell not initialized",
+        "task-genius-widget-projects: WidgetShell not initialized",
+        "task-genius-widget-kanban: WidgetShell not initialized"
       ],
-      "settingRows": 162,
+      "settingRows": 3,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -7912,21 +8390,16 @@
         "sanitizeHTML",
         "sanitizeHTMLToDom",
         "setIcon",
-        "setTooltip",
         "stringifyYaml"
       ],
       "topApi": [
-        "setIcon×173",
-        "debounce×13",
+        "debounce×20",
+        "setIcon×18",
         "addIcon×6",
-        "setTooltip×2",
-        "moment×1",
-        "requireApiVersion×1"
+        "requestUrl×1",
+        "moment×1"
       ],
-      "ms": 30107,
-      "asyncErrors": [
-        "Cannot convert undefined or null to object"
-      ]
+      "ms": 24855
     },
     {
       "id": "mousewheel-image-zoom",
@@ -7950,7 +8423,7 @@
       "apiErrors": {},
       "bytes": 53247,
       "manifestVersion": "1.0.24",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -8035,7 +8508,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 23611
+      "ms": 1142
     },
     {
       "id": "quick-explorer",
@@ -8066,7 +8539,7 @@
       "apiErrors": {},
       "bytes": 56465,
       "manifestVersion": "0.2.21",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -8205,7 +8678,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 17052
+      "ms": 1231
     },
     {
       "id": "obsidian-paste-image-rename",
@@ -8216,7 +8689,7 @@
       "status": "pass",
       "phase": null,
       "error": null,
-      "commands": 3,
+      "commands": 2,
       "views": 0,
       "settingTabs": 1,
       "editorExtensions": 0,
@@ -8224,17 +8697,16 @@
       "cmModulesUsed": [],
       "commandIds": [
         "obsidian-paste-image-rename:batch-rename-embeded-files",
-        "obsidian-paste-image-rename:batch-rename-all-images",
-        "obsidian-paste-image-rename:convert-markdown-image-links"
+        "obsidian-paste-image-rename:batch-rename-all-images"
       ],
       "viewShells": {},
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 232756,
-      "manifestVersion": "1.7.2",
-      "ref": "ghfast.top/releases/latest",
-      "settingRows": 12,
+      "bytes": 33076,
+      "manifestVersion": "1.6.1",
+      "ref": "cache",
+      "settingRows": 8,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -8317,10 +8789,8 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "topApi": [
-        "requireApiVersion×1"
-      ],
-      "ms": 27221
+      "topApi": [],
+      "ms": 1384
     },
     {
       "id": "obsidian-local-images-plus",
@@ -8342,10 +8812,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 2010589,
-      "manifestVersion": "0.17.1",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "    at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-local-images-plus/main.js:94:29) |     at Module.evaluatePlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:546:129) |     at testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:378:19) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "bytes": 1683617,
+      "manifestVersion": "0.16.8",
+      "ref": "cache",
+      "errorStack": "    at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-local-images-plus/main.js:94:29) |     at Module.evaluatePlugin (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:546:129) |     at testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:378:19) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -8428,7 +8898,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "ms": 27867
+      "ms": 1274
     },
     {
       "id": "fast-note-sync",
@@ -8463,7 +8933,7 @@
       "apiErrors": {},
       "bytes": 1420871,
       "manifestVersion": "2.4.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "fns-sync-log-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
       ],
@@ -8555,7 +9025,7 @@
         "addIcon×7",
         "normalizePath×2"
       ],
-      "ms": 27388
+      "ms": 1579
     },
     {
       "id": "canvas-mindmap",
@@ -8591,7 +9061,7 @@
       "apiErrors": {},
       "bytes": 36404,
       "manifestVersion": "1.0.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "cm-changelog-view: Cannot read properties of undefined (reading 'setText')"
       ],
@@ -8684,7 +9154,7 @@
         "setIcon×2",
         "setTooltip×2"
       ],
-      "ms": 21448,
+      "ms": 1426,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'setText')"
       ]
@@ -8714,7 +9184,7 @@
       "apiErrors": {},
       "bytes": 22496,
       "manifestVersion": "1.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 5,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -8799,7 +9269,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 12308
+      "ms": 1409
     },
     {
       "id": "consistent-attachments-and-links",
@@ -8826,9 +9296,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 471209,
-      "manifestVersion": "5.2.0",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 476319,
+      "manifestVersion": "5.1.0",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -8915,7 +9385,7 @@
       "topApi": [
         "getLanguage×1"
       ],
-      "ms": 16383
+      "ms": 1503
     },
     {
       "id": "obsidian-rollover-daily-todos",
@@ -8942,7 +9412,7 @@
       "apiErrors": {},
       "bytes": 118212,
       "manifestVersion": "1.2.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingTabErrors": [
         "渲染后设置页为空（containerEl 子元素=1, 行=0, containerEl 文本长度=0, contentEl 文本长度=0）"
       ],
@@ -9029,7 +9499,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 16043,
+      "ms": 2069,
       "asyncErrors": [
         "Cannot destructure property 'template' of 'main.getDailyNoteSettings(...)' as it is undefined."
       ]
@@ -9040,21 +9510,122 @@
       "category": "AI 智能体",
       "downloads": 146372,
       "repo": "bramses/chatgpt-md",
-      "status": "fail-harness",
-      "phase": "isolate",
-      "error": "子进程异常：spawnSync /opt/homebrew/Cellar/node/26.12.0/bin/node ETIMEDOUT",
-      "commands": 0,
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 11,
       "views": 0,
-      "settingTabs": 0,
+      "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
-      "commandIds": [],
+      "commandIds": [
+        "chatgpt-md:call-chatgpt-api",
+        "chatgpt-md:select-model-command",
+        "chatgpt-md:add-hr",
+        "chatgpt-md:add-comment-block",
+        "chatgpt-md:stop-streaming",
+        "chatgpt-md:infer-title",
+        "chatgpt-md:move-to-chat",
+        "chatgpt-md:choose-chat-template",
+        "chatgpt-md:clear-chat",
+        "chatgpt-md:choose-agent",
+        "chatgpt-md:create-agent"
+      ],
       "viewShells": {},
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 926334
+      "bytes": 1453940,
+      "manifestVersion": "3.3.1",
+      "ref": "cache",
+      "settingRows": 64,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [
+        "requestUrl×2"
+      ],
+      "ms": 1756
     },
     {
       "id": "journals",
@@ -9102,7 +9673,7 @@
       "apiErrors": {},
       "bytes": 2143097,
       "manifestVersion": "3.5.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "journal-view:b9f3a1c2-0d4e-4f6a-8b1c-2d3e4f5a6b7c: this.injector.resolve(...).workspace.requestSaveLayout is not a function"
       ],
@@ -9197,7 +9768,7 @@
         "moment×3",
         "getLanguage×1"
       ],
-      "ms": 27348,
+      "ms": 1772,
       "asyncErrors": [
         "e.clone is not a function",
         "xY(...).startOf is not a function"
@@ -9228,7 +9799,7 @@
       "apiErrors": {},
       "bytes": 1079749,
       "manifestVersion": "0.7.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 5,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -9316,7 +9887,7 @@
         "Plugin×1",
         "PluginSettingTab×1"
       ],
-      "ms": 20012
+      "ms": 1481
     },
     {
       "id": "obsidian-mindmap-nextgen",
@@ -9325,8 +9896,8 @@
       "downloads": 126958,
       "repo": "james-tindal/obsidian-mindmap-nextgen",
       "status": "fail-harness",
-      "phase": "isolate",
-      "error": "子进程异常：spawnSync /opt/homebrew/Cellar/node/26.12.0/bin/node ETIMEDOUT",
+      "phase": "harness",
+      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
       "commands": 0,
       "views": 0,
       "settingTabs": 0,
@@ -9338,7 +9909,7 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 403261
+      "ms": 91195
     },
     {
       "id": "obsidian-markdown-formatting-assistant-plugin",
@@ -9419,7 +9990,7 @@
       "apiErrors": {},
       "bytes": 285524,
       "manifestVersion": "0.10.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 13,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -9507,7 +10078,7 @@
         "addIcon×79",
         "debounce×1"
       ],
-      "ms": 20898
+      "ms": 1477
     },
     {
       "id": "auto-note-mover",
@@ -9534,7 +10105,7 @@
       "apiErrors": {},
       "bytes": 86681,
       "manifestVersion": "1.2.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 9,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -9619,7 +10190,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 17701
+      "ms": 1531
     },
     {
       "id": "calendar-bases",
@@ -9627,9 +10198,9 @@
       "category": "日历日记",
       "downloads": 120805,
       "repo": "edrickleong/obsidian-calendar-bases",
-      "status": "fail-harness",
-      "phase": "isolate",
-      "error": "子进程异常：spawnSync /opt/homebrew/Cellar/node/26.12.0/bin/node ETIMEDOUT",
+      "status": "load-only",
+      "phase": null,
+      "error": null,
       "commands": 0,
       "views": 0,
       "settingTabs": 0,
@@ -9641,7 +10212,93 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 930249
+      "bytes": 431480,
+      "manifestVersion": "0.2.8",
+      "ref": "cache",
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [],
+      "ms": 1432
     },
     {
       "id": "simple-canvasearch",
@@ -9649,21 +10306,110 @@
       "category": "图谱白板",
       "downloads": 114385,
       "repo": "ddalexb/obsidian-simple-canvasearch",
-      "status": "fail-harness",
-      "phase": "harness",
-      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
-      "commands": 0,
+      "status": "pass",
+      "phase": null,
+      "error": null,
+      "commands": 1,
       "views": 0,
-      "settingTabs": 0,
+      "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
-      "commandIds": [],
+      "commandIds": [
+        "simple-canvasearch:open-canvasearch-modal"
+      ],
       "viewShells": {},
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 112755
+      "bytes": 6559,
+      "manifestVersion": "1.0.2",
+      "ref": "cache",
+      "settingRows": 1,
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [],
+      "ms": 1444
     },
     {
       "id": "actions-uri",
@@ -9687,7 +10433,7 @@
       "apiErrors": {},
       "bytes": 225672,
       "manifestVersion": "1.9.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -9775,7 +10521,7 @@
         "normalizePath×57",
         "debounce×1"
       ],
-      "ms": 45083
+      "ms": 1346
     },
     {
       "id": "local-gpt",
@@ -9783,21 +10529,116 @@
       "category": "AI 智能体",
       "downloads": 100035,
       "repo": "pfrankov/obsidian-local-gpt",
-      "status": "fail-harness",
-      "phase": "harness",
-      "error": "插件超时（90s 未完成，可能卡在网络或死循环）",
+      "status": "load-only",
+      "phase": null,
+      "error": null,
       "commands": 0,
       "views": 0,
       "settingTabs": 0,
       "editorExtensions": 0,
       "postProcessors": 0,
-      "cmModulesUsed": [],
+      "cmModulesUsed": [
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/view",
+        "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/view"
+      ],
       "commandIds": [],
       "viewShells": {},
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "ms": 136947
+      "bytes": 3035243,
+      "manifestVersion": "4.3.4",
+      "ref": "cache",
+      "accessedApi": [
+        "AbstractInputSuggest",
+        "App",
+        "BasesEntry",
+        "BasesEntryGroup",
+        "BasesQueryResult",
+        "BasesView",
+        "BasesViewConfig",
+        "ButtonComponent",
+        "CodeMirror",
+        "ColorComponent",
+        "Component",
+        "ConfirmationModal",
+        "DropdownComponent",
+        "Editor",
+        "EditorSuggest",
+        "Events",
+        "ExtraButtonComponent",
+        "FileSystemAdapter",
+        "FuzzySuggestModal",
+        "ItemView",
+        "Keymap",
+        "MarkdownRenderChild",
+        "MarkdownRenderer",
+        "MarkdownView",
+        "Menu",
+        "MenuItem",
+        "Modal",
+        "Notice",
+        "Platform",
+        "Plugin",
+        "PluginSettingTab",
+        "QueryController",
+        "Scope",
+        "SearchComponent",
+        "SecretComponent",
+        "Setting",
+        "SettingGroup",
+        "SettingPage",
+        "SliderComponent",
+        "SuggestModal",
+        "TAbstractFile",
+        "TFile",
+        "TFolder",
+        "TextAreaComponent",
+        "TextComponent",
+        "TextFileView",
+        "ToggleComponent",
+        "Value",
+        "ValueComponent",
+        "View",
+        "WorkspaceLeaf",
+        "WorkspaceSplit",
+        "addIcon",
+        "arrayBufferToBase64",
+        "base64ToArrayBuffer",
+        "debounce",
+        "escapeRegExp",
+        "getAllTags",
+        "getFrontMatterInfo",
+        "getIconIds",
+        "getLinkpath",
+        "htmlToMarkdown",
+        "markdownToHtml",
+        "moment",
+        "normalizePath",
+        "parseFrontMatterAliases",
+        "parseFrontMatterEntry",
+        "parseFrontMatterTags",
+        "parseLinktext",
+        "parsePropertyId",
+        "parseYaml",
+        "prepareFuzzySearch",
+        "prepareSimpleSearch",
+        "request",
+        "requestUrl",
+        "requireApiVersion",
+        "sanitizeHTML",
+        "sanitizeHTMLToDom",
+        "setIcon",
+        "stringifyYaml"
+      ],
+      "topApi": [],
+      "ms": 1516
     },
     {
       "id": "obsidian-shellcommands",
@@ -9823,8 +10664,8 @@
       "apiErrors": {},
       "bytes": 3211185,
       "manifestVersion": "0.22.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: this.reserved_ids.contains is not a function |     at IDGenerator.isIDReserved (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:286:34) |     at IDGenerator.generateID (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:272:62) |     at CustomVariableModel.getDefaultConfiguration (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:14278:34) |     at EnsureCustomVariablesHaveAllFields (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:17069:68) |     at RunMigrations (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:16878:9)",
+      "ref": "cache",
+      "errorStack": "TypeError: this.reserved_ids.contains is not a function |     at IDGenerator.isIDReserved (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:286:34) |     at IDGenerator.generateID (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:272:62) |     at CustomVariableModel.getDefaultConfiguration (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:14278:34) |     at EnsureCustomVariablesHaveAllFields (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:17069:68) |     at RunMigrations (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/obsidian-shellcommands/main.js:16878:9)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -9910,7 +10751,7 @@
       "topApi": [
         "getIconIds×1"
       ],
-      "ms": 49622
+      "ms": 1295
     },
     {
       "id": "obsidian-chartsview-plugin",
@@ -9938,7 +10779,7 @@
       "apiErrors": {},
       "bytes": 3348401,
       "manifestVersion": "1.2.8",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -10024,7 +10865,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 24932
+      "ms": 1898
     },
     {
       "id": "tldraw",
@@ -10048,8 +10889,8 @@
       "apiErrors": {},
       "bytes": 4893386,
       "manifestVersion": "1.31.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'createComment') |     at eval (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:133738:24) |     at P.createEl (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:118:8) |     at P.createDiv (file:///Users/ross/Documents/WK/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:125:16) |     at createMain (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:133736:22) |     at TldrawPlugin.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:140700:21)",
+      "ref": "cache",
+      "errorStack": "TypeError: Cannot read properties of undefined (reading 'createComment') |     at eval (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:133738:24) |     at P.createEl (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:118:8) |     at P.createDiv (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:125:16) |     at createMain (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:133736:22) |     at TldrawPlugin.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/tldraw/main.js:140700:21)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -10139,7 +10980,7 @@
         "addIcon×2",
         "getIcon×1"
       ],
-      "ms": 32219
+      "ms": 1590
     },
     {
       "id": "tasks-calendar-wrapper",
@@ -10150,15 +10991,14 @@
       "status": "pass-view-error",
       "phase": null,
       "error": null,
-      "commands": 2,
+      "commands": 1,
       "views": 1,
       "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
       "commandIds": [
-        "tasks-calendar-wrapper:open-tasks-timeline-view",
-        "tasks-calendar-wrapper:show-whats-new"
+        "tasks-calendar-wrapper:open-tasks-timeline-view"
       ],
       "viewShells": {},
       "unresolvedRequires": [
@@ -10166,13 +11006,13 @@
       ],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1375639,
-      "manifestVersion": "0.3.7",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 1362215,
+      "manifestVersion": "0.3.4",
+      "ref": "cache",
       "viewErrors": [
         "tasks_timeline_view: Cannot read properties of undefined (reading 'empty')"
       ],
-      "settingRows": 40,
+      "settingRows": 36,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -10256,10 +11096,9 @@
         "stringifyYaml"
       ],
       "topApi": [
-        "moment×2",
-        "debounce×1"
+        "moment×3"
       ],
-      "ms": 23302
+      "ms": 1490
     },
     {
       "id": "task-board",
@@ -10297,7 +11136,7 @@
       "apiErrors": {},
       "bytes": 1107109,
       "manifestVersion": "1.10.11",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "task-board-view: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
       ],
@@ -10389,7 +11228,7 @@
         "sanitizeHTMLToDom×6",
         "getLanguage×1"
       ],
-      "ms": 34551,
+      "ms": 1624,
       "asyncErrors": [
         "createSvg is not defined"
       ]
@@ -10419,7 +11258,7 @@
       "apiErrors": {},
       "bytes": 430527,
       "manifestVersion": "0.4.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingTabErrors": [
         "渲染后设置页为空（containerEl 子元素=0, 行=0, containerEl 文本长度=0, contentEl 文本长度=0）"
       ],
@@ -10508,7 +11347,7 @@
       "topApi": [
         "addIcon×3"
       ],
-      "ms": 21544
+      "ms": 2099
     },
     {
       "id": "smart-second-brain",
@@ -10577,7 +11416,7 @@
       "apiErrors": {},
       "bytes": 6339062,
       "manifestVersion": "2.3.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -10670,7 +11509,7 @@
         "getLanguage×1",
         "requestUrl×1"
       ],
-      "ms": 23520,
+      "ms": 2876,
       "asyncErrors": [
         "Cannot read properties of undefined (reading 'addEventListener')"
       ]
@@ -10695,9 +11534,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 364004,
-      "manifestVersion": "1.13.0",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 360334,
+      "manifestVersion": "1.12.1",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -10782,10 +11621,10 @@
         "stringifyYaml"
       ],
       "topApi": [
-        "addIcon×21",
+        "addIcon×20",
         "sanitizeHTMLToDom×1"
       ],
-      "ms": 24914
+      "ms": 1387
     },
     {
       "id": "taskchute-plus",
@@ -10835,7 +11674,7 @@
       "apiErrors": {},
       "bytes": 1622260,
       "manifestVersion": "2.2.16",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "taskchute-view: [TaskChuteView] content container not initialised"
       ],
@@ -10927,7 +11766,7 @@
         "normalizePath×16",
         "getLanguage×2"
       ],
-      "ms": 16447
+      "ms": 1588
     },
     {
       "id": "karpathywiki",
@@ -10970,7 +11809,7 @@
       "apiErrors": {},
       "bytes": 4583585,
       "manifestVersion": "1.28.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 34,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -11055,7 +11894,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 21774
+      "ms": 1893
     },
     {
       "id": "colored-tags-wrangler",
@@ -11081,7 +11920,7 @@
       "apiErrors": {},
       "bytes": 331462,
       "manifestVersion": "0.19.4",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 18,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -11168,7 +12007,7 @@
       "topApi": [
         "debounce×3"
       ],
-      "ms": 22941
+      "ms": 1378
     },
     {
       "id": "typing-assistant",
@@ -11226,7 +12065,7 @@
       "apiErrors": {},
       "bytes": 158182,
       "manifestVersion": "0.3.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 35,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -11315,7 +12154,7 @@
         "setIcon×31",
         "debounce×1"
       ],
-      "ms": 22906
+      "ms": 1456
     },
     {
       "id": "OA-file-hider",
@@ -11341,7 +12180,7 @@
       "apiErrors": {},
       "bytes": 7489,
       "manifestVersion": "1.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 2,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -11426,7 +12265,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 13867
+      "ms": 1281
     },
     {
       "id": "fileorganizer2000",
@@ -11462,9 +12301,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1934597,
-      "manifestVersion": "3.6.38",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 1927629,
+      "manifestVersion": "3.6.36",
+      "ref": "cache",
       "viewErrors": [
         "fo2k.assistant.sidebar2: Cannot read properties of undefined (reading 'addClass')",
         "fo2k.dashboard: Minified React error #299; visit https://reactjs.org/docs/error-decoder.html?invariant=299 for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
@@ -11555,7 +12394,7 @@
       "topApi": [
         "normalizePath×1"
       ],
-      "ms": 42324
+      "ms": 1736
     },
     {
       "id": "auto-template-trigger",
@@ -11579,7 +12418,7 @@
       "apiErrors": {},
       "bytes": 72469,
       "manifestVersion": "1.3.2",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 4,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -11664,7 +12503,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 21369
+      "ms": 1275
     },
     {
       "id": "smart-connections-visualizer",
@@ -11696,7 +12535,7 @@
       "apiErrors": {},
       "bytes": 809377,
       "manifestVersion": "1.0.27",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -11780,7 +12619,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 22626
+      "ms": 1511
     },
     {
       "id": "social-archiver",
@@ -11853,9 +12692,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 4367240,
-      "manifestVersion": "4.10.6",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 4342422,
+      "manifestVersion": "4.9.1",
+      "ref": "cache",
       "viewErrors": [
         "social-archiver-author-detail: this.leaf.getRoot is not a function"
       ],
@@ -11949,7 +12788,7 @@
         "getLanguage×2",
         "requestUrl×1"
       ],
-      "ms": 25514
+      "ms": 4176
     },
     {
       "id": "obsidian-hotkeys-for-templates",
@@ -11973,7 +12812,7 @@
       "apiErrors": {},
       "bytes": 384747,
       "manifestVersion": "1.4.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12061,7 +12900,7 @@
         "Plugin×1",
         "PluginSettingTab×1"
       ],
-      "ms": 14889
+      "ms": 1375
     },
     {
       "id": "smart-templates",
@@ -12069,9 +12908,9 @@
       "category": "模板自动化",
       "downloads": 23775,
       "repo": "brianpetro/obsidian-smart-templates",
-      "status": "fail-onload",
-      "phase": "onload",
-      "error": "Cannot read properties of undefined (reading 'replace')",
+      "status": "fail-load",
+      "phase": "evaluate",
+      "error": "Cannot use import statement outside a module",
       "commands": 0,
       "views": 0,
       "settingTabs": 0,
@@ -12083,10 +12922,10 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 1481887,
+      "bytes": 4109,
       "manifestVersion": "2.3.0",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "TypeError: Cannot read properties of undefined (reading 'replace') |     at new SmartPluginSettingsTab (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-templates/main.js:32879:27) |     at new SmartTemplatesSettingTab (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-templates/main.js:38721:32) |     at SmartTemplatesPlugin.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/smart-templates/main.js:38829:24) |     at testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:28) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+      "ref": "cache",
+      "errorStack": "    at new Function (<anonymous>) |     at Module.evaluatePlugin (file:///home/wang/wk/code/noteforge/frontend/dist-harness/obsidian-shim.mjs:546:3) |     at testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:378:19) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -12169,10 +13008,7 @@
         "setIcon",
         "stringifyYaml"
       ],
-      "topApi": [
-        "addIcon×11"
-      ],
-      "ms": 14735
+      "ms": 1307
     },
     {
       "id": "obsidian-plugin-prettier",
@@ -12199,7 +13035,7 @@
       "apiErrors": {},
       "bytes": 1167342,
       "manifestVersion": "0.1.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 2,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12284,7 +13120,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 18734
+      "ms": 1592
     },
     {
       "id": "dataview-serializer",
@@ -12308,16 +13144,16 @@
       "viewShells": {
         "dataview-serializer-whats-new": {
           "children": 1,
-          "textLen": 570,
+          "textLen": 703,
           "tags": []
         }
       },
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 167557,
-      "manifestVersion": "3.5.1",
-      "ref": "ghfast.top/releases/latest",
+      "bytes": 161531,
+      "manifestVersion": "3.4.0",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -12403,7 +13239,7 @@
       "topApi": [
         "debounce×2"
       ],
-      "ms": 20662
+      "ms": 1638
     },
     {
       "id": "statusbar-organizer",
@@ -12427,8 +13263,8 @@
       "apiErrors": {},
       "bytes": 27019,
       "manifestVersion": "2.1.5",
-      "ref": "ghfast.top/releases/latest",
-      "errorStack": "ReferenceError: electronWindow is not defined |     at monitorFullscreen (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/statusbar-organizer/main.js:145:3) |     at StatusBarOrganizer.onload (nf-plugin:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/.cache/plugins/statusbar-organizer/main.js:686:5) |     at process.processTicksAndRejections (node:internal/process/task_queues:104:5) |     at async testPlugin (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:421:5) |     at async main (file:///Users/ross/Documents/WK/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
+      "ref": "cache",
+      "errorStack": "ReferenceError: electronWindow is not defined |     at monitorFullscreen (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/statusbar-organizer/main.js:145:3) |     at StatusBarOrganizer.onload (nf-plugin:///home/wang/wk/code/noteforge/frontend/scripts/compat/.cache/plugins/statusbar-organizer/main.js:686:5) |     at async testPlugin (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:421:5) |     at async main (file:///home/wang/wk/code/noteforge/frontend/scripts/compat/run.mjs:982:13)",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -12512,7 +13348,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 16136
+      "ms": 1434
     },
     {
       "id": "obsidian-notes-from-template",
@@ -12538,7 +13374,7 @@
       "apiErrors": {},
       "bytes": 626994,
       "manifestVersion": "0.1.13",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 9,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12623,7 +13459,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 15349
+      "ms": 1641
     },
     {
       "id": "dataview-publisher",
@@ -12651,7 +13487,7 @@
       "apiErrors": {},
       "bytes": 328409,
       "manifestVersion": "0.3.10",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 2,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12736,7 +13572,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 12474
+      "ms": 1540
     },
     {
       "id": "dataview-properties",
@@ -12762,7 +13598,7 @@
       "apiErrors": {},
       "bytes": 379773,
       "manifestVersion": "1.0.2",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 9,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12850,7 +13686,7 @@
         "sanitizeHTMLToDom×4",
         "debounce×1"
       ],
-      "ms": 21127,
+      "ms": 1669,
       "asyncErrors": [
         "Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'."
       ]
@@ -12880,7 +13716,7 @@
       "apiErrors": {},
       "bytes": 24961,
       "manifestVersion": "1.1.10",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 12,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -12965,7 +13801,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 12887
+      "ms": 1688
     },
     {
       "id": "obs-projects-plus",
@@ -13008,9 +13844,9 @@
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 3286650,
+      "bytes": 3286790,
       "manifestVersion": "3.7.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 17,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13100,7 +13936,7 @@
         "getLanguage×2",
         "addIcon×1"
       ],
-      "ms": 21451
+      "ms": 2118
     },
     {
       "id": "default-template",
@@ -13124,7 +13960,7 @@
       "apiErrors": {},
       "bytes": 5647,
       "manifestVersion": "1.2.6",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 5,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13209,7 +14045,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 18061
+      "ms": 1423
     },
     {
       "id": "macros",
@@ -13238,7 +14074,7 @@
       "apiErrors": {},
       "bytes": 1258247,
       "manifestVersion": "2.6.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 10,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13325,7 +14161,7 @@
       "topApi": [
         "setIcon×8"
       ],
-      "ms": 42558
+      "ms": 1651
     },
     {
       "id": "settings-sidebar-organizer",
@@ -13349,7 +14185,7 @@
       "apiErrors": {},
       "bytes": 118239,
       "manifestVersion": "1.3.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 9,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13434,7 +14270,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 6984
+      "ms": 1317
     },
     {
       "id": "note-archiver",
@@ -13460,7 +14296,7 @@
       "apiErrors": {},
       "bytes": 6725,
       "manifestVersion": "0.1.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 2,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13547,7 +14383,7 @@
       "topApi": [
         "normalizePath×1"
       ],
-      "ms": 14644
+      "ms": 1322
     },
     {
       "id": "auto-file-organizer",
@@ -13573,7 +14409,7 @@
       "apiErrors": {},
       "bytes": 16062,
       "manifestVersion": "1.2.0",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 16,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13658,7 +14494,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 11843
+      "ms": 1509
     },
     {
       "id": "auto-archive",
@@ -13682,7 +14518,7 @@
       "apiErrors": {},
       "bytes": 71648,
       "manifestVersion": "1.0.7",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 1,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13767,7 +14603,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 16254
+      "ms": 1467
     },
     {
       "id": "dataview-autocompletion",
@@ -13791,7 +14627,7 @@
       "apiErrors": {},
       "bytes": 792032,
       "manifestVersion": "0.9.5",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "settingRows": 2,
       "accessedApi": [
         "AbstractInputSuggest",
@@ -13876,7 +14712,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 15955
+      "ms": 1471
     },
     {
       "id": "projects-manager",
@@ -13906,7 +14742,7 @@
       "apiErrors": {},
       "bytes": 21349,
       "manifestVersion": "1.0.3",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "viewErrors": [
         "pm-kanban-view: Cannot read properties of undefined (reading 'empty')"
       ],
@@ -13994,7 +14830,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 5475
+      "ms": 1552
     },
     {
       "id": "dataview-toggle",
@@ -14020,7 +14856,7 @@
       "apiErrors": {},
       "bytes": 3083,
       "manifestVersion": "1.0.1",
-      "ref": "ghfast.top/releases/latest",
+      "ref": "cache",
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -14104,7 +14940,7 @@
         "stringifyYaml"
       ],
       "topApi": [],
-      "ms": 16926
+      "ms": 1479
     },
     {
       "id": "vault-agent",
@@ -14115,30 +14951,29 @@
       "status": "pass",
       "phase": null,
       "error": null,
-      "commands": 2,
+      "commands": 1,
       "views": 1,
       "settingTabs": 1,
       "editorExtensions": 0,
       "postProcessors": 0,
       "cmModulesUsed": [],
       "commandIds": [
-        "vault-agent:open-agent",
-        "vault-agent:switch-agent"
+        "vault-agent:open-agent"
       ],
       "viewShells": {
         "vault-agent-view": {
-          "children": 4,
-          "textLen": 267,
+          "children": 3,
+          "textLen": 201,
           "tags": []
         }
       },
       "unresolvedRequires": [],
       "unsupportedApi": {},
       "apiErrors": {},
-      "bytes": 113372,
-      "manifestVersion": "0.2.0",
-      "ref": "ghfast.top/releases/latest",
-      "settingRows": 16,
+      "bytes": 61738,
+      "manifestVersion": "0.1.7",
+      "ref": "cache",
+      "settingRows": 13,
       "accessedApi": [
         "AbstractInputSuggest",
         "App",
@@ -14222,9 +15057,9 @@
         "stringifyYaml"
       ],
       "topApi": [
-        "setIcon×8"
+        "setIcon×4"
       ],
-      "ms": 6365
+      "ms": 1682
     }
   ]
 }

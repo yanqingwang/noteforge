@@ -1,0 +1,343 @@
+/**
+ * 语义化设计令牌（P1）+ Zed 式紧凑密度（P2）。
+ *
+ * 单一真源：亮/暗只换一组变量，组件不再写 `theme === "dark" ? … : …`。
+ * 原 App.tsx 注入的 `<style>` + !important + nth-of-type 已全部移到此处。
+ */
+
+:root {
+  color-scheme: light;
+
+  --nf-bg: #ffffff;
+  --nf-surface: #fafafa;          /* 侧栏 / 工具栏 */
+  --nf-chrome: #f5f5f5;          /* 菜单栏 / 状态栏 / 图标栏 */
+  --nf-panel: #f0f0f0;           /* 次级面板 / 图片查看器 */
+  --nf-border: #e3e3e3;
+  --nf-border-strong: #d5d5d5;
+  --nf-text: #2b2b2b;
+  --nf-muted: #8a8a8a;
+  --nf-faint: #aaaaaa;
+  --nf-hover: #eaeaea;
+  --nf-selected: #e8f0fe;
+  --nf-accent: #0969da;
+  --nf-accent-bg: #ddf4ff;
+  --nf-link: #0066cc;
+  --nf-code-bg: #f0f0f0;
+  --nf-code-text: #b03030;
+  --nf-error-bg: #fff5f5;
+  --nf-error-border: #f0d0d0;
+  --nf-warn-border: #e0d0a0;
+  --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  --nf-overlay: rgba(0, 0, 0, 0.3);
+
+  /* 密度 */
+  --nf-font: 13px / 1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --nf-row-h: 26px;
+  --nf-radius: 4px;
+
+  font: var(--nf-font);
+  color: var(--nf-text);
+  background: var(--nf-bg);
+}
+
+[data-nf-theme="dark"] {
+  color-scheme: dark;
+
+  --nf-bg: #1e1e1e;
+  --nf-surface: #252526;
+  --nf-chrome: #252526;
+  --nf-panel: #2d2d2d;
+  --nf-border: #333333;
+  --nf-border-strong: #3c3c3c;
+  --nf-text: #d4d4d4;
+  --nf-muted: #9a9a9a;
+  --nf-faint: #777777;
+  --nf-hover: #333333;
+  --nf-selected: #2a5d8f;
+  --nf-accent: #6cb2ff;
+  --nf-accent-bg: #1c3a5e;
+  --nf-link: #6cb2ff;
+  --nf-code-bg: #2d2d30;
+  --nf-code-text: #f0a5a5;
+  --nf-error-bg: #2a1f1f;
+  --nf-error-border: #4a2a2a;
+  --nf-warn-border: #5a4a20;
+  --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --nf-overlay: rgba(0, 0, 0, 0.55);
+}
+
+/* ── 应用外壳：低对比边框、紧凑行高、控件 hover 才显形 ───────────── */
+
+.nf-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--nf-bg);
+  color: var(--nf-text);
+}
+
+.nf-menu-bar,
+.nf-toolbar,
+.nf-status,
+.nf-rail,
+.nf-sidebar,
+.nf-right-sidebar,
+.nf-bottom-dock {
+  background: var(--nf-surface);
+  border-color: var(--nf-border);
+  color: var(--nf-text);
+}
+
+.nf-menu-bar {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--nf-chrome);
+  border-bottom: 1px solid var(--nf-border);
+  padding: 0 8px;
+  gap: 2px;
+  font-size: 12px;
+  user-select: none;
+}
+
+.nf-toolbar {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--nf-border);
+  padding: 0 8px;
+  gap: 2px;
+}
+
+.nf-rail {
+  width: 38px;
+  flex-shrink: 0;
+  background: var(--nf-chrome) !important;
+  border-right: 1px solid var(--nf-border) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+  gap: 2px;
+}
+
+.nf-sidebar {
+  background: var(--nf-surface) !important;
+  border-right: 1px solid var(--nf-border) !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nf-right-sidebar {
+  border-left: 1px solid var(--nf-border) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.nf-bottom-dock {
+  border-top: 1px solid var(--nf-border) !important;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.nf-status {
+  padding: 3px 10px;
+  background: var(--nf-chrome) !important;
+  border-top: 1px solid var(--nf-border) !important;
+  font-size: 11px;
+  color: var(--nf-muted) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 24px;
+}
+
+/* 品牌字 / 次要文字 */
+.nf-brand { font-weight: 700; color: var(--nf-text); margin-right: 12px; font-size: 13px; }
+.nf-muted { color: var(--nf-muted); }
+.nf-faint { color: var(--nf-faint); }
+
+/* chrome 按钮：默认低对比、hover 才显形（Zed 交互） */
+.nf-btn {
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--nf-radius);
+  cursor: pointer;
+  font-size: 12px;
+  background: transparent;
+  color: var(--nf-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nf-btn:hover { background: var(--nf-hover); color: var(--nf-text); }
+.nf-btn:focus-visible { outline: 1px solid var(--nf-accent); outline-offset: 1px; }
+
+.nf-rail-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--nf-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nf-rail-btn:hover { background: var(--nf-hover); color: var(--nf-text); }
+
+/* 侧栏页签 */
+.nf-sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--nf-border);
+  flex-shrink: 0;
+}
+.nf-sidebar-tab {
+  flex: 1;
+  padding: 5px 0;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--nf-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.nf-sidebar-tab[data-active="true"] {
+  background: var(--nf-bg);
+  color: var(--nf-text);
+}
+.nf-sidebar-tab:hover { background: var(--nf-hover); }
+
+/* 面板标题条（Bases / 插件 / 图片查看器 / 底部 dock 的标题行） */
+.nf-pane-title {
+  padding: 0 8px;
+  height: var(--nf-row-h);
+  flex-shrink: 0;
+  background: var(--nf-surface);
+  border-bottom: 1px solid var(--nf-border);
+  font-size: 11px;
+  color: var(--nf-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nf-pane-close {
+  padding: 0 6px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--nf-muted);
+  font-size: 13px;
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+}
+.nf-pane-close:hover { background: var(--nf-hover); color: var(--nf-text); }
+
+.nf-divider-v { width: 1px; height: 18px; background: var(--nf-border); margin: 0 4px; flex-shrink: 0; }
+.nf-spacer { flex: 1; }
+
+/* 模式开关（状态栏） */
+.nf-toggle {
+  padding: 1px 8px;
+  border: 1px solid var(--nf-border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 10px;
+  line-height: 16px;
+  background: transparent;
+  color: var(--nf-muted);
+  white-space: nowrap;
+}
+.nf-toggle[data-on="true"] {
+  border-color: var(--nf-accent);
+  background: var(--nf-accent-bg);
+  color: var(--nf-accent);
+}
+.nf-toggle:hover { border-color: var(--nf-accent); }
+
+/* 拖拽手柄：低对比，hover 才显形 */
+.nf-drag { transition: background 150ms ease; }
+.nf-drag:hover,
+.nf-drag.dragging { background: var(--nf-accent) !important; opacity: 0.55; }
+
+/* 下拉菜单 / 命令面板 / 对话框等浮层 */
+.nf-popover {
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  border: 1px solid var(--nf-border);
+  border-radius: 6px;
+  box-shadow: var(--nf-shadow);
+}
+.nf-popover-item {
+  padding: 5px 12px;
+  cursor: pointer;
+  border-radius: var(--nf-radius);
+  font-size: 12px;
+  color: var(--nf-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.nf-popover-item:hover { background: var(--nf-hover); }
+.nf-popover-item[data-disabled="true"] { color: var(--nf-faint); cursor: default; }
+.nf-popover-item[data-disabled="true"]:hover { background: transparent; }
+.nf-popover-divider { height: 1px; background: var(--nf-border); margin: 4px 0; }
+.nf-shortcut { color: var(--nf-muted); font-size: 11px; }
+
+/* Markdown 正文（预览 / 分栏） */
+.markdown-body { color: var(--nf-text); }
+.markdown-body h1, .markdown-body h2 { border-bottom: 1px solid var(--nf-border); }
+.markdown-body a { color: var(--nf-link); }
+.markdown-body a[data-note] { color: var(--nf-link); background: transparent; }
+[data-nf-theme="dark"] .markdown-body a[data-note] { background: var(--nf-accent-bg); }
+.markdown-body code { background: var(--nf-code-bg); color: var(--nf-code-text); }
+.markdown-body pre { background: var(--nf-panel); }
+.markdown-body pre code { background: none; color: inherit; }
+.markdown-body blockquote { border-left: 4px solid var(--nf-border-strong); color: var(--nf-muted); }
+.markdown-body th { background: var(--nf-panel); }
+.markdown-body th, .markdown-body td { border: 1px solid var(--nf-border); }
+.markdown-body .tag, .markdown-body .wikilink { color: var(--nf-link); }
+.markdown-body .callout-note { background: var(--nf-accent-bg); border-color: var(--nf-accent); }
+.markdown-body .callout-warning { background: var(--nf-panel); border-color: #f90; }
+.markdown-body .callout-danger { background: var(--nf-panel); border-color: #d00; }
+.markdown-body .callout-tip { background: var(--nf-panel); border-color: #0a0; }
+
+/* 底部 dock 页签 */
+.nf-dock-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--nf-row-h);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--nf-border);
+  padding: 0 6px;
+}
+.nf-dock-tab {
+  padding: 2px 10px;
+  border: none;
+  border-radius: var(--nf-radius) var(--nf-radius) 0 0;
+  cursor: pointer;
+  font-size: 11px;
+  background: transparent;
+  color: var(--nf-muted);
+}
+.nf-dock-tab[data-active="true"] { background: var(--nf-bg); color: var(--nf-text); }
+.nf-dock-tab:hover { background: var(--nf-hover); }
+.nf-dock-body { flex: 1; overflow: auto; min-height: 0; }

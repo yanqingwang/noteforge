@@ -38,12 +38,12 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
   return (
     <div style={{
       position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-      background: "rgba(0,0,0,0.3)", display: "flex",
+      background: "var(--nf-overlay)", display: "flex",
       justifyContent: "center", paddingTop: 80, zIndex: 1000,
     }} onClick={onClose}>
-      <div style={{
-        background: "white", borderRadius: 8, width: 500, maxHeight: 400,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.2)", overflow: "hidden",
+      <div className="nf-popover" style={{
+        width: 500, maxHeight: 400,
+        overflow: "hidden",
       }} onClick={e => e.stopPropagation()}>
         <input ref={inputRef} value={query}
           onChange={e => { setQuery(e.target.value); setSel(0); }}
@@ -61,17 +61,18 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
           }}
           placeholder="输入命令..." style={{
             width: "100%", padding: "12px 16px", border: "none", outline: "none",
-            fontSize: 16, borderBottom: "1px solid #eee",
+            fontSize: 16, borderBottom: "1px solid var(--nf-border)",
+            background: "transparent", color: "inherit",
           }} />
         <div style={{ maxHeight: 350, overflowY: "auto" }}>
           {results.map((c, i) => (
             <div key={c.id} onClick={() => run(c)}
-              style={{ padding: "8px 16px", cursor: "pointer", fontSize: 14,
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                background: i === sel ? "#e8f0fe" : "transparent" }}
+              className="nf-popover-item"
+              style={{ padding: "8px 16px", fontSize: 14,
+                background: i === sel ? "var(--nf-selected)" : "transparent" }}
               onMouseEnter={() => setSel(i)}>
               <span>{c.name}</span>
-              {c.shortcut && <span style={{ color: "#999", fontSize: 12 }}>{c.shortcut}</span>}
+              {c.shortcut && <span className="nf-shortcut">{c.shortcut}</span>}
             </div>
           ))}
         </div>

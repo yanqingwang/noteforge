@@ -40,12 +40,12 @@ export default function QuickSwitcher({ files, onSelect, onClose, extraExts = []
   return (
     <div style={{
       position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-      background: "rgba(0,0,0,0.3)", display: "flex",
+      background: "var(--nf-overlay)", display: "flex",
       justifyContent: "center", paddingTop: 80, zIndex: 1000,
     }} onClick={onClose}>
-      <div style={{
-        background: "white", borderRadius: 8, width: 500, maxHeight: 400,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.2)", overflow: "hidden",
+      <div className="nf-popover" style={{
+        width: 500, maxHeight: 400,
+        overflow: "hidden",
       }} onClick={e => e.stopPropagation()}>
         <input ref={inputRef} value={query}
           onChange={e => { setQuery(e.target.value); setSel(0); }}
@@ -64,24 +64,26 @@ export default function QuickSwitcher({ files, onSelect, onClose, extraExts = []
           }}
           placeholder="搜索文件..." style={{
             width: "100%", padding: "12px 16px", border: "none", outline: "none",
-            fontSize: 16, borderBottom: "1px solid #eee",
+            fontSize: 16, borderBottom: "1px solid var(--nf-border)",
+            background: "transparent", color: "inherit",
           }} />
         <div style={{ maxHeight: 350, overflowY: "auto" }}>
           {results.map((f, i) => (
             <div key={f.path} onClick={() => open(f.path)}
               onMouseEnter={() => setSel(i)}
+              className="nf-popover-item"
               style={{
-                padding: "8px 16px", cursor: "pointer", fontSize: 14,
-                background: i === sel ? "#e8f0fe" : "transparent",
-                display: "flex", alignItems: "center", gap: 6,
+                padding: "8px 16px", fontSize: 14,
+                background: i === sel ? "var(--nf-selected)" : "transparent",
+                gap: 6,
               }}>
-              <span style={{ display: "inline-flex", color: "#777" }}>
+              <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}>
                 {/\.html?$/i.test(f.path) ? <Icon as={Globe} size={14} /> : <Icon as={FileText} size={14} />}
               </span> {f.path}
             </div>
           ))}
           {query && results.length === 0 && (
-            <div style={{ padding: "16px", color: "#999", textAlign: "center" }}>未找到匹配文件</div>
+            <div style={{ padding: "16px", color: "var(--nf-muted)", textAlign: "center" }}>未找到匹配文件</div>
           )}
         </div>
       </div>

@@ -149,3 +149,34 @@
 | Tauri 桌面启动冒烟 | ✅ `timeout 12 ./target/debug/noteforge` 返回 124（超时仍在运行 = 正常启动），无 panic |
 
 **已知限制**：Tauri 2.13 启动会提示「asset:// 音视频 GStreamer 插件未下载」；本应用不通过 `asset://` 播放音视频，可忽略，需要时跑一次 `tauri build` 会拉取。Wayland 无脚本化键鼠注入，未做点击级验证；asset scope 的运行时授权由 `cargo check` + Tauri 2.13 源码语义（`scope::fs::Scope` 为 `Arc`，`allow_directory` 即时生效）保证，未做 UI 截图级验证。
+
+---
+
+# 验证日志 - 2026-12-01（二）P1 交互重构 + P2 底部面板
+
+## 范围
+
+| 阶段 | 内容 |
+|---|---|
+| P1 | 快捷键单一真源（`commands.ts`）、菜单数据抽成纯函数（`appMenus.ts`）、暗色模式、状态栏信息 |
+| P2 | 底部面板（搜索 / 大纲 / 标签三页签）、高度拖拽持久化、Ctrl+J 开合 |
+| 贯穿 | 设计令牌（`--nf-*`）收敛组件内主题三元表达式；`App.tsx` 960 → 855 行（抽出 BottomDock / AppHelpers / useEditorCursor / layout / appMenus） |
+
+## 验证结果
+
+| 检查项 | 结果 |
+|---|---|
+| `tsc -b` | ✅ EXIT=0 |
+| `vite build` | ✅ built in 1.28s |
+| 前端全量测试 | ✅ **424 passed / 34 files**（含新增 commands 9 / layout 7 / BottomDock 5 / appMenus 10 共 31 例） |
+| 设计令牌一致性 | ✅ 脚本核对：代码里用到的 21 个 `--nf-*` 变量与 `tokens.css` 定义的 21 个完全一致，无缺失、无冗余；组件内 `dark ? "#…"` 主题分支清零 |
+| 暗色主题（真实渲染） | ✅ 浏览器加载 dev server，`data-nf-theme="dark"`，`body` 计算背景 `rgb(30,30,30)` = 令牌 `--nf-bg: #1e1e1e` |
+| 底部面板（真实渲染） | ✅ Ctrl+J 后 DOM 出现 `.nf-dock-tabs`（搜索 / 大纲 / 标签，`data-active` 正确），状态栏显示「就绪 / 分栏 / 焦点模式 / 打字机模式」 |
+| 菜单重构（真实渲染） | ✅ 打开「视图」菜单：全部条目与快捷键标注正确（焦点模式 Ctrl+Shift+F / 打字机模式 Ctrl+Shift+Y / 底部面板 Ctrl+J / 快速切换器 Ctrl+O / 命令面板 Ctrl+P），「图谱视图」为禁用态 |
+| Obsidian 插件兼容回归 | ✅ **完全可用 77/121**（基线 71，+6）；视图出错 19 / 设置页出错 3 / 仅加载 4 / 失败 18（基线 26）。本轮未改兼容层，+6 全部来自此前被判 `fail-harness` 的插件复跑后通过 |
+| `cargo test --workspace` | ✅ 全 workspace EXIT=0，0 failed |
+| 桌面应用冒烟 | ✅ 见下 |
+
+**界面验证方式**：Tauri 窗口在 Wayland 下无法脚本化置前（`wmctrl`/`xdotool` 缺失、KWin 脚本接口只读），改为用 Chrome automation（端口 9360）在同一份前端产物上注入 `localStorage` 主题值并触发 Ctrl+J，取真实渲染截图 + 计算样式 —— 验证的是真实组件与真实 CSS 变量，不是源码文本断言。验证用的临时默认值已回滚（`theme` 恢复读 `nf-theme`、`bottomDockVisible` 恢复 `false`）。
+
+**已知限制**：Wayland 无脚本化键鼠注入，桌面应用窗口未做点击级验证；插件兼容回归跑在 Node + jsdom 的 shim harness 上，不覆盖真实 WebView。

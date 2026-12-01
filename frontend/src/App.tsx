@@ -21,6 +21,7 @@ import TagPanel, { type TagInfo } from "./components/TagPanel";
 import { pushRecent } from "./utils/recent";
 import DropdownMenu, { type MenuItem } from "./components/DropdownMenu";
 import { editorBridge } from "./editor/bridge";
+import type { EditorView } from "@codemirror/view";
 import { appVersion } from "./version";
 import type { OutlineItem } from "./editor/bridge";
 import { Icon } from "./components/Icon";
@@ -28,28 +29,17 @@ import {
   FolderOpen, FilePlus2, Save, ArrowLeft, Search, Command, PanelLeft,
   Puzzle, Blocks, Settings, Info, Database, Image as ImageIcon, Pin, X, Folder, List, Hash,
 } from "lucide-react";
+import {
+  GLOBAL_HOTKEY_IDS, hotkeyLabel, matchHotkey, COMMAND_NAMES, type CommandId,
+} from "./commands";
+import { useEditorCursor } from "./hooks/useEditorCursor";
+import BottomDock, { type BottomDockTabId } from "./components/BottomDock";
+import { DragHandle, ImageViewer } from "./components/AppHelpers";
+import { clampWidth, clampHeight, findActivePath } from "./utils/layout";
+import { buildMenus } from "./appMenus";
 
 export interface FileEntry { path: string; is_dir: boolean; size: number; modified: number; }
 
-const btnBase: React.CSSProperties = {
-  padding: "5px 10px", border: "none", borderRadius: 4, cursor: "pointer",
-  fontSize: 13, background: "transparent", color: "#555",
-  display: "flex", alignItems: "center", gap: 4,
-};
-
-/** 状态栏里的模式开关按钮（开启态高亮）。 */
-const statusToggleBtn = (on: boolean): React.CSSProperties => ({
-  padding: "1px 8px", border: `1px solid ${on ? "#0969da" : "#ccc"}`, borderRadius: 10,
-  cursor: "pointer", fontSize: 11, lineHeight: "16px",
-  background: on ? "#ddf4ff" : "transparent", color: on ? "#0969da" : "#888", whiteSpace: "nowrap",
-});
-
-/** 最左侧图标栏的按钮（悬停 title 显示文字）。 */
-const railBtn: React.CSSProperties = {
-  width: 30, height: 30, border: "none", borderRadius: 6, cursor: "pointer",
-  background: "transparent", fontSize: 15, lineHeight: 1, padding: 0,
-  display: "flex", alignItems: "center", justifyContent: "center", color: "#555",
-};
 
 
 function App() {
@@ -67,6 +57,11 @@ function App() {
     clampWidth(parseInt(localStorage.getItem("nf-sidebar-w") || "", 10) || 260, 180, 520));
   const [rightDockWidth, setRightDockWidth] = useState(() =>
     clampWidth(parseInt(localStorage.getItem("nf-rightdock-w") || "", 10) || 380, 240, 640));
+  // 底部 dock（P2）：搜索 / 大纲 / 标签，高度可拖拽并持久化
+  const [bottomDockVisible, setBottomDockVisible] = useState(false);
+  const [bottomDockTab, setBottomDockTab] = useState<BottomDockTabId>("search");
+  const [bottomDockHeight, setBottomDockHeight] = useState(() =>
+    clampHeight(parseInt(localStorage.getItem("nf-bottomdock-h") || "", 10) || 200, 120, 480));
   const [aboutOpen, setAboutOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pluginSettingsOpen, setPluginSettingsOpen] = useState(false);
@@ -333,6 +328,7 @@ function App() {
   };
 
   const activeFile = findActivePath(state.main);
+  const cursorInfo = useEditorCursor(activeFile);
   // HTML 是与源码并列的显示格式，不占独立 block
   const htmlActive = !!activeFile && /\.html?$/i.test(activeFile);
   const paneMode: ViewMode = htmlActive ? htmlMode : viewMode;
@@ -442,25 +438,38 @@ function App() {
       scheduleRefreshTags();
     } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `保存失败: ${e}` } as any); }
   }, [vaultPath, activeFile, cache, scheduleWatchSync, scheduleRefreshTags]);
+  // 插件运行时的 saveFile 走这个 ref；必须在 return 之前赋值（原赋值在 return 之后，永不可达）。
+  saveNoteRef.current = () => { void saveNote(); };
 
-  // ── 全局快捷键：Ctrl+O 快速切换 / Ctrl+P 命令面板 / Ctrl+S 保存 / Ctrl+N 新建 ──
-  // （与菜单标注及 Obsidian 习惯一致；编辑器已处理的按键让其自行 preventDefault）
+  // ── 全局快捷键：单一真源 commands.ts（菜单标注、命令面板、keydown 同源） ──
+  // （编辑器已处理的按键让其自行 preventDefault）
   const newNoteRef = useRef(newNote);
   // 插件运行时需要在 openVault 时就拿到「打开文件」能力，而 readNote 定义在其后 —— 用 ref 中转
   const readNoteRef = useRef<((p: string) => Promise<void>) | null>(null);
   const activeFileRef = useRef<string | null>(null);
   activeFileRef.current = activeFile;
   newNoteRef.current = newNote;
+  // 动作表放在 ref 里，keydown 只注册一次，不受闭包过期影响
+  const hotkeyActionRef = useRef<Partial<Record<CommandId, () => void>>>({});
+  hotkeyActionRef.current = {
+    'quick-switcher': () => setShowQuickSwitcher(true),
+    'command-palette': () => setShowCommandPalette(true),
+    'save': () => editorBridge.requestSave?.(),
+    'new-note': () => newNoteRef.current(),
+    'toggle-focus-mode': () => setFocusMode(v => !v),
+    'toggle-typewriter-mode': () => setTypewriterMode(v => !v),
+    'toggle-bottom-dock': () => setBottomDockVisible(v => !v),
+    'settings': () => setSettingsOpen(true),
+  };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
-      const k = e.key.toLowerCase();
-      if (k === "o") { e.preventDefault(); setShowQuickSwitcher(true); }
-      else if (k === "p") { e.preventDefault(); setShowCommandPalette(true); }
-      else if (k === "s") { e.preventDefault(); editorBridge.requestSave?.(); }
-      else if (k === "n") { e.preventDefault(); newNoteRef.current(); }
-      else if (k === "f" && e.shiftKey) { e.preventDefault(); setFocusMode(v => !v); }
-      else if (k === "y" && e.shiftKey) { e.preventDefault(); setTypewriterMode(v => !v); }
+      if (e.defaultPrevented) return;
+      for (const id of GLOBAL_HOTKEY_IDS) {
+        if (matchHotkey(e, id)) {
+          const fn = hotkeyActionRef.current[id];
+          if (fn) { e.preventDefault(); fn(); return; }
+        }
+      }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -493,88 +502,53 @@ function App() {
     } catch { /* 下一次轮询会补上 */ }
   }, [vaultPath]);
 
-  const fileMenu = [
-    { label: "打开 Vault", action: () => handleBrowse() },
-    { label: "新建笔记", shortcut: "Ctrl+N", action: newNote },
-    { divider: true as const },
-    { label: "保存", shortcut: "Ctrl+S", action: saveNote },
-    { divider: true as const },
-    { label: "导出为 PDF", disabled: true as const },
-    { label: "导出为 HTML", disabled: true as const },
-    { divider: true as const },
-    { label: "退出", shortcut: "Alt+F4", action: () => { getCurrentWindow().close(); } },
-  ];
-
-  const editMenu = [
-    { label: "撤销", shortcut: "Ctrl+Z", disabled: true as const },
-    { label: "重做", shortcut: "Ctrl+Y", disabled: true as const },
-    { divider: true as const },
-    { label: "剪切", shortcut: "Ctrl+X", disabled: true as const },
-    { label: "复制", shortcut: "Ctrl+C" },
-    { label: "粘贴", shortcut: "Ctrl+V", disabled: true as const },
-    { divider: true as const },
-    { label: "查找", shortcut: "Ctrl+F", disabled: true as const },
-    { label: "替换", shortcut: "Ctrl+H", disabled: true as const },
-  ];
-
-  const viewMenu = [
-    { label: "切换侧栏", action: () => setSidebarVisible(s => !s) },
-    { label: "侧栏：文件", action: () => { setSidebarVisible(true); setSidebarMode("files"); } },
-    { label: "侧栏：大纲", action: () => { setSidebarVisible(true); setSidebarMode("outline"); } },
-    { divider: true as const },
-    { label: theme === "dark" ? "☀ 切换亮色主题" : "🌙 切换暗色主题", action: () => setTheme(t => t === "dark" ? "light" : "dark") },
-    { divider: true as const },
-    { label: "源码模式", action: () => handleSetMode("source") },
-    { label: "分栏模式", action: () => handleSetMode("split") },
-    { label: "即输即显", action: () => handleSetMode("live") },
-    { label: "预览模式", action: () => handleSetMode("preview") },
-    { divider: true as const },
-    { label: `${focusMode ? "✓ " : ""}焦点模式`, shortcut: "Ctrl+Shift+F", action: () => setFocusMode(v => !v) },
-    { label: `${typewriterMode ? "✓ " : ""}打字机模式`, shortcut: "Ctrl+Shift+Y", action: () => setTypewriterMode(v => !v) },
-    { divider: true as const },
-    { label: "快速切换器", shortcut: "Ctrl+O", action: () => setShowQuickSwitcher(true) },
-    { label: "命令面板", shortcut: "Ctrl+P", action: () => setShowCommandPalette(true) },
-    { divider: true as const },
-    { label: "图谱视图", disabled: true as const },
-  ];
-
-  const toolsMenu: MenuItem[] = [
-    { label: "设置", action: () => setSettingsOpen(true) },
-    { label: "生成测试库", action: async () => {
+  const menus = buildMenus({
+    theme,
+    focusMode,
+    typewriterMode,
+    bottomDockVisible,
+    browse: () => handleBrowse(),
+    newNote,
+    saveNote,
+    vaultStats,
+    copySelection: () => {
+      const view = editorBridge.view as EditorView | null;
+      if (!view) return;
+      const { from, to } = view.state.selection.main;
+      if (from === to) return;
+      const text = view.state.sliceDoc(from, to);
+      try { void navigator.clipboard?.writeText(text); } catch { /* 剪贴板不可用 */ }
+    },
+    generateTestVault: () => {
       if (!vaultPath) { dispatch({ type: 'SET_STATUS', text: '请先打开 Vault' } as any); return; }
       const profile = prompt('测试库 profile (smoke/stress/crosslink/topo-complex):', 'smoke');
       if (profile) {
-        try {
-          const seed = Date.now();
-          const out = prompt('输出路径:', `${vaultPath}_test`);
-          if (out) {
-            const result: any = await invoke("generate_vault", { profile, seed, out });
-            dispatch({ type: 'SET_STATUS', text: result } as any);
-          }
-        } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `生成失败: ${e}` } as any); }
+        (async () => {
+          try {
+            const seed = Date.now();
+            const out = prompt('输出路径:', `${vaultPath}_test`);
+            if (out) {
+              const result: any = await invoke("generate_vault", { profile, seed, out });
+              dispatch({ type: 'SET_STATUS', text: result } as any);
+            }
+          } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `生成失败: ${e}` } as any); }
+        })();
       }
-    } },
-    { label: "检查链接", disabled: true as const },
-    { label: "Vault 统计", action: vaultStats },
-  ];
-
-  const helpMenu = [
-    { label: "关于 NoteForge", action: () => setAboutOpen(true) },
-    { label: "版本信息", action: () => setAboutOpen(true) },
-  ];
-
-  const quickActions = [
-    { label: "打开 Vault", action: () => handleBrowse() },
-    { label: "新建笔记", shortcut: "Ctrl+N", action: newNote },
-    { divider: true as const },
-    { label: "保存", shortcut: "Ctrl+S", action: saveNote },
-    { divider: true as const },
-    { label: "切换侧栏", action: () => setSidebarVisible(s => !s) },
-    { label: "快速切换", shortcut: "Ctrl+O", action: () => setShowQuickSwitcher(true) },
-    { label: "命令面板", shortcut: "Ctrl+P", action: () => setShowCommandPalette(true) },
-    { divider: true as const },
-    { label: "Vault 统计", action: vaultStats },
-  ];
+    },
+    setMode: handleSetMode,
+    toggleSidebar: () => setSidebarVisible(s => !s),
+    showSidebar: (m) => { setSidebarVisible(true); setSidebarMode(m); },
+    toggleTheme: () => setTheme(t => t === "dark" ? "light" : "dark"),
+    toggleFocusMode: () => setFocusMode(v => !v),
+    toggleTypewriterMode: () => setTypewriterMode(v => !v),
+    toggleBottomDock: () => setBottomDockVisible(v => !v),
+    openQuickSwitcher: () => setShowQuickSwitcher(true),
+    openCommandPalette: () => setShowCommandPalette(true),
+    openSettings: () => setSettingsOpen(true),
+    openAbout: () => setAboutOpen(true),
+    quit: () => { getCurrentWindow().close(); },
+  });
+  const { file: fileMenu, edit: editMenu, view: viewMenu, tools: toolsMenu, help: helpMenu, quickActions } = menus;
 
   // 插件是异步加载的：订阅运行时，否则命令面板的 useMemo 拿不到后注册的插件命令
   const [pluginTick, setPluginTick] = useState(0);
@@ -589,26 +563,35 @@ function App() {
   );
 
   const commands = useMemo(() => {
-    const cmds = [
-      { id: 'open-vault', name: '打开 Vault', action: () => handleBrowse() },
-      { id: 'quick-switcher', name: '快速切换器', shortcut: 'Ctrl+O', action: () => setShowQuickSwitcher(true) },
-      { id: 'command-palette', name: '命令面板', shortcut: 'Ctrl+P', action: () => setShowCommandPalette(true) },
-      { id: 'toggle-sidebar', name: '切换侧栏', action: () => setSidebarVisible(s => !s) },
-      { id: 'vault-stats', name: 'Vault 统计', action: vaultStats },
-      { id: 'new-note', name: '新建笔记', action: newNote },
-      { id: 'toggle-focus-mode', name: `${focusMode ? "关闭" : "开启"}焦点模式`, shortcut: 'Ctrl+Shift+F', action: () => setFocusMode(v => !v) },
-      { id: 'toggle-typewriter-mode', name: `${typewriterMode ? "关闭" : "开启"}打字机模式`, shortcut: 'Ctrl+Shift+Y', action: () => setTypewriterMode(v => !v) },
+    const base: { id: string; name: string; shortcut?: string; action: () => void }[] = [
+      { id: 'open-vault', name: COMMAND_NAMES['open-vault'], action: () => handleBrowse() },
+      { id: 'quick-switcher', name: COMMAND_NAMES['quick-switcher'], shortcut: hotkeyLabel('quick-switcher'), action: () => setShowQuickSwitcher(true) },
+      { id: 'command-palette', name: COMMAND_NAMES['command-palette'], shortcut: hotkeyLabel('command-palette'), action: () => setShowCommandPalette(true) },
+      { id: 'toggle-sidebar', name: COMMAND_NAMES['toggle-sidebar'], action: () => setSidebarVisible(s => !s) },
+      { id: 'vault-stats', name: COMMAND_NAMES['vault-stats'], action: vaultStats },
+      { id: 'new-note', name: COMMAND_NAMES['new-note'], shortcut: hotkeyLabel('new-note'), action: newNote },
+      { id: 'save', name: COMMAND_NAMES['save'], shortcut: hotkeyLabel('save'), action: () => void saveNote() },
+      { id: 'toggle-focus-mode', name: `${focusMode ? "关闭" : "开启"}焦点模式`, shortcut: hotkeyLabel('toggle-focus-mode'), action: () => setFocusMode(v => !v) },
+      { id: 'toggle-typewriter-mode', name: `${typewriterMode ? "关闭" : "开启"}打字机模式`, shortcut: hotkeyLabel('toggle-typewriter-mode'), action: () => setTypewriterMode(v => !v) },
+      { id: 'toggle-theme', name: COMMAND_NAMES['toggle-theme'], action: () => setTheme(t => t === "dark" ? "light" : "dark") },
+      { id: 'toggle-bottom-dock', name: COMMAND_NAMES['toggle-bottom-dock'], shortcut: hotkeyLabel('toggle-bottom-dock'), action: () => setBottomDockVisible(v => !v) },
+      { id: 'bottom-search', name: COMMAND_NAMES['bottom-search'], action: () => { setBottomDockTab('search'); setBottomDockVisible(true); } },
+      { id: 'bottom-outline', name: COMMAND_NAMES['bottom-outline'], action: () => { setBottomDockTab('outline'); setBottomDockVisible(true); } },
+      { id: 'bottom-tags', name: COMMAND_NAMES['bottom-tags'], action: () => { setBottomDockTab('tags'); setBottomDockVisible(true); } },
+      { id: 'reopen-vault', name: COMMAND_NAMES['reopen-vault'], action: () => void reopenVault() },
+      { id: 'plugin-manager', name: COMMAND_NAMES['plugin-manager'], action: () => setPluginSettingsOpen(true) },
+      { id: 'settings', name: COMMAND_NAMES['settings'], shortcut: hotkeyLabel('settings'), action: () => setSettingsOpen(true) },
     ];
     // Plugin commands
     for (const pc of pluginManager.getCommands()) {
-      cmds.push({ id: `plugin-${pc.id}`, name: pc.name, action: pc.callback });
+      base.push({ id: `plugin-${pc.id}`, name: pc.name, action: pc.callback });
     }
     // Obsidian 兼容插件命令
     for (const oc of obsidianRuntime.commands()) {
-      cmds.push({ id: `obsidian-plugin-${oc.id}`, name: oc.name, action: oc.run });
+      base.push({ id: `obsidian-plugin-${oc.id}`, name: oc.name, action: oc.run });
     }
-    return cmds;
-  }, [handleBrowse, vaultStats, newNote, saveNote, pluginTick, focusMode, typewriterMode]);
+    return base;
+  }, [handleBrowse, vaultStats, newNote, saveNote, reopenVault, pluginTick, focusMode, typewriterMode]);
 
   // 「工具」菜单里的插件区：只保留管理入口。
   // 命令走命令面板（Ctrl+P）；插件视图并入「插件管理 / 市场」对话框的已安装列表，
@@ -623,44 +606,26 @@ function App() {
   }, []);
 
   return (
-    <div data-nf-dark={theme === "dark"} style={{ display: "flex", flexDirection: "column", height: "100vh",
-      background: theme === "dark" ? "#1e1e1e" : "#fff", colorScheme: theme }}>
-      <style>{`
-        [data-nf-dark="true"] > div:nth-of-type(1) { background: #252526 !important; border-color: #333 !important; }
-        [data-nf-dark="true"] > div:nth-of-type(1) span, [data-nf-dark="true"] > div:nth-of-type(1) button { color: #c8c8c8 !important; }
-        [data-nf-dark="true"] > div:nth-of-type(2) { background: #2d2d2d !important; border-color: #333 !important; }
-        [data-nf-dark="true"] .nf-status { background: #252526 !important; color: #9a9a9a !important; border-color: #333 !important; }
-        [data-nf-dark="true"] .markdown-body { color: #d4d4d4; }
-        [data-nf-dark="true"] .markdown-body a[data-note] { color: #6cb2ff; background: #1c3a5e; }
-        [data-nf-dark="true"] .markdown-body code { background: #2d2d30; color: #f0a5a5; }
-        [data-nf-dark="true"] .markdown-body pre { background: #252526; }
-        [data-nf-dark="true"] .markdown-body blockquote { color: #a0a0a0; border-color: #3c3c3c; }
-        [data-nf-dark="true"] .markdown-body table th, [data-nf-dark="true"] .markdown-body table td { border-color: #444; }
-        .nf-drag { transition: background .15s; }
-        .nf-drag:hover, .nf-drag.dragging { background: #7aa7e8 !important; }
-        [data-nf-dark="true"] .nf-drag:hover, [data-nf-dark="true"] .nf-drag.dragging { background: #2a5d8f !important; }
-      `}</style>
+    <div className="nf-app">
       {/* ── 菜单栏 ── */}
-      <div style={{ display: "flex", alignItems: "center", height: 32, background: "#f5f5f5",
-        borderBottom: "1px solid #e0e0e0", padding: "0 8px", gap: 2, fontSize: 13, userSelect: "none" }}>
-        <span style={{ fontWeight: 700, color: "#333", marginRight: 12, fontSize: 14 }}>NoteForge</span>
+      <div className="nf-menu-bar">
+        <span className="nf-brand">NoteForge</span>
         <DropdownMenu label="文件" items={fileMenu} />
         <DropdownMenu label="编辑" items={editMenu} />
         <DropdownMenu label="视图" items={viewMenu} />
         <DropdownMenu label="工具" items={[...toolsMenu, ...pluginToolsMenu]} />
         <DropdownMenu label="帮助" items={helpMenu} />
-        <div style={{ flex: 1 }} />
-        <span style={{ fontSize: 11, color: "#999", cursor: "pointer", display: "inline-flex" }}
+        <div className="nf-spacer" />
+        <span className="nf-muted" style={{ fontSize: 11, cursor: "pointer", display: "inline-flex" }}
           onClick={() => { void appVersion().then(v => dispatch({ type: 'SET_STATUS', text: `NoteForge v${v}` } as any)); }}><Icon as={Info} size={13} /></span>
       </div>
 
       {/* ── 工具栏 ── */}
-      <div style={{ display: "flex", alignItems: "center", height: 40, background: "#fafafa",
-        borderBottom: "1px solid #e0e0e0", padding: "0 8px", gap: 2 }}>
-        <button style={btnBase} onClick={() => handleBrowse()} title="打开 Vault"><Icon as={FolderOpen} /></button>
-        <button style={btnBase} onClick={newNote} title="新建笔记"><Icon as={FilePlus2} /></button>
-        <button style={btnBase} onClick={saveNote} title="保存 (Ctrl+S)"><Icon as={Save} /></button>
-        <button style={btnBase} onClick={() => {
+      <div className="nf-toolbar">
+        <button className="nf-btn" onClick={() => handleBrowse()} title="打开 Vault"><Icon as={FolderOpen} /></button>
+        <button className="nf-btn" onClick={newNote} title="新建笔记"><Icon as={FilePlus2} /></button>
+        <button className="nf-btn" onClick={saveNote} title="保存 (Ctrl+S)"><Icon as={Save} /></button>
+        <button className="nf-btn" onClick={() => {
           if (activeGroup && activeGroup.tabs.length > 1) {
             const prev = activeGroup.activeIndex > 0 ? activeGroup.activeIndex - 1 : 0;
             if (prev !== activeGroup.activeIndex) {
@@ -668,57 +633,44 @@ function App() {
             }
           }
         }} title="返回上一页"><Icon as={ArrowLeft} /></button>
-        <div style={{ width: 1, height: 20, background: "#e0e0e0", margin: "0 4px" }} />
-        <button style={btnBase} onClick={() => setShowQuickSwitcher(true)} title="快速切换 (Ctrl+O)"><Icon as={Search} /></button>
-        <button style={btnBase} onClick={() => setShowCommandPalette(true)} title="命令面板 (Ctrl+P)"><Icon as={Command} /></button>
-        <div style={{ width: 1, height: 20, background: "#e0e0e0", margin: "0 4px" }} />
-        <button style={btnBase} onClick={() => setSidebarVisible(s => !s)} title="切换侧栏"><Icon as={PanelLeft} /></button>
+        <div className="nf-divider-v" />
+        <button className="nf-btn" onClick={() => setShowQuickSwitcher(true)} title="快速切换 (Ctrl+O)"><Icon as={Search} /></button>
+        <button className="nf-btn" onClick={() => setShowCommandPalette(true)} title="命令面板 (Ctrl+P)"><Icon as={Command} /></button>
+        <div className="nf-divider-v" />
+        <button className="nf-btn" onClick={() => setSidebarVisible(s => !s)} title="切换侧栏"><Icon as={PanelLeft} /></button>
+        <button className="nf-btn" onClick={() => setBottomDockVisible(v => !v)} title="底部面板 (Ctrl+J)"><Icon as={Database} /></button>
         <DropdownMenu label="..." items={quickActions} />
-        <div style={{ flex: 1 }} />
-        {vaultPath && <span style={{ fontSize: 12, color: "#999", marginRight: 8 }}>{noteCount} 篇笔记</span>}
-        {activeFile && <span style={{ fontSize: 12, color: "#999" }}>{activeFile}</span>}
+        <div className="nf-spacer" />
+        {vaultPath && <span className="nf-muted" style={{ fontSize: 12, marginRight: 8 }}>{noteCount} 篇笔记</span>}
+        {activeFile && <span className="nf-muted" style={{ fontSize: 12 }}>{activeFile}</span>}
       </div>
 
       {/* ── 主区域 ── */}
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* 最左侧图标栏：关键操作的快捷方式（鼠标悬停显示文字） */}
-        <div style={{ width: 38, flexShrink: 0, background: theme === "dark" ? "#252526" : "#f3f3f3",
-          borderRight: "1px solid #e0e0e0", display: "flex", flexDirection: "column",
-          alignItems: "center", paddingTop: 6, gap: 2 }}>
-          <button style={railBtn} title="文件 / 大纲（切换侧栏）"
+        <div className="nf-rail">
+          <button className="nf-rail-btn" title="文件 / 大纲（切换侧栏）"
             onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}><Icon as={PanelLeft} size={17} /></button>
-          <button style={railBtn} title="快速切换 (Ctrl+O)" onClick={() => setShowQuickSwitcher(true)}><Icon as={Search} size={17} /></button>
-          <button style={railBtn} title="命令面板 (Ctrl+P)" onClick={() => setShowCommandPalette(true)}><Icon as={Command} size={17} /></button>
+          <button className="nf-rail-btn" title="快速切换 (Ctrl+O)" onClick={() => setShowQuickSwitcher(true)}><Icon as={Search} size={17} /></button>
+          <button className="nf-rail-btn" title="命令面板 (Ctrl+P)" onClick={() => setShowCommandPalette(true)}><Icon as={Command} size={17} /></button>
           <div title="插件工具（命令 / 视图）">
             <DropdownMenu label={<Icon as={Puzzle} size={17} />} items={[...toolsMenu, ...pluginToolsMenu]} />
           </div>
-          <div style={{ flex: 1 }} />
-          <button style={railBtn} title="插件管理 / 市场…" onClick={() => setPluginSettingsOpen(true)}><Icon as={Blocks} size={17} /></button>
-          <button style={railBtn} title="设置" onClick={() => setSettingsOpen(true)}><Icon as={Settings} size={17} /></button>
+          <div className="nf-spacer" />
+          <button className="nf-rail-btn" title="插件管理 / 市场…" onClick={() => setPluginSettingsOpen(true)}><Icon as={Blocks} size={17} /></button>
+          <button className="nf-rail-btn" title="设置" onClick={() => setSettingsOpen(true)}><Icon as={Settings} size={17} /></button>
         </div>
         {sidebarVisible && files.length > 0 && (
           <>
-          <div className="nf-sidebar" style={{ width: sidebarWidth, minWidth: 180, flexShrink: 0, background: theme === "dark" ? "#252526" : "#fafafa", borderRight: "1px solid #e0e0e0", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <div style={{ display: "flex", borderBottom: "1px solid #eee" }}>
-              <button onClick={() => setSidebarMode("files")}
-                style={{ flex: 1, padding: "8px 0", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600,
-                  background: sidebarMode === "files" ? (theme === "dark" ? "#333" : "#fff") : "transparent",
-                  color: theme === "dark" ? "#ccc" : "#555",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+          <div className="nf-sidebar" style={{ width: sidebarWidth, minWidth: 180, flexShrink: 0, overflow: "hidden" }}>
+            <div className="nf-sidebar-tabs">
+              <button className="nf-sidebar-tab" data-active={sidebarMode === "files"} onClick={() => setSidebarMode("files")}>
                 <Icon as={Folder} size={14} /> 文件
               </button>
-              <button onClick={() => setSidebarMode("outline")}
-                style={{ flex: 1, padding: "8px 0", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600,
-                  background: sidebarMode === "outline" ? (theme === "dark" ? "#333" : "#fff") : "transparent",
-                  color: theme === "dark" ? "#ccc" : "#555",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+              <button className="nf-sidebar-tab" data-active={sidebarMode === "outline"} onClick={() => setSidebarMode("outline")}>
                 <Icon as={List} size={14} /> 大纲
               </button>
-              <button onClick={() => setSidebarMode("tags")}
-                style={{ flex: 1, padding: "8px 0", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600,
-                  background: sidebarMode === "tags" ? (theme === "dark" ? "#333" : "#fff") : "transparent",
-                  color: theme === "dark" ? "#ccc" : "#555",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+              <button className="nf-sidebar-tab" data-active={sidebarMode === "tags"} onClick={() => setSidebarMode("tags")}>
                 <Icon as={Hash} size={14} /> 标签
               </button>
             </div>
@@ -739,23 +691,21 @@ function App() {
         <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0, minHeight: 0 }}>
           {basesFile && (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
-              <div style={{ padding: "0 8px", background: theme === "dark" ? "#252525" : "#fafafa", borderBottom: "1px solid #e5e5e5", fontSize: 12, color: "#777", display: "flex", alignItems: "center", gap: 6, height: 26 }}>
-                <span style={{ fontSize: 12, display: "inline-flex" }}><Icon as={Database} size={13} /></span>
+              <div className="nf-pane-title">
+                <span style={{ display: "inline-flex" }}><Icon as={Database} size={13} /></span>
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{basesFile}</span>
-                <button onClick={() => setBasesFile(null)} title="关闭"
-                  style={{ padding: "0 6px", border: "none", borderRadius: 3, cursor: "pointer", background: "transparent", color: "#aaa", fontSize: 13, lineHeight: "26px", display: "inline-flex", alignItems: "center" }}><Icon as={X} size={13} /></button>
+                <button className="nf-pane-close" onClick={() => setBasesFile(null)} title="关闭"><Icon as={X} size={13} /></button>
               </div>
-              <BasesPane basePath={basesFile} dark={theme === "dark"} onNavigate={readNote}
+              <BasesPane basePath={basesFile} onNavigate={readNote}
                 onStatus={(m) => dispatch({ type: 'SET_STATUS', text: m } as any)} />
             </div>
           )}
           {pluginViewFile && (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
-              <div style={{ padding: "0 8px", background: theme === "dark" ? "#252525" : "#fafafa", borderBottom: "1px solid #e5e5e5", fontSize: 12, color: "#777", display: "flex", alignItems: "center", gap: 6, height: 26 }}>
-                <span style={{ fontSize: 12, display: "inline-flex" }}><Icon as={Puzzle} size={13} /></span>
+              <div className="nf-pane-title">
+                <span style={{ display: "inline-flex" }}><Icon as={Puzzle} size={13} /></span>
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pluginViewFile}</span>
-                <button onClick={() => setPluginViewFile(null)} title="关闭"
-                  style={{ padding: "0 6px", border: "none", borderRadius: 3, cursor: "pointer", background: "transparent", color: "#aaa", fontSize: 13, lineHeight: "26px", display: "inline-flex", alignItems: "center" }}><Icon as={X} size={13} /></button>
+                <button className="nf-pane-close" onClick={() => setPluginViewFile(null)} title="关闭"><Icon as={X} size={13} /></button>
               </div>
               {/* 常驻挂载：运行时按需往这里塞视图 DOM，所以空的时候也要渲染这个 div
                   contain:paint + transform:translateZ(0) 强制为 position:fixed 的子元素建立
@@ -804,12 +754,10 @@ function App() {
           )}
           {htmlViewFile && !pluginViewFile && (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-              <div style={{ padding: "0 8px", background: "#fafafa", borderBottom: "1px solid #e5e5e5", fontSize: 12, color: "#777", display: "flex", alignItems: "center", gap: 6, height: 26 }}>
-                <span style={{ fontSize: 12, display: "inline-flex" }}><Icon as={ImageIcon} size={13} /></span>
+              <div className="nf-pane-title">
+                <span style={{ display: "inline-flex" }}><Icon as={ImageIcon} size={13} /></span>
                 <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{htmlViewFile}</span>
-                <button onClick={() => setHtmlViewFile(null)}
-                  title="关闭"
-                  style={{ padding: "0 6px", border: "none", borderRadius: 3, cursor: "pointer", background: "transparent", color: "#aaa", fontSize: 13, lineHeight: "26px", display: "inline-flex", alignItems: "center" }}><Icon as={X} size={13} /></button>
+                <button className="nf-pane-close" onClick={() => setHtmlViewFile(null)} title="关闭"><Icon as={X} size={13} /></button>
               </div>
               <ImageViewer filePath={htmlViewFile} />
             </div>
@@ -825,34 +773,48 @@ function App() {
         {rightDockVisible && (
           <div ref={rightDockRef} className="nf-right-sidebar" style={{
             width: rightDockWidth, flexShrink: 0, overflow: "hidden",
-            background: theme === "dark" ? "#252526" : "#fafafa",
-            borderLeft: "1px solid #e0e0e0",
-            display: "flex", flexDirection: "column",
           }}>
-            <div className="nf-dock-bar" style={{
-              display: "flex", alignItems: "center", gap: "8px",
-              padding: "6px 10px",
-              borderBottom: "1px solid var(--background-modifier-border, #ddd)",
-              fontSize: 12, color: "#777",
-            }}>
+            <div className="nf-pane-title">
               <span style={{ display: "inline-flex" }}><Icon as={Pin} size={13} /></span>
               <span className="nf-dock-title" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}></span>
-              <button onClick={() => obsidianRuntime.closeView()} title="关闭"
-                style={{ padding: "0 6px", border: "none", borderRadius: 3, cursor: "pointer", background: "transparent", color: "#aaa", fontSize: 13, lineHeight: "20px", display: "inline-flex", alignItems: "center" }}><Icon as={X} size={13} /></button>
+              <button className="nf-pane-close" onClick={() => obsidianRuntime.closeView()} title="关闭"><Icon as={X} size={13} /></button>
             </div>
           </div>
         )}
       </div>
 
+      {/* ── 底部 dock（P2）：搜索 / 大纲 / 标签 ── */}
+      {bottomDockVisible && (
+        <BottomDock
+          tab={bottomDockTab}
+          onTabChange={setBottomDockTab}
+          onClose={() => setBottomDockVisible(false)}
+          height={bottomDockHeight}
+          onResize={(dy) => setBottomDockHeight(h => clampHeight(h - dy, 120, 480))}
+          onResizeEnd={() => setBottomDockHeight(h => { localStorage.setItem("nf-bottomdock-h", String(h)); return h; })}
+          vaultPath={vaultPath}
+          activeFile={activeFile}
+          outlineItems={outlineItems}
+          tags={tagIndex}
+          dark={theme === "dark"}
+          onOpenNote={(p) => { void readNote(p); }}
+          onRefreshTags={refreshTags}
+        />
+      )}
+
       {/* ── 状态栏 ── */}
-      <StatusBar text={(state as any).statusText || "就绪"} right={
-        <>
-          <button onClick={() => setFocusMode(v => !v)} title={`焦点模式 (Ctrl+Shift+F)：仅当前段落正常显示${focusMode ? "（已开启）" : ""}`}
-            style={statusToggleBtn(focusMode)}>焦点模式</button>
-          <button onClick={() => setTypewriterMode(v => !v)} title={`打字机模式 (Ctrl+Shift+Y)：光标行垂直居中${typewriterMode ? "（已开启）" : ""}`}
-            style={statusToggleBtn(typewriterMode)}>打字机模式</button>
-        </>
-      } />
+      <StatusBar text={(state as any).statusText || "就绪"}
+        cursor={cursorInfo}
+        mode={viewMode === "live" ? "即输即显" : viewMode === "source" ? "源码" : viewMode === "preview" ? "预览" : "分栏"}
+        wordCount={cursorInfo?.words}
+        right={
+          <>
+            <button className="nf-toggle" data-on={focusMode}
+              onClick={() => setFocusMode(v => !v)} title={`焦点模式 (Ctrl+Shift+F)：仅当前段落正常显示${focusMode ? "（已开启）" : ""}`}>焦点模式</button>
+            <button className="nf-toggle" data-on={typewriterMode}
+              onClick={() => setTypewriterMode(v => !v)} title={`打字机模式 (Ctrl+Shift+Y)：光标行垂直居中${typewriterMode ? "（已开启）" : ""}`}>打字机模式</button>
+          </>
+        } />
 
       {showQuickSwitcher && files.length > 0 && (
         <QuickSwitcher extraExts={pluginExts} files={files} onSelect={(p) => readNote(p)}
@@ -870,8 +832,8 @@ function App() {
         />
       )}
       {pluginSettingsOpen && vaultPath && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10000 }}>
-          <div style={{ background: theme === "dark" ? "#252526" : "#fff", borderRadius: 8, width: "min(860px, 94vw)", height: "min(660px, 88vh)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        <div style={{ position: "fixed", inset: 0, background: "var(--nf-overlay)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10000 }}>
+          <div className="nf-popover" style={{ width: "min(860px, 94vw)", height: "min(660px, 88vh)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
             <PluginSettings
               vaultPath={vaultPath}
               dark={theme === "dark"}
@@ -887,74 +849,7 @@ function App() {
         onSyncStatus={(msg) => dispatch({ type: 'SET_STATUS', text: msg } as any)} />
     </div>
   );
-  saveNoteRef.current = () => { void saveNote(); };
 }
 
-function findActivePath(node: any): string | null {
-  if (node?.tabs && node.tabs.length > 0) return node.tabs[node.activeIndex]?.view?.path || null;
-  if (node?.children) return findActivePath(node.children[0]);
-  return null;
-}
-
-function clampWidth(v: number, min: number, max: number): number {
-  if (!Number.isFinite(v)) return min;
-  return Math.min(max, Math.max(min, v));
-}
-
-/** 面板宽度拖拽手柄：pointer capture 增量拖动，松手时持久化 */
-function DragHandle({ side, onResize, onEnd }: {
-  side: "left" | "right";
-  onResize: (dx: number) => void;
-  onEnd: () => void;
-}) {
-  const dragging = useRef(false);
-  const last = useRef(0);
-  const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    dragging.current = true;
-    last.current = e.clientX;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "col-resize";
-    e.currentTarget.classList.add("dragging");
-  };
-  const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    onResize(e.clientX - last.current);
-    last.current = e.clientX;
-  };
-  const up = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    e.currentTarget.classList.remove("dragging");
-    document.body.style.userSelect = "";
-    document.body.style.cursor = "";
-    onEnd();
-  };
-  return (
-    <div className={`nf-drag nf-drag-${side}`} onPointerDown={down} onPointerMove={move}
-      onPointerUp={up} onPointerCancel={up}
-      style={{ width: 5, flexShrink: 0, cursor: "col-resize", background: "transparent",
-        marginLeft: side === "right" ? -5 : 0, marginRight: side === "left" ? -5 : 0, zIndex: 5 }} />
-  );
-}
-
-function ImageViewer({ filePath }: { filePath: string }) {
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    invoke<string>("read_file_data", { path: filePath })
-      .then(setDataUrl)
-      .catch((e: any) => setErr(e.toString()));
-  }, [filePath]);
-  if (err) return <p style={{ padding: 16, color: "red" }}>加载失败: {err}</p>;
-  if (!dataUrl) return <p style={{ padding: 16, color: "#999" }}>加载中...</p>;
-  return (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", background: "#f0f0f0", overflow: "auto" }}>
-      <img src={dataUrl} alt={filePath}
-        style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-    </div>
-  );
-}
 
 export default App;

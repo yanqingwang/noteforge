@@ -67,7 +67,7 @@ interface PluginSettingsProps {
   onOpenView: (viewType: string) => void;
 }
 
-export default function PluginSettings({ vaultPath, dark, onChanged, onClose, onOpenPluginSettings, onOpenView }: PluginSettingsProps) {
+export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPluginSettings, onOpenView }: PluginSettingsProps) {
   const [tab, setTab] = useState<"installed" | "market">("installed");
   const [installed, setInstalled] = useState<InstalledPlugin[]>([]);
   const [market, setMarket] = useState<MarketEntry[]>([]);
@@ -177,8 +177,8 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
     localStorage.setItem(MARKET_SORT_KEY, s);
   };
 
-  const fg = dark ? "#ccc" : "#333";
-  const border = dark ? "#3a3a3a" : "#e8e8e8";
+  const fg = "var(--nf-text)";
+  const border = "1px solid var(--nf-border)";
 
   const refreshInstalled = async () => {
     try {
@@ -249,13 +249,13 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
     cursor: "pointer",
     fontSize: 13,
     fontWeight: 600,
-    background: active ? (dark ? "#333" : "#fff") : "transparent",
+    background: active ? "var(--nf-bg)" : "transparent",
     color: fg,
   });
 
   const cardStyle: React.CSSProperties = {
     padding: "8px 10px",
-    borderBottom: `1px solid ${border}`,
+    borderBottom: border,
     display: "flex",
     gap: 8,
     alignItems: "flex-start",
@@ -263,7 +263,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 420, color: fg }}>
-      <div style={{ display: "flex", borderBottom: `1px solid ${border}` }}>
+      <div style={{ display: "flex", borderBottom: border }}>
         <button style={tabStyle(tab === "installed")} onClick={() => setTab("installed")}>
           已安装 {installed.length ? `(${installed.length})` : ""}
         </button>
@@ -273,7 +273,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
       </div>
 
       {status && (
-        <div style={{ padding: "6px 10px", fontSize: 12, background: dark ? "#333" : "#f2f2f2", borderBottom: `1px solid ${border}`, wordBreak: "break-all" }}>
+        <div style={{ padding: "6px 10px", fontSize: 12, background: "var(--nf-panel)", borderBottom: border, wordBreak: "break-all" }}>
           {status}
         </div>
       )}
@@ -354,7 +354,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
               <select
                 value={sort}
                 onChange={(e) => changeSort(e.target.value as MarketSort)}
-                style={{ padding: "4px 6px", fontSize: 12, font: "inherit", background: dark ? "#333" : "#fff", color: fg, border: `1px solid ${border}`, borderRadius: 4 }}
+                style={{ padding: "4px 6px", fontSize: 12, font: "inherit", background: "var(--nf-bg)", color: fg, border, borderRadius: 4 }}
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -367,7 +367,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
                 value={query}
                 onChange={(e) => void search(e.target.value)}
                 placeholder="搜索官方市场（8451 个插件）…"
-                style={{ flex: 1, padding: "5px 8px", fontSize: 13, font: "inherit", background: dark ? "#333" : "#fff", color: fg, border: `1px solid ${border}`, borderRadius: 4 }}
+                style={{ flex: 1, padding: "5px 8px", fontSize: 13, font: "inherit", background: "var(--nf-bg)", color: fg, border, borderRadius: 4 }}
               />
               {query && (
                 <button
@@ -419,7 +419,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
         )}
       </div>
 
-      <div style={{ padding: 8, borderTop: `1px solid ${border}`, display: "flex", gap: 8, justifyContent: "flex-end" }}>
+      <div style={{ padding: 8, borderTop: border, display: "flex", gap: 8, justifyContent: "flex-end" }}>
         <button style={btn} onClick={() => void (async () => { await refreshInstalled(); await obsidianRuntime.reload(); onChanged(); })}>
           刷新并重新加载
         </button>
@@ -432,7 +432,7 @@ export default function PluginSettings({ vaultPath, dark, onChanged, onClose, on
 }
 
 const btn: React.CSSProperties = {
-  border: "1px solid #bbb",
+  border: "1px solid var(--nf-border-strong)",
   background: "transparent",
   color: "inherit",
   borderRadius: 4,

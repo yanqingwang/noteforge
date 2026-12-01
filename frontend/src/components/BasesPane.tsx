@@ -31,7 +31,6 @@ import {
 export interface BasesPaneProps {
   /** .base 文件的 vault 内路径 */
   basePath: string;
-  dark: boolean;
   /** 点文件链接时跳过去 */
   onNavigate: (path: string) => void;
   onStatus: (msg: string) => void;
@@ -47,7 +46,7 @@ interface LoadState {
   stamp: string;
 }
 
-export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange }: BasesPaneProps): React.ReactElement {
+export function BasesPane({ basePath, onNavigate, onStatus, onDirtyChange }: BasesPaneProps): React.ReactElement {
   const [state, setState] = useState<LoadState | null>(null);
   const [activeView, setActiveView] = useState<string>("");
   const [overlay, setOverlay] = useState<SessionOverlay>({});
@@ -167,12 +166,12 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
     onStatus("已放弃会话内的视图改动（.base 文件本来就没被改过）");
   }, [onStatus]);
 
-  if (!state) return <div style={panelStyle(dark)}>正在读取 {basePath} …</div>;
+  if (!state) return <div style={panelStyle()}>正在读取 {basePath} …</div>;
   if (state.error) {
     return (
-      <div style={panelStyle(dark)}>
+      <div style={panelStyle()}>
         <div style={errStyle()}>`.base` 解析失败：{state.error}</div>
-        <pre style={{ fontSize: 12, color: dark ? "#bbb" : "#555", whiteSpace: "pre-wrap", padding: 12 }}>{state.raw.slice(0, 2000)}</pre>
+        <pre style={{ fontSize: 12, color: "var(--nf-muted)", whiteSpace: "pre-wrap", padding: 12 }}>{state.raw.slice(0, 2000)}</pre>
       </div>
     );
   }
@@ -182,9 +181,9 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
   const allProps = outcome?.allProperties ?? [];
 
   return (
-    <div style={panelStyle(dark)}>
+    <div style={panelStyle()}>
       {/* ── 工具栏 ── */}
-      <div style={toolbarStyle(dark)}>
+      <div style={toolbarStyle()}>
         <select
           value={activeView}
           onChange={(e) => {
@@ -192,7 +191,7 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
             setTool(null);
           }}
           title="视图"
-          style={selectStyle(dark)}
+          style={selectStyle()}
         >
           {views.map((v) => (
             <option key={v.name} value={v.name}>
@@ -205,7 +204,7 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
           value={currentType}
           onChange={(e) => setOv({ type: e.target.value })}
           title="布局"
-          style={selectStyle(dark)}
+          style={selectStyle()}
         >
           <optgroup label="内置">
             {viewTypes.filter((t) => t.builtin).map((t) => (
@@ -240,10 +239,10 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
         </span>
         {dirty && (
           <>
-            <span style={{ ...badgeStyle(dark), color: "#b8860b" }} title="改动只在本次会话里，.base 文件没有被修改">
+            <span style={{ ...badgeStyle(), color: "#b8860b" }} title="改动只在本次会话里，.base 文件没有被修改">
               未保存
             </span>
-            <button onClick={resetOverlay} style={btnStyle(dark)} title="放弃本次会话里的视图改动">
+            <button onClick={resetOverlay} style={btnStyle()} title="放弃本次会话里的视图改动">
               放弃改动
             </button>
           </>
@@ -251,7 +250,7 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
         <button
           onClick={() => exportCsv(rows, view, outcome, basePath, onStatus)}
           disabled={rows.length === 0}
-          style={{ ...btnStyle(dark), opacity: rows.length ? 1 : 0.5 }}
+          style={{ ...btnStyle(), opacity: rows.length ? 1 : 0.5 }}
           title="把当前结果导出成 CSV"
         >
           导出 CSV
@@ -262,7 +261,6 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
       {tool && (
         <ToolPanel
           tool={tool}
-          dark={dark}
           view={view}
           allProperties={allProps}
           draft={draft}
@@ -278,7 +276,7 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
       )}
 
       {errors.length > 0 && (
-        <details style={errBoxStyle(dark)}>
+        <details style={errBoxStyle()}>
           <summary style={{ cursor: "pointer", fontSize: 12, color: "#b25" }}>
             {errors.length} 处求值问题（点开看）
           </summary>
@@ -291,14 +289,13 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
         {isPluginView ? (
           <div ref={pluginHostRef} style={{ padding: 8, minHeight: 120 }} />
         ) : rows.length === 0 ? (
-          <div style={{ padding: 16, color: dark ? "#888" : "#999", fontSize: 13 }}>没有符合条件的文件</div>
+          <div style={{ padding: 16, color: "var(--nf-muted)", fontSize: 13 }}>没有符合条件的文件</div>
         ) : currentType === "list" ? (
-          <ListBody rows={rows} view={view} dark={dark} allProperties={allProps} onNavigate={onNavigate} fileApi={host?.fileApi} selfPath={basePath} />
+          <ListBody rows={rows} view={view} allProperties={allProps} onNavigate={onNavigate} fileApi={host?.fileApi} selfPath={basePath} />
         ) : (
           <TableBody
             rows={rows}
             view={view}
-            dark={dark}
             allProperties={allProps}
             onNavigate={onNavigate}
             fileApi={host?.fileApi}
@@ -317,7 +314,7 @@ export function BasesPane({ basePath, dark, onNavigate, onStatus, onDirtyChange 
         )}
       </div>
 
-      <div style={footerStyle(dark)}>
+      <div style={footerStyle()}>
         <span>{basePath}</span>
         {pluginMounted && <span>· 插件视图 {pluginMounted}</span>}
         {view?.filters !== undefined && <span>· 有筛选条件</span>}
@@ -411,7 +408,6 @@ function yamlOfParse(text: string): BasesConfigFileView["filters"] | undefined {
 interface BodyProps {
   rows: QueryRow[];
   view: BasesConfigFileView;
-  dark: boolean;
   allProperties: BasesPropertyId[];
   onNavigate: (path: string) => void;
   fileApi: NonNullable<ReturnType<typeof currentBasesHost>>["fileApi"] | undefined;
@@ -426,7 +422,7 @@ function TableBody(props: BodyProps & {
   customSummaries?: Record<string, string>;
   onSortToggle: (propertyId: BasesPropertyId) => void;
 }): React.ReactElement {
-  const { rows, view, dark, allProperties, onNavigate, fileApi, selfPath, customSummaries, onSortToggle } = props;
+  const { rows, view, allProperties, onNavigate, fileApi, selfPath, customSummaries, onSortToggle } = props;
   const columns = columnsOf(view, allProperties);
   const groups = useMemo(() => groupRows(rows, view), [rows, view]);
   const displayNames = useMemo(() => displayNameMap(view), [view]);
@@ -439,7 +435,7 @@ function TableBody(props: BodyProps & {
           {columns.map((c) => {
             const dir = sortOf(c);
             return (
-              <th key={c} style={thStyle(dark)}>
+              <th key={c} style={thStyle()}>
                 <button
                   onClick={() => onSortToggle(c)}
                   title={`按 ${c} 排序（点三次取消）`}
@@ -457,7 +453,7 @@ function TableBody(props: BodyProps & {
         <tbody key={g.label}>
           {g.label !== null && (
             <tr>
-              <td colSpan={Math.max(1, columns.length)} style={groupStyle(dark)}>
+              <td colSpan={Math.max(1, columns.length)} style={groupStyle()}>
                 {g.label} <span style={{ opacity: 0.6 }}>({g.rows.length})</span>
               </td>
             </tr>
@@ -465,7 +461,7 @@ function TableBody(props: BodyProps & {
           {g.rows.map((row) => (
             <tr key={row.path}>
               {columns.map((c) => (
-                <td key={c} style={tdStyle(dark)}>
+                <td key={c} style={tdStyle()}>
                   <Cell
                     row={row}
                     propertyId={c}
@@ -483,7 +479,7 @@ function TableBody(props: BodyProps & {
                 const key = view.summaries?.[c];
                 const v = key && fileApi ? summaryValue(key, rows, c, customSummaries, fileApi, selfPath) : null;
                 return (
-                  <td key={c} style={{ ...tdStyle(dark), fontWeight: 600, background: dark ? "#262626" : "#f6f6f6" }}>
+                  <td key={c} style={{ ...tdStyle(), fontWeight: 600, background: "var(--nf-panel)" }}>
                     {key ? `${key}: ${v?.toString() ?? ""}` : ""}
                   </td>
                 );
@@ -497,7 +493,7 @@ function TableBody(props: BodyProps & {
 }
 
 function ListBody(props: BodyProps): React.ReactElement {
-  const { rows, view, dark, allProperties, onNavigate, fileApi, selfPath } = props;
+  const { rows, view, allProperties, onNavigate, fileApi, selfPath } = props;
   const columns = columnsOf(view, allProperties);
   const groups = useMemo(() => groupRows(rows, view), [rows, view]);
   const displayNames = useMemo(() => displayNameMap(view), [view]);
@@ -506,12 +502,12 @@ function ListBody(props: BodyProps): React.ReactElement {
       {groups.map((g) => (
         <div key={g.label ?? "__none"}>
           {g.label !== null && (
-            <div style={groupBlockStyle(dark)}>
+            <div style={groupBlockStyle()}>
               {g.label} <span style={{ opacity: 0.6 }}>({g.rows.length})</span>
             </div>
           )}
           {g.rows.map((row) => (
-            <div key={row.path} style={listItemStyle(dark)}>
+            <div key={row.path} style={listItemStyle()}>
               {columns.map((c, i) => {
                 const v = propertyValue(row, c);
                 if (v.isEmpty()) return null;
@@ -662,7 +658,6 @@ type ToolKind = "filter" | "sort" | "order" | "summary" | "options";
 
 function ToolPanel(props: {
   tool: ToolKind;
-  dark: boolean;
   view: BasesConfigFileView | null;
   allProperties: BasesPropertyId[];
   draft: string;
@@ -672,7 +667,7 @@ function ToolPanel(props: {
   optionItems: BasesOption[];
   onClose: () => void;
 }): React.ReactElement {
-  const { tool, dark, draft, onDraft, onApply, onClose, view, allProperties, optionItems, onOptionChange } = props;
+  const { tool, draft, onDraft, onApply, onClose, view, allProperties, optionItems, onOptionChange } = props;
   const titles: Record<ToolKind, string> = {
     filter: "筛选（官方 Bases 语法，一行一条；and / or / not 都支持）",
     sort: "排序（每行一条：属性名 + 可选 ASC/DESC）",
@@ -688,28 +683,28 @@ function ToolPanel(props: {
     options: "",
   };
   return (
-    <div style={toolPanelStyle(dark)}>
+    <div style={toolPanelStyle()}>
       <div style={{ display: "flex", gap: 8, alignItems: "baseline", marginBottom: 4 }}>
         <strong style={{ fontSize: 12 }}>{titles[tool]}</strong>
         {hints[tool] && <span style={{ fontSize: 11, opacity: 0.65 }}>{hints[tool]}</span>}
         <span style={{ flex: 1 }} />
-        <button onClick={onClose} style={btnStyle(dark)}>
+        <button onClick={onClose} style={btnStyle()}>
           收起
         </button>
       </div>
       {tool === "options" ? (
-        <OptionsForm dark={dark} view={view} items={optionItems} onChange={onOptionChange} />
+        <OptionsForm view={view} items={optionItems} onChange={onOptionChange} />
       ) : (
         <>
           <textarea
             value={draft}
             onChange={(e) => onDraft(e.target.value)}
             rows={Math.min(10, Math.max(3, draft.split("\n").length + 1))}
-            style={textareaStyle(dark)}
+            style={textareaStyle()}
             spellCheck={false}
           />
           <div style={{ display: "flex", gap: 6, marginTop: 4, alignItems: "center" }}>
-            <button onClick={() => onApply(draft)} style={btnStyle(dark)}>
+            <button onClick={() => onApply(draft)} style={btnStyle()}>
               应用
             </button>
             {tool === "summary" && (
@@ -744,12 +739,11 @@ export function optionItemsOf(
 
 /** 插件视图的声明式 options 表单 */
 function OptionsForm(props: {
-  dark: boolean;
   view: BasesConfigFileView | null;
   items: BasesOption[];
   onChange: (key: string, value: unknown) => void;
 }): React.ReactElement {
-  const { dark, view, onChange, items } = props;
+  const { view, onChange, items } = props;
   if (!items.length) return <div style={{ fontSize: 12, opacity: 0.7 }}>这个视图没有声明 options</div>;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 }}>
@@ -766,7 +760,7 @@ function OptionsForm(props: {
                 style={{ justifySelf: "start" }}
               />
             ) : o.type === "dropdown" ? (
-              <select value={String(cur ?? "")} onChange={(e) => onChange(o.key, e.target.value)} style={selectStyle(dark)}>
+              <select value={String(cur ?? "")} onChange={(e) => onChange(o.key, e.target.value)} style={selectStyle()}>
                 {(o.options ?? []).map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label ?? opt.value}
@@ -796,7 +790,7 @@ function OptionsForm(props: {
                       .filter(Boolean),
                   )
                 }
-                style={inputStyle(dark)}
+                style={inputStyle()}
               />
             ) : (
               <input
@@ -804,7 +798,7 @@ function OptionsForm(props: {
                 value={String(cur ?? o.default ?? "")}
                 placeholder={o.placeholder ?? ""}
                 onChange={(e) => onChange(o.key, e.target.value)}
-                style={inputStyle(dark)}
+                style={inputStyle()}
               />
             )}
           </label>
@@ -820,9 +814,9 @@ function ToolbarButton(props: { label: string; active: boolean; onClick: () => v
       onClick={props.onClick}
       style={{
         padding: "2px 8px",
-        border: `1px solid ${props.active ? "#4a90d9" : "transparent"}`,
+        border: `1px solid ${props.active ? "var(--nf-accent)" : "transparent"}`,
         borderRadius: 4,
-        background: props.active ? "rgba(74,144,217,.16)" : "transparent",
+        background: props.active ? "var(--nf-accent-bg)" : "transparent",
         color: "inherit",
         cursor: "pointer",
         fontSize: 12,
@@ -835,68 +829,67 @@ function ToolbarButton(props: { label: string; active: boolean; onClick: () => v
 
 // ── 样式 ────────────────────────────────────────────────────────────
 
-function panelStyle(dark: boolean): React.CSSProperties {
+function panelStyle(): React.CSSProperties {
   return {
     flex: 1,
     display: "flex",
     flexDirection: "column",
     overflow: "hidden",
-    background: dark ? "#1e1e1e" : "#fff",
-    color: dark ? "#ddd" : "#222",
+    background: "var(--nf-bg)",
+    color: "var(--nf-text)",
     minHeight: 0,
   };
 }
-function toolbarStyle(dark: boolean): React.CSSProperties {
+function toolbarStyle(): React.CSSProperties {
   return {
     display: "flex",
     alignItems: "center",
     gap: 4,
     padding: "4px 8px",
-    borderBottom: `1px solid ${dark ? "#333" : "#e5e5e5"}`,
+    borderBottom: "1px solid var(--nf-border)",
     fontSize: 12,
     flexWrap: "wrap",
   };
 }
-function selectStyle(dark: boolean): React.CSSProperties {
+function selectStyle(): React.CSSProperties {
   return {
-    background: dark ? "#2a2a2a" : "#fff",
+    background: "var(--nf-surface)",
     color: "inherit",
-    border: `1px solid ${dark ? "#3a3a3a" : "#ddd"}`,
+    border: "1px solid var(--nf-border)",
     borderRadius: 4,
     fontSize: 12,
     padding: "2px 4px",
     maxWidth: 180,
   };
 }
-function inputStyle(dark: boolean): React.CSSProperties {
+function inputStyle(): React.CSSProperties {
   return {
-    background: dark ? "#2a2a2a" : "#fff",
+    background: "var(--nf-surface)",
     color: "inherit",
-    border: `1px solid ${dark ? "#3a3a3a" : "#ddd"}`,
+    border: "1px solid var(--nf-border)",
     borderRadius: 4,
     fontSize: 12,
     padding: "2px 4px",
   };
 }
-function textareaStyle(dark: boolean): React.CSSProperties {
+function textareaStyle(): React.CSSProperties {
   return {
     width: "100%",
     boxSizing: "border-box",
-    background: dark ? "#2a2a2a" : "#fff",
+    background: "var(--nf-surface)",
     color: "inherit",
-    border: `1px solid ${dark ? "#3a3a3a" : "#ddd"}`,
+    border: "1px solid var(--nf-border)",
     borderRadius: 4,
     fontSize: 12,
     fontFamily: "ui-monospace, Menlo, Consolas, monospace",
     padding: 6,
   };
 }
-function btnStyle(dark: boolean): React.CSSProperties {
+function btnStyle(): React.CSSProperties {
   return {
-    padding: "2px 8px",
-    border: `1px solid ${dark ? "#3a3a3a" : "#ddd"}`,
+    border: "1px solid var(--nf-border)",
     borderRadius: 4,
-    background: dark ? "#2a2a2a" : "#fafafa",
+    background: "var(--nf-surface)",
     color: "inherit",
     cursor: "pointer",
     fontSize: 12,
@@ -905,14 +898,14 @@ function btnStyle(dark: boolean): React.CSSProperties {
 function tableStyle(): React.CSSProperties {
   return { width: "100%", borderCollapse: "collapse", fontSize: 12 };
 }
-function thStyle(dark: boolean): React.CSSProperties {
+function thStyle(): React.CSSProperties {
   return {
     textAlign: "left",
     padding: "4px 8px",
-    borderBottom: `1px solid ${dark ? "#3a3a3a" : "#ddd"}`,
+    borderBottom: "1px solid var(--nf-border)",
     position: "sticky",
     top: 0,
-    background: dark ? "#252525" : "#fafafa",
+    background: "var(--nf-surface)",
     whiteSpace: "nowrap",
   };
 }
@@ -925,19 +918,19 @@ const thBtnStyle: React.CSSProperties = {
   padding: 0,
   fontWeight: 600,
 };
-function tdStyle(dark: boolean): React.CSSProperties {
-  return { padding: "3px 8px", borderBottom: `1px solid ${dark ? "#2e2e2e" : "#f0f0f0"}`, verticalAlign: "top" };
+function tdStyle(): React.CSSProperties {
+  return { padding: "3px 8px", borderBottom: "1px solid var(--nf-border)", verticalAlign: "top" };
 }
-function groupStyle(dark: boolean): React.CSSProperties {
-  return { padding: "4px 8px", background: dark ? "#2b2b2b" : "#f2f2f2", fontWeight: 600, fontSize: 12 };
+function groupStyle(): React.CSSProperties {
+  return { padding: "4px 8px", background: "var(--nf-panel)", fontWeight: 600, fontSize: 12 };
 }
-function groupBlockStyle(dark: boolean): React.CSSProperties {
-  return { padding: "6px 10px 2px", fontWeight: 600, fontSize: 12, color: dark ? "#bbb" : "#555" };
+function groupBlockStyle(): React.CSSProperties {
+  return { padding: "6px 10px 2px", fontWeight: 600, fontSize: 12, color: "var(--nf-muted)" };
 }
-function listItemStyle(dark: boolean): React.CSSProperties {
+function listItemStyle(): React.CSSProperties {
   return {
     padding: "3px 12px",
-    borderBottom: `1px solid ${dark ? "#2a2a2a" : "#f5f5f5"}`,
+    borderBottom: "1px solid var(--nf-border)",
     fontSize: 12,
     display: "flex",
     flexWrap: "wrap",
@@ -945,21 +938,21 @@ function listItemStyle(dark: boolean): React.CSSProperties {
     gap: 2,
   };
 }
-function toolPanelStyle(dark: boolean): React.CSSProperties {
-  return { padding: "6px 8px", borderBottom: `1px solid ${dark ? "#333" : "#e5e5e5"}`, background: dark ? "#232323" : "#fafafa" };
+function toolPanelStyle(): React.CSSProperties {
+  return { padding: "6px 8px", borderBottom: "1px solid var(--nf-border)", background: "var(--nf-surface)" };
 }
-function footerStyle(dark: boolean): React.CSSProperties {
+function footerStyle(): React.CSSProperties {
   return {
     padding: "2px 8px",
-    borderTop: `1px solid ${dark ? "#333" : "#e5e5e5"}`,
+    borderTop: "1px solid var(--nf-border)",
     fontSize: 11,
     opacity: 0.65,
     display: "flex",
     gap: 8,
   };
 }
-function errBoxStyle(dark: boolean): React.CSSProperties {
-  return { padding: "4px 8px", background: dark ? "#2a1f1f" : "#fff5f5", borderBottom: `1px solid ${dark ? "#4a2a2a" : "#f0d0d0"}` };
+function errBoxStyle(): React.CSSProperties {
+  return { padding: "4px 8px", background: "var(--nf-error-bg)", borderBottom: "1px solid var(--nf-error-border)" };
 }
 function errStyle(): React.CSSProperties {
   return { padding: 10, color: "#c33", fontSize: 13 };
@@ -967,6 +960,6 @@ function errStyle(): React.CSSProperties {
 function countStyle(): React.CSSProperties {
   return { fontSize: 11, opacity: 0.7 };
 }
-function badgeStyle(dark: boolean): React.CSSProperties {
-  return { fontSize: 11, border: `1px solid ${dark ? "#5a4a20" : "#e0d0a0"}`, borderRadius: 3, padding: "0 4px" };
+function badgeStyle(): React.CSSProperties {
+  return { fontSize: 11, border: "1px solid var(--nf-warn-border)", borderRadius: 3, padding: "0 4px" };
 }

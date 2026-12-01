@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "compat:status": "node scripts/compat/gen-status.mjs",
+    "compat:readme": "node scripts/compat/gen-readme-compat.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

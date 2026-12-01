@@ -210,23 +210,23 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
         ];
 
   const smallBtn: React.CSSProperties = {
-    flex: 1, fontSize: 11, padding: "2px 0", border: "1px solid #ddd", borderRadius: 3,
-    background: "#fff", cursor: "pointer", color: "#555",
+    flex: 1, fontSize: 11, padding: "2px 0", border: "1px solid var(--nf-border)", borderRadius: 3,
+    background: "var(--nf-bg)", cursor: "pointer", color: "var(--nf-text)",
   };
 
   return (
-    <div style={{ width: 260, minWidth: 200, background: "#fafafa", borderRight: "1px solid #e0e0e0", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ width: 260, minWidth: 200, background: "var(--nf-surface)", borderRight: "1px solid var(--nf-border)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Sort controls */}
-      <div style={{ padding: "6px 10px", borderBottom: "1px solid #eee", display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ padding: "6px 10px", borderBottom: "1px solid var(--nf-border)", display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span style={{ fontWeight: 600, fontSize: 13, color: "#555", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={Folder} size={13} /> {noteCount}</span>
+          <span style={{ fontWeight: 600, fontSize: 13, color: "var(--nf-text)", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={Folder} size={13} /> {noteCount}</span>
           <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4, cursor: "pointer" }}>
             <input type="checkbox" checked={dirsFirst} onChange={e => setDirsFirst(e.target.checked)} />
             目录优先
           </label>
         </div>
         <select value={sortMode} onChange={e => setSortMode(e.target.value as SortMode)}
-          style={{ fontSize: 11, padding: "2px 4px", border: "1px solid #ddd", borderRadius: 3, background: "#fff" }}>
+          style={{ fontSize: 11, padding: "2px 4px", border: "1px solid var(--nf-border)", borderRadius: 3, background: "var(--nf-bg)" }}>
           <option value="modified-desc">修改时间 ↓</option>
           <option value="modified-asc">修改时间 ↑</option>
           <option value="name-asc">名称 A-Z</option>
@@ -247,7 +247,7 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
 
       {/* Tree（空白处 = 根目录放置区） */}
       <div style={{ flex: 1, overflowY: "auto", padding: "4px 0",
-        outline: dropDir === "" ? "2px dashed #9ab8d8" : "none", outlineOffset: -4 }}
+        outline: dropDir === "" ? "2px dashed var(--nf-accent)" : "none", outlineOffset: -4 }}
         onContextMenu={(e) => { e.preventDefault(); setCtx(null); }}
         onDragOver={(e) => { if (drag) { e.preventDefault(); setDropDir(""); } }}
         onDragLeave={(e) => {
@@ -273,10 +273,9 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
       {/* 右键菜单 */}
       {ctx && (
         <div style={{ position: "fixed", inset: 0, zIndex: 9000 }} onClick={closeCtx} onContextMenu={(e) => { e.preventDefault(); closeCtx(); }}>
-          <div style={{
+          <div className="nf-popover" style={{
             position: "fixed", left: Math.min(ctx.x, window.innerWidth - 180), top: Math.min(ctx.y, window.innerHeight - 160),
-            minWidth: 160, background: "#fff", border: "1px solid #d0d0d0", borderRadius: 6,
-            boxShadow: "0 4px 16px rgba(0,0,0,.18)", padding: 4, fontSize: 13, color: "#333",
+            minWidth: 160, padding: 4, fontSize: 13,
           }} onClick={(e) => e.stopPropagation()}>
             {ctxItems(ctx.target).map((it) => (
               <div key={it.label}
@@ -285,7 +284,7 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
                   color: it.danger ? "#c0392b" : "inherit", whiteSpace: "nowrap",
                 }}
                 onClick={() => { closeCtx(); it.action(); }}
-                onMouseEnter={(e) => { (e.target as HTMLElement).style.background = "#f0f4fa"; }}
+                onMouseEnter={(e) => { (e.target as HTMLElement).style.background = "var(--nf-hover)"; }}
                 onMouseLeave={(e) => { (e.target as HTMLElement).style.background = "transparent"; }}
               >{it.label}</div>
             ))}
@@ -295,11 +294,10 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
 
       {/* 移动到：目标文件夹选择器 */}
       {moveTarget && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 9100, background: "rgba(0,0,0,.25)" }}
+        <div style={{ position: "fixed", inset: 0, zIndex: 9100, background: "var(--nf-overlay)" }}
           onClick={() => setMoveTarget(null)}>
-          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)",
-            width: 260, maxHeight: "70vh", overflowY: "auto", background: "#fff", border: "1px solid #d0d0d0",
-            borderRadius: 6, boxShadow: "0 8px 24px rgba(0,0,0,.2)", padding: 6, fontSize: 13, color: "#333" }}
+          <div className="nf-popover" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)",
+            width: 260, maxHeight: "70vh", overflowY: "auto", padding: 6, fontSize: 13 }}
             onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 600, padding: "4px 6px 8px" }}>
               移动「{moveTarget.name}」到：
@@ -316,7 +314,7 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
                 }}
                   title={d || "（vault 根目录）"}
                   onClick={() => { if (isSelf) return; const t = moveTarget; setMoveTarget(null); void moveTo(t, d); }}
-                  onMouseEnter={(e) => { if (!isSelf) (e.target as HTMLElement).style.background = "#f0f4fa"; }}
+                  onMouseEnter={(e) => { if (!isSelf) (e.target as HTMLElement).style.background = "var(--nf-hover)"; }}
                   onMouseLeave={(e) => { (e.target as HTMLElement).style.background = "transparent"; }}
                 ><span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{d
                   ? <><Icon as={Folder} size={13} /> {d.split("/").pop()}</>
@@ -360,10 +358,10 @@ function TreeItem({ item, depth, activeFile, onSelect, expanded, setExpanded, on
     return (
       <>
         <div data-nf-dir={item.name}
-          style={{ padding: "3px 12px", paddingLeft: 12 + indent, cursor: "pointer", fontSize: 13, color: "#555", fontWeight: 500,
+          style={{ padding: "3px 12px", paddingLeft: 12 + indent, cursor: "pointer", fontSize: 13, color: "var(--nf-text)", fontWeight: 500,
             display: "flex", alignItems: "center", gap: 4,
-            background: dropDir === key ? "#dbe8f8" : undefined,
-            outline: dropDir === key ? "1px dashed #7aa0c8" : "none" }}
+            background: dropDir === key ? "var(--nf-selected)" : undefined,
+            outline: dropDir === key ? "1px dashed var(--nf-accent)" : "none" }}
           onClick={() => setExpanded(prev => {
             const n = new Set(prev);
             if (isCollapsed) n.add(key); else n.delete(key);
@@ -403,15 +401,15 @@ function TreeItem({ item, depth, activeFile, onSelect, expanded, setExpanded, on
   return (
     <div data-nf-file={item.name}
       style={{ padding: "3px 12px", paddingLeft: 12 + indent, cursor: "pointer", fontSize: 13,
-        background: activeFile === item.path ? "#d2e3fc" : "transparent", color: "#333", display: "flex", alignItems: "center", gap: 4 }}
+        background: activeFile === item.path ? "var(--nf-selected)" : "transparent", color: "var(--nf-text)", display: "flex", alignItems: "center", gap: 4 }}
       onClick={() => item.path && onSelect(item.path)}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (item.path) onCtx({ path: item.path, name: item.name, isDir: false }, e.clientX, e.clientY); }}
       {...dragProps}
-      onMouseEnter={e => { if (activeFile !== item.path) (e.target as HTMLElement).style.background = "#e8f0fe"; }}
+      onMouseEnter={e => { if (activeFile !== item.path) (e.target as HTMLElement).style.background = "var(--nf-hover)"; }}
       onMouseLeave={e => { if (activeFile !== item.path) (e.target as HTMLElement).style.background = "transparent"; }}>
-      <span style={{ display: "inline-flex", color: "#777" }}>{isHtml ? <Icon as={Globe} size={14} /> : <Icon as={FileText} size={14} />}</span>
+      <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}>{isHtml ? <Icon as={Globe} size={14} /> : <Icon as={FileText} size={14} />}</span>
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{item.name}</span>
-      <span style={{ fontSize: 10, color: "#999" }}>{fmtTime(item.modified)}</span>
+      <span style={{ fontSize: 10, color: "var(--nf-faint)" }}>{fmtTime(item.modified)}</span>
     </div>
   );
 }
