@@ -241,3 +241,5 @@
 | deb 内容 | ✅ `usr/bin/noteforge`、`usr/share/applications/NoteForge.desktop`、`usr/share/icons/hicolor/512x512/apps/noteforge.png`、`usr/lib/NoteForge/gstreamer-1.0/libgsttauriasset.so` |
 | AppImage 冒烟 | ✅ `APPIMAGE_EXTRACT_AND_RUN=1 timeout 12 ./NoteForge_0.4.1_amd64.AppImage` → 退出码 124（仍在运行），无报错输出 |
 | AppImage 内容 | ✅ 解包 312 MiB；`AppRun`、`NoteForge.png`、`usr/share/applications/NoteForge.desktop`（Exec/Icon/Categories 正确） |
+| Arch 包 | ✅ `makepkg -f --nodeps --nocheck` EXIT=0：`noteforge-0.4.1-1-x86_64.pkg.tar.zst`（5.9 MiB，含 `usr/bin/noteforge` 13M、`nf-app` 2.6M、`nf-vaultgen` 1.1M、desktop、1024/256 图标）；依赖 `webkit2gtk-4.1 libsoup3 gtk3` 等 |
+| Arch 包二进制冒烟 | ✅ 解包后 `ldd` 缺失依赖 0，`timeout 12 ./usr/bin/noteforge` 退出码 124（仍在运行），无报错 |
