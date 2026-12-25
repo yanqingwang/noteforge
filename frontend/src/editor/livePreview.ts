@@ -400,7 +400,11 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           const atx = !!mark && lineOf(mark.from).number === line.number;
           // 行样式挂在标记所在行（缩进的 `   ## 标题` 标题行起点在缩进之前）
           const headLine = lineOf(atx ? mark.from : node.from);
-          add(headLine.from, headLine.from, Decoration.line({ class: `lp-heading lp-h${level}` }));
+          // 缩进宽度写进变量：样式里用负 text-indent 抵消行首空格
+          add(headLine.from, headLine.from, Decoration.line({
+            class: `lp-heading lp-h${level}`,
+            attributes: { style: `--lp-indent:${headLine.text.length - headLine.text.trimStart().length}` },
+          }));
           // 只有光标落在行首 "#… " 标记内部时才回显源码；
           // 光标在标题文字里（例如刚打开文档停在开头）保持渲染态
           const markLen = atx

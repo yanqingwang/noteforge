@@ -427,7 +427,8 @@ export const lpThemeStyles = (dark: boolean) => {
     ".cm-activeLine": { backgroundColor: p.activeLine },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: p.activeLineGutterFg },
     // Live preview 视觉
-    ".lp-heading": { fontWeight: 600 },
+    // 缩进过的标题（`   ## 标题`）：缩进空格留在行首，用负 text-indent 抵消
+    ".lp-heading": { fontWeight: 600, textIndent: "calc(-1ch * var(--lp-indent, 0))" },
     ".lp-h1": { fontSize: "1.9em", lineHeight: "1.4" },
     ".lp-h2": { fontSize: "1.6em", lineHeight: "1.4" },
     ".lp-h3": { fontSize: "1.35em" },
