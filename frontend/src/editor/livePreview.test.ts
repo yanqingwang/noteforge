@@ -3,12 +3,13 @@
  * `![[img]]` 与 `![alt](img)` 均内联为 .lp-embed-image；非图片 / 外链 / 锚点不处理。
  */
 import { describe, it, expect } from "vitest";
-import { EditorView } from "@codemirror/view";
+import { Decoration, EditorView } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { shouldReveal } from "./livePreview";
+import { buildLiveDecorationsForTest, shouldReveal } from "./livePreview";
+import { mdLanguage } from "./markdownLang";
 
 /** 光标落在指定位置（用于「触及才展开」的粒度测试）。 */
 function makeViewAt(doc: string, anchor: number) {
@@ -194,5 +195,71 @@ describe("live 行内标记：只展开被触及的那一个", () => {
     const view = makeViewAt("# 标题\n\n正文\n", 1);
     expect(view.dom.textContent).toContain("#");
     view.destroy();
+  });
+});
+
+describe("live 代码块：围栏行隐藏", () => {
+  const doc = "```ts\nconst a = 1;\nconsole.log(a);\n```\n\n";
+
+  /** replace 装饰：零宽的是行装饰/widget，非零宽且无 widget 的就是 replace */
+  const isReplace = (from: number, to: number, deco: Decoration) =>
+    from < to && !deco.spec.widget;
+
+  /** 取 live 装饰集合里覆盖 pos 的 replace 装饰范围 */
+  const replacedAt = (view: EditorView, pos: number) => {
+    const hits: Array<[number, number]> = [];
+    const it = buildLiveDecorationsForTest(view).iter();
+    while (it.value) {
+      if (isReplace(it.from, it.to, it.value) && it.from <= pos && pos <= it.to) hits.push([it.from, it.to]);
+      it.next();
+    }
+    return hits;
+  };
+
+  it("光标不在代码块内 → 围栏与语言标记不出现，代码内容保留", () => {
+    const view = makeView(doc);
+    const text = view.dom.textContent ?? "";
+    expect(text).toContain("const a = 1;");
+    expect(text).not.toContain("```");
+    expect(text).not.toContain("ts\n");
+    // 开/闭两条围栏行都被整行 replace（CodeText 行不动）
+    expect(replacedAt(view, doc.indexOf("```"))).toContainEqual([0, doc.indexOf("\n")]);
+    expect(replacedAt(view, doc.lastIndexOf("```"))).toContainEqual([doc.lastIndexOf("```"), doc.lastIndexOf("```") + 3]);
+    view.destroy();
+  });
+
+  it("光标进入代码块 → 回显围栏以便修改语言/位置", () => {
+    const view = makeView(doc);
+    view.dispatch({ selection: { anchor: doc.indexOf("const") } });
+    expect(replacedAt(view, doc.indexOf("```"))).toEqual([]);
+    view.destroy();
+  });
+
+  it("空代码块：闭合围栏保留，光标仍可进入", () => {
+    const view = makeView("```\n```\n\n");
+    const close = "```\n```\n\n".lastIndexOf("```");
+    expect(replacedAt(view, close)).toEqual([]);
+    view.destroy();
+  });
+});
+
+describe("==高亮== 行内语法", () => {
+  it("光标不在该处：隐藏 == 并着色；光标在内：回显源码", () => {
+    const doc = "带 ==重点== 的一段\n\n";
+    const mk = (anchor: number) => new EditorView({
+      parent: document.body,
+      state: EditorState.create({
+        doc,
+        selection: { anchor },
+        extensions: [mdLanguage(), ...nfExtensions({ live: true, lineNumbers: false, getFiles: () => [] })],
+      }),
+    });
+    const plain = mk(doc.length);
+    expect(plain.dom.querySelectorAll(".lp-highlight").length).toBe(1);
+    expect(plain.dom.textContent).not.toContain("==");
+    plain.destroy();
+    const editing = mk(doc.indexOf("重点"));
+    expect(editing.dom.textContent).toContain("==重点==");
+    editing.destroy();
   });
 });

@@ -3,8 +3,7 @@ import { EditorView, keymap, lineNumbers as cmLineNumbers, highlightActiveLine, 
 import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches, search } from "@codemirror/search";
-import { markdown } from "@codemirror/lang-markdown";
-import { GFM } from "@lezer/markdown";
+import { mdLanguage } from "../editor/markdownLang";
 import { nfExtensions, DEFAULT_ATTACH_CONFIG } from "../editor/extensions";
 import type { AttachConfig } from "../editor/extensions";
 import { makeImageSrcResolver } from "../editor/imageSrc";
@@ -198,7 +197,7 @@ const EditorPane = memo(function EditorPane({
       state: EditorState.create({
         doc: cbRef.current.content || "",
         extensions: [
-          markdown({ extensions: [GFM] }),
+          mdLanguage(),
           history(),
           drawSelection(),
           dropCursor(),

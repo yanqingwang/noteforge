@@ -243,3 +243,38 @@
 | AppImage 内容 | ✅ 解包 312 MiB；`AppRun`、`NoteForge.png`、`usr/share/applications/NoteForge.desktop`（Exec/Icon/Categories 正确） |
 | Arch 包 | ✅ `makepkg -f --nodeps --nocheck` EXIT=0：`noteforge-0.4.1-1-x86_64.pkg.tar.zst`（5.9 MiB，含 `usr/bin/noteforge` 13M、`nf-app` 2.6M、`nf-vaultgen` 1.1M、desktop、1024/256 图标）；依赖 `webkit2gtk-4.1 libsoup3 gtk3` 等 |
 | Arch 包二进制冒烟 | ✅ 解包后 `ldd` 缺失依赖 0，`timeout 12 ./usr/bin/noteforge` 退出码 124（仍在运行），无报错 |
+
+---
+
+# 验证日志 - 2026-12-26（六）live 表格格内编辑 + 代码回显收敛
+
+## 本轮改动
+
+| 改动 | 文件 |
+|---|---|
+| 表格整表渲染为可编辑 `<table>`：格内 `contenteditable`，输入实时写回源码行（`|`→`\|`、换行→空格），IME 组合期间不写回 | `liveTable.ts` |
+| Tab / Shift-Tab 换格，末格 Tab 加行，Enter 下行同列，Esc 退出；格内 ⌘Z/⌘⇧Z 走编辑器历史 | `liveTable.ts` |
+| 同一格连续输入合并为一次撤销；换格 / 加行 / 粘贴前 isolate，保证各自单步撤销 | `liveTable.ts` |
+| 网格粘贴（Excel / TSV）：每次写回后重取上下文，修复坐标平移导致写错格 | `liveTable.ts` |
+| 列宽拖拽（按表头记忆）、悬停行高亮 | `liveTable.ts` |
+| 表格工具条在 live 模式可用：格内编辑时光标固定在表头行，插行/插列/删行/删列/对齐以「正在编辑的格」为准；「＋行↓」落在表格末尾；操作后焦点回到原格 | `tableEdit.ts`、`liveTable.ts` |
+| 工具条定位：优先停靠表格右侧，其次表格下方，避免压住正文；布局稳定后重新定位 | `tableEdit.ts` |
+| 代码块围栏行（``` 与语言标记）非光标态隐藏并折叠为零高，光标进入块内才回显 | `livePreview.ts` |
+| `==高亮==` 行内语法（lezer 自定义节点），隐藏 `==` 并着色，光标触及才回显 | `highlightSyntax.ts`、`markdownLang.ts`、`livePreview.ts` |
+
+## 验证结果
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ tsc 0 错误 / 445 tests / 35 files |
+| lint | ✅ `oxlint src` 无告警 |
+| 真实浏览器（ego）端到端 | ✅ 格内打字写回、Tab/Shift-Tab/Enter、末格加行、⌘Z/⌘⇧Z、中文 IME 组合、网格粘贴 + 撤销/重做、列宽拖拽与记忆、工具条增删行列与对齐、Esc 退出、箭头导航 |
+| 代码回显 | ✅ 标题 / 列表 / 引用 / 任务列表 / 分隔线 / 行内代码 / 粗体 / 斜体 / 删除线 / 高亮 / 链接均不露源码；仅光标触及的片段回显 |
+| 打包 | ✅ `tauri build --bundles app` → `NoteForge.app` 13.94 MiB，已覆盖安装到 `/Applications/NoteForge.app`，二进制内含新 chunk |
+
+## 已知局限
+
+1. 代码块隐藏围栏后，闭合围栏所在行仍保留一个空行高度（CM6 不能用插件提供块级 replace，`<pre>` 是跨行 widget）。
+2. 单元格内行内格式（`**粗**`、`` `代码` ``）编辑时显示为纯文本，失焦后按格式渲染。
+3. 不支持跨行单元格与合并单元格。
+4. 列宽只按表头内容记忆，重命名表头会丢失该表的列宽。

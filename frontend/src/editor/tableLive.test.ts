@@ -12,7 +12,8 @@ import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { cellTextToSource, inlineMdToHtml, buildTableLine } from "./liveTable";
+import { cellTextToSource, inlineMdToHtml, buildTableLine, liveGridAt } from "./liveTable";
+import { insertRow } from "./tableEdit";
 
 const TABLE = [
   "| 平台 | 入口 | 用途 |",
@@ -178,6 +179,28 @@ describe("live 模式表格渲染", () => {
     view.dispatch({ changes: { from: last.to, insert: "\n| 新行 | x | y |" } });
     expect(document.querySelectorAll(".lp-live-table tbody tr").length).toBe(3);
     expect(document.querySelector(".lp-live-table")!.textContent).toContain("新行");
+    view.destroy();
+  });
+
+  it("工具条按正在编辑的格插行（源码光标固定在表头行时也不能插错位置）", async () => {
+    const view = makeView(TABLE);
+    // 点最后一行的中间格（按格中心，避开右侧 4px 的拖宽热区）
+    const el = cell(2, 1, view);
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new MouseEvent("mousedown", {
+      bubbles: true, cancelable: true, clientX: rect.left + 2, clientY: rect.top + 2,
+    }));
+    await new Promise(r => setTimeout(r, 0));
+    expect(el.isConnected).toBe(true);
+    // 光标（编辑器侧）此时停在表头行：行列号必须取「正在编辑的格」
+    const grid = liveGridAt(view);
+    expect(grid).toEqual({ row: 2, col: 1 });
+    // 工具条「＋行↓」= 表格下方：在中间行编辑时也落到末行之后
+    insertRow(view, "below", { row: 3, col: 1 });
+    const rows = view.state.doc.toString().split("\n").filter(l => l.startsWith("|"));
+    expect(rows.length).toBe(5);
+    expect(rows[3]).toBe("| 云开发 | tcb.cloud.tencent.com | 验证环境 |");
+    expect(rows[4]).toBe("|  |  |  |");
     view.destroy();
   });
 });

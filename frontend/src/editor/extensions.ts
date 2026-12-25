@@ -437,6 +437,7 @@ export const lpThemeStyles = (dark: boolean) => {
     ".lp-bold": { fontWeight: 700 },
     ".lp-italic": { fontStyle: "italic" },
     ".lp-del": { textDecoration: "line-through", color: p.del },
+    ".lp-highlight": { backgroundColor: p.searchMatch, borderRadius: "2px", padding: "0 1px" },
     ".lp-inline-code": {
       background: p.inlineCodeBg, borderRadius: "4px",
       padding: "1px 4px", color: p.inlineCodeFg, fontSize: "0.92em",
@@ -446,10 +447,17 @@ export const lpThemeStyles = (dark: boolean) => {
       borderLeft: `3px solid ${p.quoteBorder}`,
       paddingLeft: "10px", color: p.quoteFg,
     },
-    ".lp-codeline": { background: p.codeBg },
+    // 代码块用跨行 <pre> widget 渲染：行高跟内容走，避免再叠一层行高
+    ".lp-codeline": { background: p.codeBg, lineHeight: "1.5", minHeight: "0px" },
+    ".lp-codeline-first": {
+      background: p.codeBg,
+      borderTopLeftRadius: "6px", borderTopRightRadius: "6px", paddingTop: "6px",
+    },
+    ".lp-fence-hidden": { height: "0px", overflow: "hidden", padding: "0px" },
     ".lp-codeblock": {
       background: p.codeBg, borderRadius: "6px",
-      margin: "0", overflowX: "auto", display: "block",
+      margin: "0", overflowX: "auto", display: "block", padding: "0px",
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: "0.92em",
     },
     // ── 表格（live 模式整体渲染成 <table>，光标在内也保持表格外观）──
     ".lp-live-table": {

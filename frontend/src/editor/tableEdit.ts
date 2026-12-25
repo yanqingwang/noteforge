@@ -15,7 +15,7 @@ import { EditorSelection, Prec } from "@codemirror/state";
 import type { EditorState, Extension } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
-import { tableCellEdit } from "./liveTable";
+import { liveGridAt, liveTableFrom, refocusCell, tableCellEdit } from "./liveTable";
 
 // ── 解析 ─────────────────────────────────────────────────────────────
 
@@ -195,9 +195,34 @@ function focusCell(view: EditorView, cell: Cell, select = false) {
   });
 }
 
+/** 正在编辑的单元格（live 模式下源码光标固定在表头行，行列号以它为准） */
+export interface GridRef {
+  row: number;
+  col: number;
+}
+
+function tableAt(view: EditorView, grid?: GridRef): TableInfo | null {
+  let t = findTableAt(view.state, view.state.selection.main.head);
+  // 源码光标不在表格行上（工具条刚抢走焦点 / 光标停在 widget 端点）：
+  // 按正在编辑的 live 表格兜底定位（只按表格本身，不信 widget 里的焦点格）
+  if (!t && grid) t = liveTable(view);
+  if (t && grid) {
+    t.rowIndex = Math.min(grid.row, t.rows.length - 1);
+    t.colIndex = Math.min(grid.col, t.colCount - 1);
+  }
+  return t;
+}
+
+/** 正在编辑的 live 表格的文档结构（行列号未覆盖） */
+function liveTable(view: EditorView): TableInfo | null {
+  const from = liveTableFrom(view);
+  if (from < 0) return null;
+  return findTableAt(view.state, view.state.doc.lineAt(Math.min(from, view.state.doc.length)).from);
+}
+
 /** 在当前行上方 / 下方插入空行 */
-export function insertRow(view: EditorView, where: "above" | "below"): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+export function insertRow(view: EditorView, where: "above" | "below", grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
   if (!t) return false;
   // 对齐行不是数据行：以其相邻的数据行为基准
   let idx = t.rowIndex;
@@ -215,8 +240,8 @@ export function insertRow(view: EditorView, where: "above" | "below"): boolean {
 }
 
 /** 删除当前数据行（表头与对齐行不可删） */
-export function deleteRow(view: EditorView): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+export function deleteRow(view: EditorView, grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
   if (!t || !t.canDeleteRow) return false;
   let idx = t.rowIndex;
   if (t.rows[idx].delim) idx -= 1;
@@ -234,8 +259,8 @@ export function deleteRow(view: EditorView): boolean {
 }
 
 /** 在当前列左侧 / 右侧插入一列（表头、对齐行、数据行同步） */
-export function insertCol(view: EditorView, where: "left" | "right"): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+export function insertCol(view: EditorView, where: "left" | "right", grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
   if (!t) return false;
   const state = view.state;
   const j = where === "left" ? t.colIndex : t.colIndex + 1;
@@ -268,8 +293,8 @@ export function insertCol(view: EditorView, where: "left" | "right"): boolean {
 }
 
 /** 删除当前列（表头、对齐行、数据行同步） */
-export function deleteCol(view: EditorView): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+export function deleteCol(view: EditorView, grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
   if (!t || !t.canDeleteCol) return false;
   const j = t.colIndex;
   const changes: { from: number; to: number }[] = [];
@@ -312,7 +337,7 @@ function alignMarker(align: ColumnAlign, width = 3): string {
 
 /** 读取当前列的对齐方式（不在表格内返回 left） */
 export function columnAlignAt(view: EditorView, colIndex?: number): ColumnAlign {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+  const t = tableAt(view);
   if (!t) return "left";
   const delim = t.rows[1];
   if (!delim?.delim) return "left";
@@ -327,8 +352,8 @@ export function columnAlignAt(view: EditorView, colIndex?: number): ColumnAlign 
 }
 
 /** 设置当前列的对齐（只改对齐行那一格，标准 markdown 做法） */
-export function setColumnAlign(view: EditorView, align: ColumnAlign): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+export function setColumnAlign(view: EditorView, align: ColumnAlign, grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
   if (!t) return false;
   const delim = t.rows[1];
   if (!delim?.delim) return false;
@@ -346,10 +371,12 @@ export function setColumnAlign(view: EditorView, align: ColumnAlign): boolean {
 }
 
 /** 循环切换：左 → 中 → 右 → 左 */
-export function cycleColumnAlign(view: EditorView): boolean {
-  const cur = columnAlignAt(view);
+export function cycleColumnAlign(view: EditorView, grid?: GridRef): boolean {
+  const t = tableAt(view, grid);
+  if (!t) return false;
+  const cur = columnAlignAt(view, t.colIndex);
   const next = ALIGN_CYCLE[(ALIGN_CYCLE.indexOf(cur) + 1) % ALIGN_CYCLE.length];
-  return setColumnAlign(view, next);
+  return setColumnAlign(view, next, grid);
 }
 
 const ALIGN_LABEL: Record<ColumnAlign, string> = { left: "左", center: "中", right: "右" };
@@ -418,7 +445,8 @@ function padCell(s: string, w: number, a: "left" | "center" | "right"): string {
  * 返回 true 表示文档已被重排（光标经 mapPos 保留）。
  */
 export function formatTableAt(view: EditorView): boolean {
-  const t = findTableAt(view.state, view.state.selection.main.head);
+  // 格内编辑时源码光标停在表头行（仍在表内，直接可用）；兜底给工具条用
+  const t = findTableAt(view.state, view.state.selection.main.head) ?? liveTable(view);
   return t ? formatTableInfo(view, t) : false;
 }
 
@@ -570,21 +598,26 @@ class TableFloater {
     if (!view.dom.style.position) view.dom.style.position = "relative";
     view.dom.appendChild(el);
 
-    const btn = (label: string, title: string, run: (view: EditorView) => void) => {
+    const btn = (label: string, title: string, run: (view: EditorView, grid: GridRef | null) => void) => {
       el.appendChild(this.makeButton(label, title, run));
     };
     const sep = () => el.appendChild(this.sep());
 
-    btn("＋行↑", "在表格上方插入一行（Alt+↑）", (v) => insertRow(v, "above"));
-    btn("＋行↓", "在表格下方插入一行（Alt+↓）", (v) => insertRow(v, "below"));
-    btn("－行", "删除当前行（Alt+Shift+↑ / ↓）", (v) => deleteRow(v));
+    btn("＋行↑", "在表格上方插入一行（Alt+↑）", (v, g) => insertRow(v, "above", g ?? undefined));
+    btn("＋行↓", "在表格下方插入一行（Alt+↓）", (v, g) => {
+      // 工具条语义是「表格下方」：在中间行编辑时直接插到表格末尾
+      const t = g ? liveTable(v) : null;
+      const last = t ? t.rows.length - 1 : 0;
+      insertRow(v, "below", g ? { row: Math.max(g.row, last), col: g.col } : undefined);
+    });
+    btn("－行", "删除当前行（Alt+Shift+↑ / ↓）", (v, g) => deleteRow(v, g ?? undefined));
     sep();
-    btn("＋列←", "在左侧插入一列（Alt+←）", (v) => insertCol(v, "left"));
-    btn("＋列→", "在右侧插入一列（Alt+→）", (v) => insertCol(v, "right"));
-    btn("－列", "删除当前列（Alt+Shift+← / →）", (v) => deleteCol(v));
+    btn("＋列←", "在左侧插入一列（Alt+←）", (v, g) => insertCol(v, "left", g ?? undefined));
+    btn("＋列→", "在右侧插入一列（Alt+→）", (v, g) => insertCol(v, "right", g ?? undefined));
+    btn("－列", "删除当前列（Alt+Shift+← / →）", (v, g) => deleteCol(v, g ?? undefined));
     sep();
     btn(`对齐:${ALIGN_LABEL.left}`, "切换当前列对齐：左 → 中 → 右（Alt+Shift+A；也可 Alt+Shift+L / C / R 直接指定）",
-      (v) => cycleColumnAlign(v));
+      (v, g) => cycleColumnAlign(v, g ?? undefined));
     sep();
     btn("⇔", "对齐整张表格：列宽按最宽单元格（Alt+Shift+F）", (v) => formatTableAt(v));
 
@@ -627,11 +660,32 @@ class TableFloater {
     this.el.style.display = "flex";
     const w = this.el.offsetWidth || 220;
     const h = this.el.offsetHeight || 24;
-    this.el.style.left = `${Math.max(0, Math.min(coords.left - host.left, Math.max(0, host.width - w)))}px`;
-    this.el.style.top = `${Math.max(0, coords.top - host.top - h - 4)}px`;
+    // live 模式下源码区间被 <table> widget 取代：coordsAtPos 给的是被替换的
+    // 空区域，浮层会压到别的段落上。改用渲染出来的表格外框定位。
+    const rendered = view.contentDOM.querySelector<HTMLElement>(".lp-live-table");
+    const box = rendered ? rendered.getBoundingClientRect() : null;
+    const hostRight = host.left + host.width;
+    if (box && box.right + 8 + w <= hostRight) {
+      // 表格右侧有空位：停靠在右上角，不遮挡正文
+      this.el.style.left = `${box.right + 8 - host.left}px`;
+      this.el.style.top = `${box.top - host.top}px`;
+    } else if (box && box.bottom + 4 + h <= host.top + host.height) {
+      // 右侧放不下：停到表格下方（表格与下一段之间通常有空行）
+      this.el.style.left = `${Math.max(0, Math.min(box.left - host.left, Math.max(0, host.width - w)))}px`;
+      this.el.style.top = `${box.bottom + 4 - host.top}px`;
+    } else {
+      const left = box ? box.left : coords.left;
+      const top = box ? box.top : coords.top;
+      this.el.style.left = `${Math.max(0, Math.min(left - host.left, Math.max(0, host.width - w)))}px`;
+      this.el.style.top = `${Math.max(0, top - host.top - h - 4)}px`;
+    }
   }
 
-  private makeButton(label: string, title: string, run: (view: EditorView) => void): HTMLButtonElement {
+  private makeButton(
+    label: string,
+    title: string,
+    run: (view: EditorView, grid: GridRef | null) => void,
+  ): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label;
@@ -646,10 +700,12 @@ class TableFloater {
       e.preventDefault();
       if (b.disabled) return;
       const view = this.view;
-      run(view);
+      // 格内编辑时源码光标固定在表头行：行列号以正在编辑的格为准
+      const grid = liveGridAt(view);
+      run(view, grid);
+      if (grid) refocusCell(view, grid);
       // 动作可能改文档 → 立即按新状态刷新全部按钮（禁用态/对齐标签）
       this.update(view);
-      view.focus();
     });
     // 状态同步器：update 时按当前表格信息刷新该按钮
     this.syncs.push((t, view) => {
@@ -678,7 +734,16 @@ class TableFloater {
     }
     this.el.dataset.active = "1";
     this.el.style.display = "flex";
+    // 格内编辑时列号以正在编辑的格为准（源码光标固定在表头行）
+    const grid = liveGridAt(view);
+    if (grid) {
+      t.rowIndex = Math.min(grid.row, t.rows.length - 1);
+      t.colIndex = Math.min(grid.col, t.colCount - 1);
+    }
     for (const sync of this.syncs) sync(t, view);
+    // 上一帧的定位可能早于布局稳定（live 表格首帧还没渲染出来），
+    // 之后如果这轮 update 没再排一次，浮层就会停在错误位置。
+    this.pending = 0;
     this.schedulePosition(view);
   }
 

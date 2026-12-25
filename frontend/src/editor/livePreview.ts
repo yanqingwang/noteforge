@@ -324,6 +324,16 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           }
           return;
         }
+        if (name === "Highlight") {
+          if (!reveal(node.from, node.to)) {
+            add(node.from, node.from + 2, Decoration.replace({}));
+            add(node.to - 2, node.to, Decoration.replace({}));
+            add(node.from + 2, node.to - 2, Decoration.mark({ class: "lp-highlight" }));
+          } else {
+            add(node.from, node.to, Decoration.mark({ class: "lp-mark" }));
+          }
+          return;
+        }
         if (name === "InlineCode") {
           if (!reveal(node.from, node.to)) {
             add(node.from, node.from + 1, Decoration.replace({}));
@@ -355,11 +365,26 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           const text = node.node.getChild("CodeText");
           const lineStart = lineOf(node.from);
           const lineEnd = lineOf(node.to);
+          // 围栏行（``` / ~~~ 及其语言标记）不属于代码内容：非光标态隐藏，
+          // 光标进入块内时才回显（Typora 同款）。CodeText 缺失时（空代码块）
+          // 闭合围栏行不能一起藏掉，否则光标无法进入这个块。
+          // 空代码块（没有 CodeText）两侧围栏常被合并成同一行，藏了就没法
+          // 点进去输入；这种情况下围栏保持可见。
+          const firstTextLine = text ? lineOf(text.from).number : lineStart.number;
+          const lastTextLine = text ? lineOf(text.to).number : lineEnd.number;
+          const focused = lineFocused(node.from, node.to);
           for (let l = lineStart.number; l <= lineEnd.number; l++) {
             const line = state.doc.line(l);
-            add(line.from, line.from, Decoration.line({ class: "lp-codeline" }));
+            const isFence = (l === lineStart.number || l === lineEnd.number) &&
+              l !== firstTextLine && l !== lastTextLine;
+            const hideFence = isFence && !focused;
+            // 代码底色挂在内容行上：围栏行藏起来后不会留出一条空白底条
+            const cls = hideFence ? "lp-fence-hidden"
+              : l === firstTextLine ? "lp-codeline lp-codeline-first" : "lp-codeline";
+            add(line.from, line.from, Decoration.line({ class: cls }));
+            if (hideFence) add(line.from, line.to, Decoration.replace({}));
           }
-          if (text && !lineFocused(node.from, node.to)) {
+          if (text && !focused) {
             // CM6 硬约束（measure 阶段抛 RangeError → 整窗白屏）：
             //  - 行内 replace 装饰不能跨换行
             //  - 块级（block:true）replace 装饰不允许由 ViewPlugin 提供
@@ -500,4 +525,8 @@ export function livePreview(opts?: LivePreviewOpts): Extension {
     ),
   ];
 }
+
+/** 仅供测试：按当前 state 计算 live 装饰集合（与插件内部同一实现） */
+export const buildLiveDecorationsForTest = (view: EditorView, opts?: LivePreviewOpts) =>
+  buildDecorations(view, opts);
 

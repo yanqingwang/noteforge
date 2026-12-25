@@ -397,7 +397,15 @@ export class LiveTableWidget extends WidgetType {
     if (this.texts.join("\u0002") !== other.texts.join("\u0002")) return false;
     if (this.data.aligns.join() !== other.data.aligns.join()) return false;
     if (this.data.cols !== other.data.cols) return false;
-    return isSame(this.focus, other.focus);
+    if (this.data.lines.length !== other.data.lines.length) return false;
+    if (!isSame(this.focus, other.focus)) return false;
+    // 焦点格平时不重绘（保住光标/输入法），所以必须在这里保证它的 DOM 内容
+    // 和快照一致；否则复用后渲染出的内容与状态不一致（例如整表粘贴）。
+    if (this.focus) {
+      const [r, c] = this.focus;
+      if ((this.texts[r]?.[c] ?? "") !== (other.texts[r]?.[c] ?? "")) return false;
+    }
+    return true;
   }
 
   /**
@@ -513,12 +521,26 @@ function applyWidths(wrap: HTMLElement, table: HTMLTableElement, widths: number[
 
 // ── 写回源码 ─────────────────────────────────────────────────────────
 
+/** 下一次写回是否开启新的撤销组（换格/加行/粘贴等整次操作） */
+let breakHistory = false;
+
 function dispatchEdit(view: EditorView, changes: ChangeSpec): void {
+  const brk = breakHistory;
+  breakHistory = false;
   view.dispatch({
     changes,
-    annotations: [tableCellEdit.of(true), isolateHistory.of("before")],
+    annotations: [tableCellEdit.of(true), ...(brk ? [isolateHistory.of("before")] : [])],
     userEvent: "input.type",
   });
+}
+
+/**
+ * 历史归组：同一格内连续输入由 CM 按时间合并成一次撤销；换格/加行/粘贴等
+ * 「整次操作」前先 isolate，保证各自单步撤销。逐字 isolate 会让 ⌘Z
+ * 只能退一个字符，不符合编辑器习惯。
+ */
+function isolateNext(): void {
+  breakHistory = true;
 }
 
 function commitRow(h: Host, row: number, texts: string[]): void {
@@ -557,6 +579,8 @@ function onComposeEnd(event: Event): void {
   if (!el || !h) return;
   el.dataset.composing = "0";
   const [r, c] = rcOf(el);
+  // 一次输入法组合提交算一个撤销组
+  isolateNext();
   commitRow(h, r, rowTexts(h, r, c, el.textContent ?? ""));
 }
 
@@ -690,25 +714,85 @@ function findCell(h: Host, r: number, c: number): Cell | null {
     `.lp-live-table [data-cell-row="${r}"][data-cell-col="${c}"]`);
 }
 
+function hostAt(el: HTMLElement | null): Host | null {
+  return el ? hostOf(el) : null;
+}
+
+/** 光标落在哪张 live 表格上（按 widget 锚点解析出的文档区间判断） */
+function tableElAtCursor(state: EditorState, view: EditorView): HTMLElement | null {
+  const head = state.selection.main.head;
+  for (const el of view.dom.querySelectorAll<HTMLElement>(".lp-live-table")) {
+    const w = widgetOf(el);
+    if (!w) continue;
+    const data = tableAtAnchor(state, w.widget.anchor);
+    if (data && head >= data.from && head <= data.to) return el;
+  }
+  return null;
+}
+
+/**
+ * 正在格内编辑的单元格（源码光标在表格 widget 上时才有值）。
+ * 表格工具条用它把「当前行/列」对齐到用户实际点的格。
+ */
+export function liveGridAt(view: EditorView): { row: number; col: number } | null {
+  const h = hostAt(tableElAtCursor(view.state, view));
+  if (!h?.focus) return null;
+  return { row: h.focus[0], col: h.focus[1] };
+}
+
+/** 正在编辑的 live 表格的表头位置（源码坐标），供表格命令兜底定位 */
+export function liveTableFrom(view: EditorView): number {
+  return hostAt(tableElAtCursor(view.state, view))?.data.from ?? -1;
+}
+
+/** 工具条操作结束后把焦点放回原单元格（行列号已按新文档夹紧） */
+export function refocusCell(view: EditorView, at: { row: number; col: number }): void {
+  const h = hostAt(tableElAtCursor(view.state, view));
+  if (!h) return;
+  const r = Math.min(at.row, h.data.lines.length - 1);
+  const c = Math.min(at.col, h.data.cols - 1);
+  h.focus = [r, c];
+  h.widget.focus = [r, c];
+  const el = findCell(h, r, c);
+  if (el) focusEl(h, el, Infinity);
+}
+
 /**
  * 定位焦点格：DOM 聚焦 + 把编辑器光标同步到该格源码。
  *
- * 编辑器光标必须留在文档里（CM6 的 focus() 会把它拉回编辑器），
- * 表格插件据此用 cellEdit() 判断「光标在表格 widget 上」并让出 Enter/Tab。
- * 同步事务带 `tableCellEdit` 标记，表格插件的自动对齐会跳过。
+ * 编辑器光标留在文档里，但格内编辑期间固定在表头行：CM 会按选区同步
+ * widget 内选区，光标若在格内源码区间，每次同步都可能把焦点抢回编辑器。
+ * 源码光标所在的「行/列」因此不可信 —— 表格操作（插行/插列/对齐）一律以
+ * 正在编辑的单元格为准（见 liveGridAt）。
  */
 function focusCell(h: Host, r: number, c: number, caret: number): void {
   const cell = h.data.lines[r]?.cells[c];
   if (!cell) return;
+  // 换格开启新的撤销组（同一格内连续输入才合并成一步）
+  if (!isSame(h.focus, [r, c])) isolateNext();
   h.focus = [r, c];
   h.widget.focus = [r, c];
-  h.focus = [r, c];
-  h.widget.focus = [r, c];
-  // 格内编辑期间不移动编辑器光标：格子是文档里的 widget，光标只要在
-  // widget 内部即可；移动它会触发 CM 的选区同步，把焦点从格内拉回编辑器。
-  // 退出表格（leaveTable）时才把光标放回源码。
+  // 同步到表头行首（不聚焦编辑器，只改选区）：工具条、右键菜单、键盘命令
+  // 都靠「光标在表格内」判断。表头行首坐标打字时不动，浮层不会跟着抖。
+  syncEditorCursor(h);
   const el = findCell(h, r, c);
   if (el) focusEl(h, el, caret);
+}
+
+function syncEditorCursor(h: Host): void {
+  const line = h.data.lines[0];
+  if (!line) return;
+  const sel = h.view.state.selection.main;
+  if (sel.empty && sel.head === line.from) return;
+  // 等 CM 本轮焦点/选区同步结束再改编辑器光标（同步改会被它拉回编辑器）
+  setTimeout(() => {
+    const cur = h.view.state.selection.main;
+    if (cur.empty && cur.head === line.from) return;
+    h.view.dispatch({
+      selection: EditorSelection.cursor(line.from),
+      annotations: [tableCellEdit.of(true)],
+    });
+  }, 0);
 }
 
 function focusEl(h: Host, el: Cell, caret: number): void {
@@ -740,14 +824,15 @@ function onBlur(wrap: HTMLElement, event: FocusEvent): void {
   if (!el || !h || el.dataset.composing === "1") return;
   const next = event.relatedTarget as HTMLElement | null;
   if (next && wrap.contains(next)) return;
-  // 离开该格：按格式重绘（编辑时是纯文本），并释放焦点格标记
-  if (isSame(h.focus, rcOf(el))) {
-    setCellHtml(el, el.textContent ?? "");
-    h.focus = null;
-  h.widget.focus = null;
-    h.focus = null;
-  h.widget.focus = null;
-  }
+  // 离开该格：按格式重绘（编辑时是纯文本）。焦点格的标记等一拍再清：
+  // blur 可能先于同一次焦点切换的 focusin 到达，当场清会把新格弄丢。
+  setCellHtml(el, el.textContent ?? "");
+  setTimeout(() => {
+    const root = wrap.isConnected ? wrap : h.view.dom.querySelector<HTMLElement>(".lp-live-table");
+    const active = el.ownerDocument.activeElement as HTMLElement | null;
+    if (root && active && root.contains(active) && cellOf(active)) return;
+    if (h.widget.focus) { h.widget.focus = null; h.focus = null; }
+  }, 0);
 }
 
 function onFocusIn(event: FocusEvent): void {
@@ -811,6 +896,7 @@ function onPaste(event: ClipboardEvent): void {
   const text = event.clipboardData?.getData("text/plain") ?? "";
   if (!el || !h || !/[\t\n]/.test(text.trim())) return;
   event.preventDefault();
+  isolateNext();
   const grid = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n").map(l => l.split("\t"));
   const [r0, c0] = rcOf(el);
   const v = h.view;
@@ -830,21 +916,31 @@ function onPaste(event: ClipboardEvent): void {
       all[r][c] = val;
     });
   });
-  const h2 = hostOf(v.dom.querySelector<HTMLElement>(".lp-live-table")) ?? h;
+  // 每次 dispatch 后源码坐标都会整体平移：逐行重新取上下文再算改动，
+  // 否则第二行起用的是过期坐标，会写进错误的格。
+  const tableEl = () => v.dom.querySelector<HTMLElement>(".lp-live-table");
   for (let r = r0; r < r0 + grid.length; r++) {
-    const line = h2.data.lines[r];
+    const hr = hostOf(tableEl()) ?? h;
+    const line = hr.data.lines[r];
     if (!line) continue;
-    const texts = all[r].slice(0, h2.data.cols);
+    const texts = all[r].slice(0, hr.data.cols);
     const edits: ChangeSpec[] = [];
     texts.forEach((val, c) => {
       const cell = line.cells[c];
-      if (!cell || (h2.texts[r]?.[c] ?? "") === val) return;
+      if (!cell || (hr.texts[r]?.[c] ?? "") === val) return;
       edits.push({ from: cell.from, to: cell.to, insert: cellTextToSource(val) });
     });
     if (edits.length) dispatchEdit(v, edits);
   }
-  const h3 = hostOf(v.dom.querySelector<HTMLElement>(".lp-live-table")) ?? h2;
+  const h3 = hostOf(tableEl()) ?? h;
   const lastGrid = grid[grid.length - 1];
-  const target = findCell(h3, r0 + grid.length - 1, c0 + lastGrid.length - 1);
-  if (target) focusEl(h3, target, Infinity);
+  const [tr, tc] = [r0 + grid.length - 1, c0 + lastGrid.length - 1];
+  h3.widget.focus = [tr, tc];
+  h3.focus = [tr, tc];
+  // 多次 dispatch 后 CM 会在同步阶段把焦点拉回编辑器：等它稳定再聚焦目标格
+  setTimeout(() => {
+    const h4 = hostOf(tableEl()) ?? h3;
+    const target = findCell(h4, tr, tc);
+    if (target) focusEl(h4, target, Infinity);
+  }, 0);
 }
