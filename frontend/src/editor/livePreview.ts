@@ -370,6 +370,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
   /** 已处理过的引用行：嵌套 Blockquote 节点会覆盖同一行 */
   const quoteLines = new Set<number>();
 
+
   /** 代码块内的行：正则层不处理（避免把代码里的 `$…$`、`<url>` 当语法） */
   const codeLines = new Set<number>();
 
@@ -481,7 +482,10 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
               quoteLines.add(line.number);
               const marks = line.text.match(/^(?:>\s?)+/);
               const depth = Math.min(marks ? (marks[0].match(/>/g) ?? []).length : 1, 4);
-              add(line.from, line.from, Decoration.line({ class: `lp-quote lp-quote-${depth}` }));
+              const co = calloutRe.exec(line.text);
+              add(line.from, line.from, Decoration.line({
+                class: co ? `lp-quote lp-quote-${depth} lp-callout lp-callout-${co[2].toLowerCase()}` : `lp-quote lp-quote-${depth}`,
+              }));
               if (!focusLines.has(line.number) && marks) {
                 add(line.from, line.from + marks[0].length, Decoration.replace({}));
               }
@@ -632,8 +636,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
       if (!inCode && !focusLines.has(l)) {
         const co = calloutRe.exec(line.text);
         if (co) {
-          const type = co[2].toLowerCase();
-          add(line.from, line.from, Decoration.line({ class: `lp-callout lp-callout-${type}` }));
+          // callout 必在引用里，行样式（引用 + 类型）由 Blockquote 分支一次挂上
           const open = line.from + co[1].length;
           // `[!type]` 连同紧随的一个空格整体换成类型徽标，标题文字照常显示。
           // 不能「零宽 widget + 覆盖同一段的 replace」：两者区间重叠会构成零长度 replace。
