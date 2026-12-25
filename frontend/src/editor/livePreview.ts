@@ -601,8 +601,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           // `^` 不在 Link 节点里，分开处理会漏字。整段渲染；展开只看方括号
           // 本身（光标停在 `^` 上不展开），与 Typora 一致。
           const before = state.doc.sliceString(Math.max(0, node.from - 1), node.from);
+          // 字符类里的 `\n` 是字面 n（不是换行），这里只排除 `[`
           if (name === "Link" &&
-            before === "^" && /^\[[^[]\n]+\]$/.test(raw)) {
+            before === "^" && /^\[[^[]+\]$/.test(raw)) {
             // 光标停在 `^` 与 `[` 之间（replace 边界）时 CM 会把 widget 拆开、
             // 露出 `^`；这不算「进入标记」，仍按渲染态显示。
             const atEdge = selections.some((r) => r.from === r.to && r.from === node.from);
@@ -744,7 +745,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
       if (!inCode && !fd) {
         // 每个方括号各自独立匹配：`[^1] 与 ^[行内脚注]` 这种同行并列
         // 如果用贪婪的 `[^\]\s]+` 会跨过中间的 `]` 一次吞掉整段
-        for (const m of line.text.matchAll(/\[\^[^\]\s[]+\]/g)) {
+        for (const m of line.text.matchAll(/(?<!\^)\[\^[^\]\s[]+\]/g)) {
           const start = line.from + (m.index ?? 0);
           if (reveal(start, start + m[0].length)) continue;
           add(start, start + m[0].length, Decoration.replace({

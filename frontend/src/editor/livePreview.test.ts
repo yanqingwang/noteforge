@@ -331,6 +331,24 @@ describe("live 模式：其余源码标记也不外露", () => {
     view.destroy();
   });
 
+  it("callout：光标停在标题文字里时仍显示类型徽标（不整行展开）", () => {
+    const doc = "> [!note] 提示\n> 正文\n\n";
+    const view = mk(doc, doc.indexOf("提示") + 1);
+    expect(view.contentDOM.textContent).not.toContain("[!note]");
+    expect(view.contentDOM.querySelector(".lp-callout-label")?.textContent).toBe("注意");
+    view.destroy();
+  });
+
+  it("行内脚注 `^[…]`：非光标态整段收成上标，光标进入才回显源码", () => {
+    const doc = "前文 ^[行内脚注] 后文\n\n";
+    const view = mk(doc, 0);
+    expect(view.contentDOM.textContent).not.toContain("^");
+    expect(view.contentDOM.querySelector(".lp-footnote-ref")?.textContent).toBe("行内脚注");
+    view.dispatch({ selection: { anchor: doc.indexOf("行内") + 1 } });
+    expect(view.contentDOM.textContent).toContain("^[行内脚注]");
+    view.destroy();
+  });
+
   it("脚注引用渲染成上标，定义行隐藏 `[^1]:`", () => {
     const doc = "引用[^1]\n\n[^1]: 注释\n\n";
     const view = mk(doc, doc.length);
