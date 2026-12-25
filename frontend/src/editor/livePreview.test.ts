@@ -277,3 +277,64 @@ describe("==高亮== 行内语法", () => {
     editing.destroy();
   });
 });
+
+describe("live 模式：其余源码标记也不外露", () => {
+  const mk = (doc: string, anchor = 0) => new EditorView({
+    parent: document.body,
+    state: EditorState.create({
+      doc,
+      selection: { anchor },
+      extensions: [mdLanguage(), ...nfExtensions({ live: true, lineNumbers: false, getFiles: () => [] })],
+    }),
+  });
+
+  it("嵌套引用隐藏全部 `>` 层级并按层缩进", () => {
+    const view = mk("> 外\n> > 内\n\n");
+    const lines = [...view.contentDOM.querySelectorAll(".cm-line")];
+    expect(lines[0].className).toContain("lp-quote-1");
+    expect(lines[1].className).toContain("lp-quote-2");
+    expect(lines[1].textContent).toBe("内");
+    view.destroy();
+  });
+
+  it("callout：`> [!note] 提示` 的标记换成类型徽标", () => {
+    const doc = "> [!note] 提示\n> 正文\n\n";
+    const view = mk(doc, doc.length);
+    expect(view.contentDOM.querySelector(".lp-callout-label")?.textContent).toBe("注意");
+    expect(view.contentDOM.textContent).not.toContain("[!note]");
+    expect(view.contentDOM.textContent).toContain("提示");
+    view.destroy();
+  });
+
+  it("脚注引用渲染成上标，定义行隐藏 `[^1]:`", () => {
+    const doc = "引用[^1]\n\n[^1]: 注释\n\n";
+    const view = mk(doc, doc.length);
+    expect(view.contentDOM.querySelector(".lp-footnote-ref")?.textContent).toBe("1");
+    expect(view.contentDOM.textContent).not.toContain("[^1]");
+    expect(view.contentDOM.textContent).not.toContain("]:");
+    view.destroy();
+  });
+
+  it("自动链接隐藏尖括号，行内数学隐藏 `$`", () => {
+    const doc = "见 <https://e.com> 与 $a^2+b^2=c^2$ 和 $5\n\n";
+    const view = mk(doc, doc.length);
+    const text = view.contentDOM.textContent ?? "";
+    expect(text).toContain("https://e.com");
+    expect(text).not.toContain("<https");
+    expect(text).not.toContain("$a^2");
+    expect(text).toContain("a^2+b^2=c^2");
+    expect(text).toContain("$5");
+    view.destroy();
+  });
+
+  it("HTML 块渲染成真实节点，光标进入时回显源码", () => {
+    const doc = "<div class=\"x\">块</div>\n\n尾段\n\n";
+    const view = mk(doc, doc.length);
+    const body = view.contentDOM.querySelector(".lp-htmlblock-body") as HTMLElement;
+    expect(body?.querySelector(".x")?.textContent).toBe("块");
+    expect(view.contentDOM.textContent).not.toContain("<div");
+    view.dispatch({ selection: { anchor: 1 } });
+    expect(view.contentDOM.textContent).toContain("<div");
+    view.destroy();
+  });
+});

@@ -12,7 +12,7 @@ import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { cellTextToSource, inlineMdToHtml, buildTableLine, liveGridAt } from "./liveTable";
+import { cellTextToSource, inlineMdToHtml, buildTableLine, liveGridAt, domToMarkdown } from "./liveTable";
 import { insertRow } from "./tableEdit";
 
 const TABLE = [
@@ -239,5 +239,16 @@ describe("表格源码工具", () => {
     expect(inlineMdToHtml("**粗** *斜* `c` <x>"))
       .toBe("<strong>粗</strong> <em>斜</em> <code class=\"lp-inline-code\">c</code> &lt;x&gt;");
     expect(inlineMdToHtml("[a](u)")).toBe("<a class=\"lp-link\" href=\"u\">a</a>");
+  });
+
+  it("domToMarkdown 把渲染态 DOM 还原成源码（格内编辑不破坏格式）", () => {
+    const box = document.createElement("div");
+    box.innerHTML = inlineMdToHtml("**粗** *斜* `c` ~~删~~ ==高== [链](https://e.com)");
+    expect(domToMarkdown(box)).toBe("**粗** *斜* `c` ~~删~~ ==高== [链](https://e.com)");
+    // 纯文本原样返回；嵌套加粗无法安全还原时返回 null（调用方退回纯文本）
+    box.innerHTML = "普通文字";
+    expect(domToMarkdown(box)).toBe("普通文字");
+    box.innerHTML = "<strong>a<strong>b</strong></strong>";
+    expect(domToMarkdown(box)).toBeNull();
   });
 });

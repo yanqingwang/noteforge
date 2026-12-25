@@ -43,6 +43,34 @@ class WikilinkWidget extends WidgetType {
   ignoreEvent() { return false; }
 }
 
+/**
+ * HTML 块：把源码解析成真实 DOM 插进编辑器。
+ * 只做静态呈现：脚本、事件属性、内嵌框架一律丢弃（不执行页面代码）。
+ */
+class HtmlBlockWidget extends WidgetType {
+  html: string;
+  constructor(html: string) {
+    super();
+    this.html = html;
+  }
+  eq(other: HtmlBlockWidget) { return other.html === this.html; }
+  toDOM() {
+    const box = document.createElement("div");
+    box.className = "lp-htmlblock-body";
+    const tpl = document.createElement("template");
+    tpl.innerHTML = this.html;
+    tpl.content.querySelectorAll("script, iframe, object, embed, link, meta, style").forEach((n) => n.remove());
+    tpl.content.querySelectorAll("*").forEach((n) => {
+      [...n.attributes].forEach((a) => {
+        if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+      });
+    });
+    box.appendChild(tpl.content);
+    return box;
+  }
+  ignoreEvent() { return false; }
+}
+
 type ImageSrcResolver = (rel: string) => Promise<string>;
 
 /** Live Preview 可选注入项。 */
@@ -172,6 +200,76 @@ const embedImageRe = /!\[\[([^\]\n]+?)\]\]/g;
 const mdImageRe = /!\[([^\]\n]*)\]\(\s*([^)\s]+?)(?:\s+"[^"]*")?\s*\)/g;
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
 
+/** 行内数学 `$…$`（不跨行；不把 `\$`、`$5`、`$ x` 当公式） */
+const mathInlineRe = /(?<!\\)(?<!\$)\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<!\s)(?<!\\)\$(?!\$)/g;
+/** 脚注定义行 `[^id]: …` */
+const footnoteDefRe = /^\[\^([^\]\s]+)\]:\s?/;
+/** callout 首行 `> [!type] 标题`（Obsidian 语法） */
+const calloutRe = /^((?:>\s?)+)\[!([a-zA-Z-]+)\][+-]?(?:\s+(.*))?$/;
+
+/** 行内数学：隐藏 `$`，内容用公式字体显示 */
+class MathWidget extends WidgetType {
+  tex: string;
+  display: boolean;
+  constructor(tex: string, display = false) {
+    super();
+    this.tex = tex;
+    this.display = display;
+  }
+  eq(other: MathWidget) { return other.tex === this.tex && other.display === this.display; }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = this.display ? "lp-math lp-math-block" : "lp-math";
+    span.textContent = this.tex;
+    span.title = `$${this.tex}$`;
+    return span;
+  }
+  ignoreEvent() { return false; }
+}
+
+/** 脚注引用：`[^id]` → 上标编号 */
+class FootnoteRefWidget extends WidgetType {
+  label: string;
+  constructor(label: string) {
+    super();
+    this.label = label;
+  }
+  eq(other: FootnoteRefWidget) { return other.label === this.label; }
+  toDOM() {
+    const sup = document.createElement("sup");
+    sup.className = "lp-footnote-ref";
+    sup.textContent = this.label;
+    return sup;
+  }
+  ignoreEvent() { return false; }
+}
+
+/** callout 类型徽标：`> [!note]` → 「注意」小标签 */
+const CALLOUT_LABELS: Record<string, string> = {
+  note: "注意", tip: "提示", hint: "提示", info: "信息", todo: "待办",
+  important: "重要", success: "成功", check: "成功", done: "完成",
+  question: "疑问", help: "帮助", warning: "警告", caution: "警告",
+  attention: "注意", failure: "失败", fail: "失败", missing: "缺失",
+  danger: "危险", error: "错误", bug: "缺陷", example: "示例",
+  quote: "引用", cite: "引用", abstract: "摘要", summary: "摘要", tldr: "摘要",
+};
+
+class CalloutTitleWidget extends WidgetType {
+  type: string;
+  constructor(type: string) {
+    super();
+    this.type = type;
+  }
+  eq(other: CalloutTitleWidget) { return other.type === this.type; }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "lp-callout-label";
+    span.textContent = CALLOUT_LABELS[this.type.toLowerCase()] ?? this.type.toUpperCase();
+    return span;
+  }
+  ignoreEvent() { return false; }
+}
+
 /** 表格块装饰：整表渲染成可编辑的 <table> widget（见 liveTable.ts） */
 function buildTableBlocks(state: EditorState): DecorationSet {
   const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
@@ -269,7 +367,22 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
   const selections: SelRange[] = state.selection.ranges.map(r => ({ from: r.from, to: r.to }));
   const reveal = (from: number, to: number) => shouldReveal(from, to, selections);
 
-  for (const { from, to } of view.visibleRanges) {
+  /** 已处理过的引用行：嵌套 Blockquote 节点会覆盖同一行 */
+  const quoteLines = new Set<number>();
+
+  /** 代码块内的行：正则层不处理（避免把代码里的 `$…$`、`<url>` 当语法） */
+  const codeLines = new Set<number>();
+
+  // 尚未测量时 visibleRanges 可能不含光标所在行：补上光标行周围一屏，
+  // 避免首屏的块级语法（代码块/HTML）露出源码
+  const headLine = lineOf(state.selection.main.head);
+  const ranges = view.visibleRanges.some(r => r.from <= headLine.to && r.to >= headLine.from)
+    ? view.visibleRanges
+    : [...view.visibleRanges, {
+      from: state.doc.line(Math.max(1, headLine.number - 20)).from,
+      to: state.doc.line(Math.min(state.doc.lines, headLine.number + 60)).to,
+    }];
+  for (const { from, to } of ranges) {
     // ── 语法树驱动的块级/行内装饰 ──
     syntaxTree(state).iterate({
       from, to,
@@ -344,14 +457,19 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "Blockquote") {
-          // 每行加引用样式；未聚焦行隐藏 "> " 标记
+          // 每行加引用样式；未聚焦行隐藏全部 "> " 层级（嵌套引用不留 `>`），按层级缩进。
+          // 外层/内层 Blockquote 节点会覆盖同一行，按行号去重，避免重复装饰。
           let pos = node.from;
           while (pos <= node.to) {
             const line = lineOf(pos);
-            add(line.from, line.from, Decoration.line({ class: "lp-quote" }));
-            if (!focusLines.has(line.number)) {
-              const m = line.text.match(/^>\s?/);
-              if (m) add(line.from, line.from + m[0].length, Decoration.replace({}));
+            if (!quoteLines.has(line.number)) {
+              quoteLines.add(line.number);
+              const marks = line.text.match(/^(?:>\s?)+/);
+              const depth = Math.min(marks ? (marks[0].match(/>/g) ?? []).length : 1, 4);
+              add(line.from, line.from, Decoration.line({ class: `lp-quote lp-quote-${depth}` }));
+              if (!focusLines.has(line.number) && marks) {
+                add(line.from, line.from + marks[0].length, Decoration.replace({}));
+              }
             }
             if (line.to >= node.to) break;
             pos = line.to + 1;
@@ -373,6 +491,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           const lastTextLine = text ? lineOf(text.to).number : lineEnd.number;
           const focused = lineFocused(node.from, node.to);
           const folded = !!text && !focused && firstTextLine !== lastTextLine;
+          for (let l = lineStart.number; l <= lineEnd.number; l++) codeLines.add(l);
           for (let l = lineStart.number; l <= lineEnd.number; l++) {
             const line = state.doc.line(l);
             const isFence = (l === lineStart.number || l === lineEnd.number) &&
@@ -425,6 +544,15 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "Link" || name === "URL") {
+          const raw = state.doc.sliceString(node.from, node.to);
+          // 脚注引用 `[^id]`（lezer 当成链接）：非光标处渲染成上标
+          const fn = /^\[\^([^\]\s]+)\]$/.exec(raw);
+          if (name === "Link" && fn && !reveal(node.from, node.to)) {
+            add(node.from, node.to, Decoration.replace({
+              widget: new FootnoteRefWidget(fn[1]),
+            }));
+            return;
+          }
           if (name === "Link" && !reveal(node.from, node.to)) {
             // 非光标行：隐藏 [ ] ( url ) 标记，只留链接文字
             for (const child of node.node.getChildren("LinkMark")) {
@@ -457,14 +585,73 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           // 表格整体由 liveTableField 的块级 <table> widget 渲染，这里不再逐行装饰
           return;
         }
+        if (name === "HTMLBlock") {
+          // HTML 块按原样渲染；光标在块内时回显源码便于修改。
+          // 整块 replace 不能跨行（CM6 约束）：块内容用首行的行内 widget 渲染，
+          // 其余行隐藏并归零行高。
+          if (lineFocused(node.from, node.to)) return;
+          const html = state.doc.sliceString(node.from, node.to);
+          const first = state.doc.lineAt(node.from);
+          add(first.from, first.from, Decoration.line({ class: "lp-htmlblock lp-htmlblock-first" }));
+          add(first.from, first.from, Decoration.widget({ widget: new HtmlBlockWidget(html), side: -1 }));
+          if (first.from !== first.to) add(first.from, first.to, Decoration.replace({}));
+          for (let l = first.number + 1; l <= state.doc.lineAt(node.to).number; l++) {
+            const line = state.doc.line(l);
+            add(line.from, line.from, Decoration.line({ class: "lp-htmlblock lp-htmlblock-tail" }));
+            if (line.from !== line.to) add(line.from, line.to, Decoration.replace({}));
+          }
+          return;
+        }
       },
     });
 
     // ── 正则驱动的 wikilink / 嵌入图片（lezer 不认识） ──
     // 与行内标记同样的粒度：只有光标/选区触及的那一个才回显源码，
     // 同一行其他未被触及的链接/图片照常渲染。
-    for (let l = lineOf(from).number; l <= lineOf(to).number; l++) {
+    // 整个文档：这些装饰都是行内零碎标记，开销很小；只在可见区做会让
+    // 滚动后新进视口的行短暂露出源码
+    for (let l = 1; l <= state.doc.lines; l++) {
       const line = state.doc.line(l);
+      const inCode = codeLines.has(l);
+      // callout：`> [!note] 标题` → 类型徽标 + 标题（隐藏 [!type]）
+      if (!inCode && !focusLines.has(l)) {
+        const co = calloutRe.exec(line.text);
+        if (co) {
+          const type = co[2].toLowerCase();
+          add(line.from, line.from, Decoration.line({ class: `lp-callout lp-callout-${type}` }));
+          const open = line.from + co[1].length;
+          // `[!type]` 连同紧随的一个空格整体换成类型徽标，标题文字照常显示。
+          // 不能「零宽 widget + 覆盖同一段的 replace」：两者区间重叠会构成零长度 replace。
+          const head = /^\[![a-zA-Z-]+\][+-]? ?/.exec(line.text.slice(co[1].length));
+          if (head) {
+            add(open, open + head[0].length, Decoration.replace({
+              widget: new CalloutTitleWidget(co[2]),
+            }));
+          }
+        }
+      }
+      // 脚注定义：`[^id]: ` → 隐藏标记，行加样式
+      const fd = inCode ? null : footnoteDefRe.exec(line.text);
+      if (fd) {
+        add(line.from, line.from, Decoration.line({ class: "lp-footnote-def" }));
+        if (!focusLines.has(l)) add(line.from, line.from + fd[0].length, Decoration.replace({}));
+      }
+      // 自动链接 `<https://…>`：隐藏尖括号，URL 本身保留链接样式
+      if (!inCode) {
+        for (const m of line.text.matchAll(/<((?:https?|mailto):[^<>\s]+)>/gi)) {
+          const start = line.from + (m.index ?? 0);
+          if (reveal(start, start + m[0].length)) continue;
+          add(start, start + 1, Decoration.replace({}));
+          add(start + m[0].length - 1, start + m[0].length, Decoration.replace({}));
+        }
+        // 行内数学 `$…$`：隐藏两个 `$`，中间用公式字体
+        for (const m of line.text.matchAll(mathInlineRe)) {
+          const start = line.from + (m.index ?? 0);
+          const end = start + m[0].length;
+          if (reveal(start, end)) continue;
+          add(start, end, Decoration.replace({ widget: new MathWidget(m[1]) }));
+        }
+      }
       for (const m of line.text.matchAll(embedImageRe)) {
         const target = m[1].split("|")[0];
         const start = line.from + (m.index ?? 0);

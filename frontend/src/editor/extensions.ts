@@ -445,8 +445,33 @@ export const lpThemeStyles = (dark: boolean) => {
     ".lp-mark": { color: p.mark },
     ".lp-quote": {
       borderLeft: `3px solid ${p.quoteBorder}`,
-      paddingLeft: "10px", color: p.quoteFg,
+      color: p.quoteFg,
     },
+    // 引用层级缩进（`> ` 全部隐藏，靠缩进表达嵌套）
+    ".lp-quote-1": { paddingLeft: "10px" },
+    ".lp-quote-2": { marginLeft: "18px", paddingLeft: "10px" },
+    ".lp-quote-3": { marginLeft: "36px", paddingLeft: "10px" },
+    ".lp-quote-4": { marginLeft: "54px", paddingLeft: "10px" },
+    // callout（`> [!note]`）：标题行带类型徽标
+    ".lp-callout": { background: p.codeBg, borderRadius: "4px" },
+    ".lp-callout-label": {
+      display: "inline-block", padding: "0 6px", marginRight: "6px",
+      borderRadius: "4px", background: "#3b82f6", color: "#fff", fontSize: "0.85em",
+    },
+    ".lp-callout-tip .lp-callout-label, .lp-callout-success .lp-callout-label, .lp-callout-done .lp-callout-label": { background: "#10b981" },
+    ".lp-callout-warning .lp-callout-label, .lp-callout-caution .lp-callout-label, .lp-callout-attention .lp-callout-label": { background: "#f59e0b" },
+    ".lp-callout-danger .lp-callout-label, .lp-callout-error .lp-callout-label, .lp-callout-bug .lp-callout-label, .lp-callout-failure .lp-callout-label": { background: "#ef4444" },
+    ".lp-callout-quote .lp-callout-label, .lp-callout-abstract .lp-callout-label, .lp-callout-summary .lp-callout-label, .lp-callout-tldr .lp-callout-label": { background: "#6b7280" },
+    // 脚注
+    ".lp-footnote-ref": { color: p.linkFg, fontSize: "0.75em", verticalAlign: "super" },
+    ".lp-footnote-def": { color: p.quoteFg, fontSize: "0.92em" },
+    // 行内数学：公式字体显示，去掉 `$`
+    ".lp-math": { fontFamily: "\"Latin Modern Math\", \"STIX Two Math\", serif", fontStyle: "italic" },
+    // HTML 块：源码行隐藏，块内容以渲染结果呈现
+    ".lp-htmlblock": { height: "0px", padding: "0px" },
+    ".lp-htmlblock-first": { height: "auto" },
+    ".lp-htmlblock-tail": { height: "0px" },
+    ".lp-htmlblock-body": { display: "block" },
     // 代码块用跨行 <pre> widget 渲染：行高跟内容走，避免再叠一层行高
     ".lp-codeline": {
       background: p.codeBg, lineHeight: "1.5", minHeight: "0px",
@@ -459,6 +484,9 @@ export const lpThemeStyles = (dark: boolean) => {
     },
     // 折叠态跨行代码块的续行：内容已在首行 <pre> 里，不再占行高
     ".lp-codeline-tail": { height: "0px" },
+    // CM6 把零宽 widget 占位图设为 block：在代码块行里会各自撑出一个空行盒，
+    // 把 <pre> 上方顶出 2 行空白。这里按行内占位处理（仍是零宽）。
+    ".lp-codeline .cm-widgetBuffer": { display: "inline", height: "0px" },
     ".lp-fence-hidden": { height: "0px", overflow: "hidden", padding: "0px" },
     ".lp-codeblock": {
       background: p.codeBg, borderRadius: "6px",

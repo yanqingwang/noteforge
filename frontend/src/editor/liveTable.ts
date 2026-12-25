@@ -9,8 +9,9 @@
  *  - Tab / Shift-Tab 换格（末格 Tab 自动加行），Enter 下行同列，Esc 退出；
  *  - 拖列边框改宽度（按表头记住）；悬停高亮整行。
  *
- * 单元格内的行内格式（**粗**、`代码`、[链接](url)）编辑时是纯文本，
- * 失焦后按格式渲染（Typora 同款）。
+ * 单元格内的行内格式（**粗**、`代码`、[链接](url)）非编辑时按格式渲染；
+ * 编辑时格内就是富文本：在加粗/代码/链接内部打字会保留这些格式（按结构写回源码），
+ * 粘贴或混合格式导致结构无法安全还原时才退回纯文本。
  */
 import { WidgetType, EditorView } from "@codemirror/view";
 import { Annotation, EditorSelection } from "@codemirror/state";
@@ -46,6 +47,47 @@ export function inlineMdToHtml(src: string): string {
     .replace(/\\\|/g, "|");
   return out.replace(/\uE000(\d+)\uE001/g, (_m, i: string) =>
     `<code class="lp-inline-code">${codes[+i]}</code>`);
+}
+
+/**
+ * 格内富文本 DOM → Markdown 源码（`inlineMdToHtml` 的反向，覆盖常用语法）。
+ * 遇到无法安全还原的结构（嵌套加粗、块级元素）返回 null，由调用方退回纯文本。
+ */
+export function domToMarkdown(root: Node): string | null {
+  let bad = false;
+  const text = (n: Node): string => (n.textContent ?? "").replace(/\s+/g, " ");
+  const inline = (n: Node, outer?: { name: string; mark: string }): string | null => {
+    let out = "";
+    n.childNodes.forEach((ch) => {
+      if (ch.nodeType === 3) { out += (ch.textContent ?? "").replace(/\s+/g, " "); return; }
+      if (ch.nodeType !== 1) return;
+      const el = ch as HTMLElement;
+      const tag = el.tagName;
+      if (tag === "BR") { out += ""; return; }
+      if (outer && tag === outer.name) { bad = true; return; }
+      if (tag === "STRONG" || tag === "B") out += `**${inline(el, { name: "STRONG", mark: "**" }) ?? ""}**`;
+      else if (tag === "EM" || tag === "I") out += `*${inline(el, { name: "EM", mark: "*" }) ?? ""}*`;
+      else if (tag === "DEL" || tag === "S" || tag === "STRIKE") out += `~~${inline(el, { name: "DEL", mark: "~~" }) ?? ""}~~`;
+      else if (tag === "MARK") out += `==${inline(el, { name: "MARK", mark: "==" }) ?? ""}==`;
+      else if (tag === "CODE") out += `\`${text(el)}\``;
+      else if (tag === "A") {
+        const href = el.getAttribute("href") ?? "";
+        if (!href || /[[\]\s]/.test(href) || el.querySelector("a")) bad = true;
+        else out += `[${text(el)}](${href})`;
+      } else if (tag === "IMG") {
+        const src = el.getAttribute("src") ?? "";
+        if (!src || /[[\]\s]/.test(src)) bad = true;
+        else out += `![${el.getAttribute("alt") ?? ""}](${src})`;
+      } else if (tag === "DIV" || tag === "P" || tag === "UL" || tag === "OL" || tag === "LI"
+        || tag === "TABLE" || tag === "PRE" || tag === "BLOCKQUOTE") {
+        bad = true;
+      } else out += inline(el, outer);
+    });
+    return out;
+  };
+  const md = inline(root);
+  if (bad || md === null) return null;
+  return md.replace(/\s+/g, " ").trim();
 }
 
 // ── 解析 ─────────────────────────────────────────────────────────────
@@ -560,12 +602,32 @@ function rowTexts(h: Host, row: number, col: number, text: string): string[] {
   return texts[row];
 }
 
+/**
+ * 格内一次输入要写回的源码文本。
+ *
+ * 格里的 DOM 是渲染后的富文本（`<strong>`、`<code>`、`<a>`…）：直接取 textContent
+ * 会抹掉这些格式，让输入中的 `**`、`==` 源码重新露出。所以能识别结构时按结构
+ * 拼回 Markdown；结构无法安全还原（粘贴出嵌套、块级元素）时才退回纯文本。
+ */
+function cellSourceText(el: Cell, ev: InputEvent): string {
+  const md = domToMarkdown(el);
+  if (md === null) return el.textContent ?? "";
+  // dataset.lp 存的是源码；渲染态文本里 `|` 不带转义，比对前还原
+  const prev = cellSourceToText(el.dataset.lp ?? "").replace(/\\\|/g, "|");
+  // 键入等纯文本输入：结果必须是「上一版 + 插入的文字」，否则按纯文本处理
+  if (ev.inputType.startsWith("insertText") && ev.data) {
+    const hit = md.indexOf(ev.data, Math.max(0, prev.length - ev.data.length - 4));
+    if (hit < 0) return el.textContent ?? "";
+  }
+  return md;
+}
+
 function onInput(event: Event): void {
   const el = cellOf(event.target);
   const h = hostOf(el);
   if (!el || !h || el.dataset.composing === "1" || (event as InputEvent).isComposing) return;
   const [r, c] = rcOf(el);
-  commitRow(h, r, rowTexts(h, r, c, el.textContent ?? ""));
+  commitRow(h, r, rowTexts(h, r, c, cellSourceText(el, event as InputEvent)));
 }
 
 function onComposeStart(event: Event): void {
@@ -581,7 +643,7 @@ function onComposeEnd(event: Event): void {
   const [r, c] = rcOf(el);
   // 一次输入法组合提交算一个撤销组
   isolateNext();
-  commitRow(h, r, rowTexts(h, r, c, el.textContent ?? ""));
+  commitRow(h, r, rowTexts(h, r, c, cellSourceText(el, { inputType: "insertCompositionText" } as InputEvent)));
 }
 
 function onMouseDown(event: MouseEvent): void {
