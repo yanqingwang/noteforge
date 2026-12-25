@@ -138,13 +138,14 @@ class TaskCheckboxWidget extends WidgetType {
 /**
  * 代码块内容 → hljs 高亮。
  * 跨行代码块在 decoration block 中渲染（见 FencedCode 分支）：
- * `part="open"` 输出 <pre>，中间行由 CSS 撑开，`part="close"` 只闭合 </pre>。
+ * `part="open"` 输出整块 <pre>（含全部内容），后续行由行装饰的 CSS 撑开；
+ * 不再需要闭合 widget —— 空的 <pre> 会把末行撑高出一段空白。
  */
 class CodeBlockWidget extends WidgetType {
   code: string;
   lang: string;
-  part: "whole" | "open" | "close";
-  constructor(code: string, lang: string, part: "whole" | "open" | "close" = "whole") {
+  part: "whole" | "open";
+  constructor(code: string, lang: string, part: "whole" | "open" = "whole") {
     super();
     this.code = code;
     this.lang = lang;
@@ -156,11 +157,9 @@ class CodeBlockWidget extends WidgetType {
   toDOM() {
     const pre = document.createElement("pre");
     pre.className = "lp-codeblock";
-    if (this.part !== "close") {   // "close" 只闭合 </pre>，不重复内容
-      const code = document.createElement("code");
-      code.innerHTML = highlightCode(this.code, this.lang);
-      pre.appendChild(code);
-    }
+    const code = document.createElement("code");
+    code.innerHTML = highlightCode(this.code, this.lang);
+    pre.appendChild(code);
     return pre;
   }
   ignoreEvent() { return false; }
@@ -373,13 +372,17 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           const firstTextLine = text ? lineOf(text.from).number : lineStart.number;
           const lastTextLine = text ? lineOf(text.to).number : lineEnd.number;
           const focused = lineFocused(node.from, node.to);
+          const folded = !!text && !focused && firstTextLine !== lastTextLine;
           for (let l = lineStart.number; l <= lineEnd.number; l++) {
             const line = state.doc.line(l);
             const isFence = (l === lineStart.number || l === lineEnd.number) &&
               l !== firstTextLine && l !== lastTextLine;
             const hideFence = isFence && !focused;
             // 代码底色挂在内容行上：围栏行藏起来后不会留出一条空白底条
+            // 折叠态整块内容都在首行的 <pre> 里：其余内容行不再占行高
+            const tail = folded && l > firstTextLine;
             const cls = hideFence ? "lp-fence-hidden"
+              : tail ? "lp-codeline lp-codeline-tail"
               : l === firstTextLine ? "lp-codeline lp-codeline-first" : "lp-codeline";
             add(line.from, line.from, Decoration.line({ class: cls }));
             if (hideFence) add(line.from, line.to, Decoration.replace({}));
@@ -404,11 +407,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
               }));
               for (let l = first.number; l <= last.number; l++) {
                 const line = state.doc.line(l);
-                add(line.from, line.to, Decoration.replace({}));
+                // 空行不能加零长度 replace（PointDecoration 抛 RangeError → 整篇装饰失效）
+                if (line.from !== line.to) add(line.from, line.to, Decoration.replace({}));
               }
-              add(last.to, last.to, Decoration.widget({
-                widget: new CodeBlockWidget(code, lang, "close"), side: 1,
-              }));
             }
           }
           return;

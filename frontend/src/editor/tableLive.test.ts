@@ -203,6 +203,26 @@ describe("live 模式表格渲染", () => {
     expect(rows[4]).toBe("|  |  |  |");
     view.destroy();
   });
+
+  it("多行粘贴：末列起粘贴自动加行且逐行写对（先加行后写回曾整体错位）", () => {
+    const view = makeView(TABLE);
+    const el = cell(2, 2, view);
+    // jsdom 的 preventDefault 会拦掉 mousedown 的默认聚焦：直接聚焦 + 派发 focusin
+    el.focus();
+    el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    // jsdom 没有 DataTransfer：给个只有 getData 的最小桩
+    const dt = { getData: () => "x1\nx2\ny|z" } as unknown as DataTransfer;
+    // jsdom 也没有 ClipboardEvent：用普通 Event 挂上 clipboardData
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", { value: dt });
+    el.dispatchEvent(paste);
+    const rows = view.state.doc.toString().split("\n").filter(l => l.startsWith("|"));
+    expect(rows[1]).toBe("| --- | :---: | ---: |");
+    expect(rows[3]).toBe("| 云开发 | tcb.cloud.tencent.com | x1 |");
+    expect(rows[4]).toBe("|  |  | x2 |");
+    expect(rows[5]).toBe("|  |  | y\\|z |");
+    view.destroy();
+  });
 });
 
 describe("表格源码工具", () => {

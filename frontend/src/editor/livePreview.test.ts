@@ -241,6 +241,20 @@ describe("live 代码块：围栏行隐藏", () => {
     expect(replacedAt(view, close)).toEqual([]);
     view.destroy();
   });
+
+  it("代码块内含空行：不产生零长度 replace（否则整篇装饰失效、代码回显）", () => {
+    const src = "```python\ndef f(x):\n\n    return x + 1\n\nprint(f(2))\n```\n\n尾段。\n";
+    const view = makeView(src);
+    expect(() => buildLiveDecorationsForTest(view)).not.toThrow();
+    const blank = view.state.doc.line(3).from;
+    expect(replacedAt(view, blank)).toEqual([]);
+    // 续行折叠到首行 <pre> 里：整行加 tail 类（CSS 归零行高）
+    const lineEls = view.contentDOM.querySelectorAll(".cm-line");
+    expect(lineEls[3].classList.contains("lp-codeline-tail")).toBe(true);
+    expect(lineEls[3].textContent).toBe("");
+    expect(view.dom.querySelector("pre.lp-codeblock")?.textContent).toContain("return x + 1");
+    view.destroy();
+  });
 });
 
 describe("==高亮== 行内语法", () => {

@@ -901,13 +901,8 @@ function onPaste(event: ClipboardEvent): void {
   const [r0, c0] = rcOf(el);
   const v = h.view;
   const data = h.data;
+  const state = v.state;
   const all = h.texts.map(row => [...row]);
-  const need = r0 + grid.length - data.lines.length;
-  if (need > 0) {
-    const last = data.lines[data.lines.length - 1];
-    const empty = buildTableLine(v.state.sliceDoc(last.from, last.to), new Array(data.cols).fill(""));
-    dispatchEdit(v, { from: last.to, insert: `\n${new Array(need).fill(empty).join("\n")}` });
-  }
   grid.forEach((cells, dr) => {
     cells.forEach((val, dc) => {
       const r = r0 + dr, c = c0 + dc;
@@ -916,31 +911,36 @@ function onPaste(event: ClipboardEvent): void {
       all[r][c] = val;
     });
   });
-  // 每次 dispatch 后源码坐标都会整体平移：逐行重新取上下文再算改动，
-  // 否则第二行起用的是过期坐标，会写进错误的格。
-  const tableEl = () => v.dom.querySelector<HTMLElement>(".lp-live-table");
-  for (let r = r0; r < r0 + grid.length; r++) {
-    const hr = hostOf(tableEl()) ?? h;
-    const line = hr.data.lines[r];
-    if (!line) continue;
-    const texts = all[r].slice(0, hr.data.cols);
-    const edits: ChangeSpec[] = [];
-    texts.forEach((val, c) => {
-      const cell = line.cells[c];
-      if (!cell || (hr.texts[r]?.[c] ?? "") === val) return;
-      edits.push({ from: cell.from, to: cell.to, insert: cellTextToSource(val) });
-    });
-    if (edits.length) dispatchEdit(v, edits);
+  // 整表一次替换：先加行再逐格写回会让后续行号整体偏移（多行粘贴写错行），
+  // 这里按「表头 + 对齐行 + 数据行」直接生成新文本。
+  const first = state.doc.lineAt(data.from);
+  const last = state.doc.lineAt(data.to);
+  const base = first.text;
+  const indent = " ".repeat(base.length - base.trimStart().length);
+  // 表头与对齐行不动（列对齐由对齐行决定），只换数据行
+  const bodyStart = state.doc.line(first.number + 2);
+  // 不能依赖 tableEdit.buildMarkdownRow（tableEdit 已依赖本模块，避免循环引用）
+  // all 与 data.lines 同序（0 是表头）：表头行不重写，只替换对齐行之后的数据行
+  const body = all.slice(1).map(row =>
+    `${indent}| ${Array.from({ length: data.cols }, (_v, c) => cellTextToSource(row[c] ?? "")).join(" | ")} |`);
+  const next = body.join("\n");
+  if (next !== state.sliceDoc(bodyStart.from, last.to)) {
+    dispatchEdit(v, { from: bodyStart.from, to: last.to, insert: next });
   }
-  const h3 = hostOf(tableEl()) ?? h;
+  // 行列数可能变了：重绘后按行列号重新找格（超出范围时夹到最后一格）
   const lastGrid = grid[grid.length - 1];
-  const [tr, tc] = [r0 + grid.length - 1, c0 + lastGrid.length - 1];
-  h3.widget.focus = [tr, tc];
-  h3.focus = [tr, tc];
-  // 多次 dispatch 后 CM 会在同步阶段把焦点拉回编辑器：等它稳定再聚焦目标格
+  const want: [number, number] = [
+    Math.min(r0 + grid.length - 1, all.length - 1),
+    Math.min(c0 + lastGrid.length - 1, data.cols - 1),
+  ];
+  h.widget.focus = want;
+  h.focus = want;
+  // CM 在同步阶段会把焦点拉回编辑器：等它稳定再聚焦目标格
   setTimeout(() => {
-    const h4 = hostOf(tableEl()) ?? h3;
-    const target = findCell(h4, tr, tc);
+    const h4 = hostOf(v.dom.querySelector<HTMLElement>(".lp-live-table")) ?? h;
+    const r = Math.min(want[0], h4.data.lines.length - 1);
+    const c = Math.min(want[1], h4.data.cols - 1);
+    const target = findCell(h4, r, c);
     if (target) focusEl(h4, target, Infinity);
   }, 0);
 }

@@ -448,11 +448,17 @@ export const lpThemeStyles = (dark: boolean) => {
       paddingLeft: "10px", color: p.quoteFg,
     },
     // 代码块用跨行 <pre> widget 渲染：行高跟内容走，避免再叠一层行高
-    ".lp-codeline": { background: p.codeBg, lineHeight: "1.5", minHeight: "0px" },
+    ".lp-codeline": {
+      background: p.codeBg, lineHeight: "1.5", minHeight: "0px",
+      // 跨行 <pre> widget 自带高度：行盒不再保留自身行高，否则每行多出一行空白
+      display: "block", height: "auto",
+    },
     ".lp-codeline-first": {
       background: p.codeBg,
       borderTopLeftRadius: "6px", borderTopRightRadius: "6px", paddingTop: "6px",
     },
+    // 折叠态跨行代码块的续行：内容已在首行 <pre> 里，不再占行高
+    ".lp-codeline-tail": { height: "0px" },
     ".lp-fence-hidden": { height: "0px", overflow: "hidden", padding: "0px" },
     ".lp-codeblock": {
       background: p.codeBg, borderRadius: "6px",
