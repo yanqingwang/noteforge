@@ -1,8 +1,0 @@
-import { EditorView, keymap } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
-import { history, historyKeymap } from "@codemirror/commands";
-import { mdLanguage } from "../src/editor/markdownLang";
-import { nfExtensions, nfTheme } from "../src/editor/extensions";
-const DOC = `# 验收\n\n| a | b |\n| --- | :-: |\n| **1** | \`x\` |\n\n> [!note] 提示\n> 正文 ==高==\n\n\`\`\`js\nconst a = 1;\n\`\`\`\n\nSetext\n=====\n\n尾 $a^2$ <https://e.com>\n`;
-const view = new EditorView({ parent: document.getElementById("host"), state: EditorState.create({ doc: DOC, selection: { anchor: DOC.length }, extensions: [mdLanguage(), nfTheme, history(), keymap.of(historyKeymap), EditorView.lineWrapping, ...nfExtensions({ live: true, lineNumbers: false, getFiles: () => [] })] }) });
-const w = window; w.view = view; w.cell = (r, c) => document.querySelector(`.lp-live-table td[data-cell-row="${r}"][data-cell-col="${c}"]`); w.tableSrc = () => view.state.doc.toString().split("\n").filter(l => l.startsWith("|")); w.lines = () => [...document.querySelectorAll(".cm-line")].map(l => l.className.replace("cm-line","").trim() + ":" + l.innerText.slice(0, 30)); w.active = () => { const a = document.activeElement; return a ? a.tagName + (a.dataset && a.dataset.cellRow !== undefined ? `[r${a.dataset.cellRow}c${a.dataset.cellCol}]` : "") : "none"; }; w.leaks = () => { const re = /(^|\s)(#{1,6}\s|\*\*|==|~~|`|\||---|\]\(|!\[|\[\^|> |<https|\$)/; return [...document.querySelectorAll(".cm-line")].map((l, i) => re.test(l.innerText) ? i + ":" + JSON.stringify(l.innerText.slice(0, 40)) : "").filter(Boolean); };
