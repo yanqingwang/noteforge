@@ -433,4 +433,30 @@ describe("live 模式：其余源码标记也不外露", () => {
     expect(view.contentDOM.textContent).not.toContain("[ref]");
     view.destroy();
   });
+
+  it("加粗兜底：全角标点收尾的 **…** 也渲染", () => {
+    const doc = '- **"Shadow AI"（影子 AI）**成为治理\n\n尾\n';
+    const view = mk(doc, doc.length);
+    const bold = view.contentDOM.querySelector(".lp-bold");
+    expect(bold?.textContent).toBe('"Shadow AI"（影子 AI）');
+    expect(view.contentDOM.textContent).not.toContain("**");
+    view.destroy();
+  });
+
+  it("加粗兜底：行内代码里的 ** 不被吞", () => {
+    const doc = "`a**b` 与 **c（d）**\n\n尾\n";
+    const view = mk(doc, doc.length);
+    expect(view.contentDOM.querySelector(".lp-inline-code")?.textContent).toBe("a**b");
+    const bolds = Array.from(view.contentDOM.querySelectorAll(".lp-bold")).map(e => e.textContent);
+    expect(bolds).toEqual(["c（d）"]);
+    view.destroy();
+  });
+
+  it("加粗兜底：光标触及才回显源码", () => {
+    const doc = '- **"x"（y）** 后\n\n尾\n';
+    const view = mk(doc, 3);
+    expect(view.contentDOM.querySelector(".lp-bold")).toBeNull();
+    expect(view.contentDOM.textContent).toContain('**"x"（y）**');
+    view.destroy();
+  });
 });

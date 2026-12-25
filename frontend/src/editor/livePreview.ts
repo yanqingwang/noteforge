@@ -398,6 +398,13 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
   /** HTML 块覆盖的行：正则层不重复处理（块级 HTML 由 HTMLBlock 分支整体渲染） */
   const htmlBlockLines = new Set<number>();
 
+  /** 语法树已解析出的加粗区间：正则兜底跳过，避免装饰重叠 */
+  const boldRanges: Array<{ from: number; to: number }> = [];
+  /** 表格行：整表由 liveTableField 渲染，正则层不处理 */
+  const tableLines = new Set<number>();
+  /** 行内代码区间：兜底加粗不能吞进 `` `a**b` `` 里 */
+  const codeSpans: Array<{ from: number; to: number }> = [];
+
   // 尚未测量时 visibleRanges 可能不含光标所在行：补上光标行周围一屏，
   // 避免首屏的块级语法（代码块/HTML）露出源码
   const headLine = lineOf(state.selection.main.head);
@@ -457,6 +464,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "StrongEmphasis") {
+          boldRanges.push({ from: node.from, to: node.to });
           if (!reveal(node.from, node.to)) {
             add(node.from, node.from + 2, Decoration.replace({}));
             add(node.to - 2, node.to, Decoration.replace({}));
@@ -495,6 +503,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "InlineCode") {
+          codeSpans.push({ from: node.from, to: node.to });
           if (!reveal(node.from, node.to)) {
             add(node.from, node.from + 1, Decoration.replace({}));
             add(node.to - 1, node.to, Decoration.replace({}));
@@ -654,6 +663,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
         }
         if (name === "Table") {
           // 表格整体由 liveTableField 的块级 <table> widget 渲染，这里不再逐行装饰
+          const first = lineOf(node.from);
+          const last = lineOf(node.to);
+          for (let l = first.number; l <= last.number; l++) tableLines.add(l);
           return;
         }
         if (name === "HTMLBlock") {
@@ -711,6 +723,39 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
     for (let l = 1; l <= state.doc.lines; l++) {
       const line = state.doc.line(l);
       const inCode = codeLines.has(l);
+      // 加粗兜底：lezer 按 CommonMark 判定收尾 `**` 前不能是标点，
+      // 中文全角标点（`）`、`，`、`。`）都算标点，导致
+      // `**"Shadow AI"（影子 AI）**` 这类整段不解析。语法树漏掉的
+      // `**…**` 在这里补渲染，已解析的区间（boldRanges）跳过。
+      if (!inCode && !htmlBlockLines.has(l) && !tableLines.has(l)) {
+        const text = line.text;
+        for (let i = 0; i < text.length - 3; i++) {
+          if (text.charCodeAt(i) !== 42 || text.charCodeAt(i + 1) !== 42) continue;
+          const close = text.indexOf("**", i + 2);
+          if (close < 0) break;
+          const start = line.from + i;
+          const end = line.from + close + 2;
+          const covered = boldRanges.some(r => r.from <= start && r.to >= end);
+          const inSpan = codeSpans.some(r => start < r.to && end > r.from);
+          const body = text.slice(i + 2, close);
+          const ok = !covered && !inSpan && body.length > 0
+            && !/^\s|\s$/.test(body)
+            && !body.includes("`")
+            && text[close - 1] !== "\\"
+            && !(i > 0 && text[i - 1] === "*");
+          if (ok) {
+            if (reveal(start, end)) {
+              add(start, end, Decoration.mark({ class: "lp-mark" }));
+            } else {
+              add(start, start + 2, Decoration.replace({}));
+              add(end - 2, end, Decoration.replace({}));
+              add(start + 2, end - 2, Decoration.mark({ class: "lp-bold" }));
+            }
+            boldRanges.push({ from: start, to: end });
+          }
+          i = close;
+        }
+      }
       // callout：`> [!note] 标题` → 类型徽标 + 标题（隐藏 [!type]）
       if (!inCode) {
         const co = calloutRe.exec(line.text);
