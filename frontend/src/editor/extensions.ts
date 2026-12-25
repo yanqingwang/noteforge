@@ -453,23 +453,29 @@ export const lpThemeStyles = (dark: boolean) => {
     },
     // ── 表格（live 模式整体渲染成 <table>，光标在内也保持表格外观）──
     ".lp-live-table": {
-      display: "inline-block", maxWidth: "100%", overflowX: "auto",
-      margin: "4px 0", cursor: "text",
+      display: "inline-block", maxWidth: "100%", margin: "6px 0",
+      overflowX: "auto", cursor: "text",
     },
     ".lp-live-table table": {
       borderCollapse: "collapse", fontFamily: "inherit", fontSize: "1em",
-      lineHeight: "1.6", tableLayout: "auto",
+      lineHeight: "1.6", tableLayout: "auto", minWidth: "120px",
     },
     ".lp-live-table th, .lp-live-table td": {
-      border: `1px solid ${p.tableBorder}`, padding: "3px 10px",
+      border: `1px solid ${p.tableBorder}`, padding: "4px 10px",
       textAlign: "left", whiteSpace: "pre-wrap", wordBreak: "break-word",
+      verticalAlign: "top", minWidth: "48px", outline: "none",
     },
-    ".lp-live-table th": {
-      fontWeight: 600, background: p.codeBg,
-    },
+    ".lp-live-table th": { fontWeight: 600, background: p.codeBg },
     '.lp-live-table [data-align="center"]': { textAlign: "center" },
     '.lp-live-table [data-align="right"]': { textAlign: "right" },
-    ".lp-live-table td:hover": { background: p.tableHoverBg },
+    // 格内编辑：该格亮出边框提示「正在编辑」，悬停行淡底
+    ".lp-live-table td:focus, .lp-live-table th:focus": {
+      boxShadow: `inset 0 0 0 2px ${p.link}`, background: p.bg,
+    },
+    ".lp-live-table tr.lp-hover td, .lp-live-table tr.lp-hover th": {
+      background: p.tableHoverBg,
+    },
+    ".lp-live-table .lp-tc-img": { maxHeight: "2em", verticalAlign: "middle" },
     ".lp-link": { color: p.link, textDecoration: "underline" },
     ".lp-wikilink": {
       color: p.link, background: p.wikilinkBg,

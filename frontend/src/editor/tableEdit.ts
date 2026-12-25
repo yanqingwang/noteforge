@@ -15,6 +15,7 @@ import { EditorSelection, Prec } from "@codemirror/state";
 import type { EditorState, Extension } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import type { SyntaxNode } from "@lezer/common";
+import { tableCellEdit } from "./liveTable";
 
 // ── 解析 ─────────────────────────────────────────────────────────────
 
@@ -724,7 +725,18 @@ const tableAutoFormatPlugin = ViewPlugin.fromClass(
       const view = u.view;
       const sel = view.state.selection.main;
 
+      // 即输即显的格内编辑由表格 widget 负责排版，不做源码列宽对齐
+      // （整表重排会让格内光标跳动）
+      const fromCell = u.transactions.some(tr => tr.annotation(tableCellEdit));
       if (u.docChanged) {
+        // 撤销/重做不改表格源码排版（重排会让历史里的内容「复活」，撤销失效）
+        const fromHistory = u.transactions.some(tr =>
+          tr.isUserEvent("undo") || tr.isUserEvent("redo"));
+        if (fromCell || fromHistory) {
+          this.clearTimer();
+          this.prevTable = null;
+          return;
+        }
         // 记录当前表格；仅空光标（单点）时安排自动对齐
         const t = sel.empty ? findTableAt(view.state, sel.head) : null;
         this.prevTable = t ? { from: t.from, to: t.to } : null;
@@ -770,6 +782,16 @@ const tableAutoFormatPlugin = ViewPlugin.fromClass(
   },
 );
 
+/**
+ * 光标停在即输即显表格的格内编辑器上：Enter/Tab 归格内编辑器，
+ * 不能让源码级的插行/换格逻辑接管（否则表格会被改坏）。
+ */
+function cellEdit(view: EditorView): boolean {
+  const el = view.contentDOM.ownerDocument.activeElement as any;
+  const tile = el && typeof el.cmTile === "object" ? el.cmTile : null;
+  return !!(tile && typeof tile.isWidget === "function" && tile.isWidget());
+}
+
 /** 表格编辑扩展：悬浮工具条（鼠标）+ 快捷键（Prec.highest 压过 indentWithTab / 默认键位） */
 export function tableEditing(): Extension {
   return [
@@ -778,9 +800,9 @@ export function tableEditing(): Extension {
     Prec.highest(
       keymap.of([
         // Tab 导航前先对齐整表（Advanced Tables 行为）；再按新文档重新定位单元格
-        { key: "Tab", run: (v: EditorView) => { formatTableAt(v); return tableNavigate(v, 1); } },
-        { key: "Shift-Tab", run: (v: EditorView) => { formatTableAt(v); return tableNavigate(v, -1); } },
-        { key: "Enter", run: (v: EditorView) => tableEnter(v) },
+        { key: "Tab", run: (v: EditorView) => cellEdit(v) ? false : (formatTableAt(v), tableNavigate(v, 1)) },
+        { key: "Shift-Tab", run: (v: EditorView) => cellEdit(v) ? false : (formatTableAt(v), tableNavigate(v, -1)) },
+        { key: "Enter", run: (v: EditorView) => !cellEdit(v) && tableEnter(v) },
         { key: "Alt-Shift-f", run: (v: EditorView) => formatTableAt(v) },
         { key: "Alt-ArrowUp", run: (v: EditorView) => insertRow(v, "above") },
         { key: "Alt-ArrowDown", run: (v: EditorView) => insertRow(v, "below") },

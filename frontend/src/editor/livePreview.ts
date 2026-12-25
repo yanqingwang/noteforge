@@ -10,9 +10,9 @@ import { syntaxTree } from "@codemirror/language";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { RangeSet } from "@codemirror/state";
 import { StateField, type EditorState, type Extension } from "@codemirror/state";
-import type { SyntaxNodeRef } from "@lezer/common";
 import { highlightCode } from "./highlight";
 import { splitWikilink } from "./wikilink";
+import { LiveTableWidget, cellAtPos, firstCellAt, parseTable } from "./liveTable";
 
 // ── Widgets ─────────────────────────────────────────────────────────
 
@@ -173,113 +173,7 @@ const embedImageRe = /!\[\[([^\]\n]+?)\]\]/g;
 const mdImageRe = /!\[([^\]\n]*)\]\(\s*([^)\s]+?)(?:\s+"[^"]*")?\s*\)/g;
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
 
-/** 表格单元格的源码定位信息 */
-interface CellTarget { from: number; to: number }
-
-/** 表格渲染数据：列对齐、每格文本与源码位置 */
-interface TableRenderData {
-  aligns: Array<"left" | "center" | "right">;
-  rows: CellTarget[][];
-}
-
-/** 解析表格节点 → 对齐 / 单元格文本 / 源码区间 */
-function parseTableNode(state: EditorState, node: SyntaxNodeRef): TableRenderData | null {
-  const firstLine = state.doc.lineAt(node.from).number;
-  const lastLine = state.doc.lineAt(node.to).number;
-  if (lastLine - firstLine < 2) return null;
-
-  const delimLine = state.doc.line(firstLine + 1);
-  if (!isDelimRow(delimLine.text)) return null;
-  const delimSpans = tableCells(delimLine.text);
-  if (!delimSpans) return null;
-  const aligns: Array<"left" | "center" | "right"> = delimSpans.map((seg) => {
-    const raw = delimLine.text.slice(seg.start, seg.end);
-    return raw.startsWith(":") && raw.endsWith(":")
-      ? "center" : raw.endsWith(":") ? "right" : "left";
-  });
-
-  const rows: CellTarget[][] = [];
-  for (let lineNo = firstLine; lineNo <= lastLine; lineNo++) {
-    if (lineNo === firstLine + 1) continue;
-    const line = state.doc.line(lineNo);
-    const spans = tableCells(line.text);
-    if (!spans) return null;
-    rows.push(spans.map((seg) => ({
-      from: line.from + seg.start,
-      to: line.from + seg.end,
-    })));
-  }
-  if (!rows.length) return null;
-  return { aligns, rows };
-}
-
-/** live 模式下始终渲染成真正的 <table>（按列对齐），点击单元格定位到源码 */
-class LiveTableWidget extends WidgetType {
-  data: TableRenderData;
-  constructor(data: TableRenderData) { super(); this.data = data; }
-  eq(other: LiveTableWidget) {
-    if (this.data.rows.length !== other.data.rows.length) return false;
-    if (this.data.aligns.join() !== other.data.aligns.join()) return false;
-    for (let r = 0; r < this.data.rows.length; r++) {
-      const a = this.data.rows[r], b = other.data.rows[r];
-      if (a.length !== b.length) return false;
-      for (let c = 0; c < a.length; c++) {
-        if (a[c].from !== b[c].from || a[c].to !== b[c].to) return false;
-      }
-    }
-    return true;
-  }
-  toDOM(view: EditorView) {
-    const state = view.state;
-    const wrap = document.createElement("div");
-    wrap.className = "lp-live-table";
-    const table = document.createElement("table");
-    const thead = document.createElement("thead");
-    const tbody = document.createElement("tbody");
-    this.data.rows.forEach((cells, rowIndex) => {
-      const tr = document.createElement("tr");
-      for (let colIndex = 0; colIndex < this.data.aligns.length; colIndex++) {
-        const cell = cells[colIndex];
-        const el = document.createElement(rowIndex === 0 ? "th" : "td");
-        el.setAttribute("data-align", this.data.aligns[colIndex] ?? "left");
-        el.setAttribute("data-cell-row", String(rowIndex));
-        el.setAttribute("data-cell-col", String(colIndex));
-        const raw = cell ? state.sliceDoc(cell.from, cell.to) : "";
-        el.textContent = raw.includes("\\|") ? raw.replace(/\\\|/g, "|") : raw;
-        tr.appendChild(el);
-      }
-      if (rowIndex === 0) thead.appendChild(tr); else tbody.appendChild(tr);
-    });
-    table.append(thead, tbody);
-    wrap.appendChild(table);
-    wrap.addEventListener("click", (event) => {
-      const target = (event.target as HTMLElement).closest("[data-cell-row]") as HTMLElement | null;
-      if (!target) return;
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    wrap.addEventListener("mousedown", (event) => {
-      const target = (event.target as HTMLElement).closest("[data-cell-row]") as HTMLElement | null;
-      if (!target) return;
-      event.preventDefault();
-      const row = Number(target.dataset.cellRow);
-      const col = Number(target.dataset.cellCol);
-      const cell = this.data.rows[row]?.[col];
-      if (!cell) return;
-      setTimeout(() => {
-        view.dispatch({
-          selection: { anchor: Math.min(cell.to, view.state.doc.length) },
-          scrollIntoView: true,
-        });
-        view.focus();
-      }, 0);
-    });
-    return wrap;
-  }
-  ignoreEvent() { return true; }
-}
-
-/** 块级装饰必须由 StateField 提供（ViewPlugin 提供会触发 CM6 RangeError 白屏） */
+/** 表格块装饰：整表渲染成可编辑的 <table> widget（见 liveTable.ts） */
 function buildTableBlocks(state: EditorState): DecorationSet {
   const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
   syntaxTree(state).iterate({
@@ -287,70 +181,45 @@ function buildTableBlocks(state: EditorState): DecorationSet {
     to: state.doc.length,
     enter: (node) => {
       if (node.name !== "Table" || node.from === node.to) return;
-      const firstLine = state.doc.lineAt(node.from).number;
-      const lastLine = state.doc.lineAt(node.to).number;
-      const from = state.doc.line(firstLine).from;
-      const to = state.doc.line(lastLine).to;
-      const data = parseTableNode(state, node);
+      const data = parseTable(state, node);
       if (!data) return;
-      decos.push({ from, to, deco: Decoration.replace({ widget: new LiveTableWidget(data), block: true }) });
+      const sel = state.selection.main;
+      // 光标在表格 widget 里时编辑器光标不一定会落在源码格内（例如刚加行、
+      // 或点在 widget 空白处），所以选区只要落在整表区间内就算在表内
+      const focus = cellAtPos(data, sel.head)
+        ?? (sel.head >= data.from && sel.head <= data.to
+          ? firstCellAt(data, sel.head)
+          : null);
+      const texts = data.lines.map((line) => {
+        const out: string[] = [];
+        for (let c = 0; c < data.cols; c++) {
+          const cell = line.cells[c];
+          out.push(cell ? state.sliceDoc(cell.from, cell.to).replace(/\\\|/g, "|") : "");
+        }
+        return out;
+      });
+      decos.push({
+        from: data.from,
+        to: data.to,
+        deco: Decoration.replace({ widget: new LiveTableWidget(data, focus, texts, data.from), block: true }),
+      });
     },
   });
   return RangeSet.of(decos.map(d => d.deco.range(d.from, d.to)), true);
 }
 
-/** 给块级表格装饰一个稳定的字段；普通装饰仍由 ViewPlugin 提供 */
+/**
+ * 块级表格装饰的稳定字段：文档/光标变化时重建，widget 的 eq/updateDOM
+ * 负责复用旧 DOM —— 光标与输入法组合不会被重建打断。
+ */
 export const liveTableField = StateField.define<DecorationSet>({
   create: (state) => buildTableBlocks(state),
   update(value, tr) {
-    if (tr.docChanged) return buildTableBlocks(tr.state);
-    return value.map(tr.changes);
+    if (tr.docChanged || tr.selection) return buildTableBlocks(tr.state);
+    return value;
   },
   provide: (field) => EditorView.decorations.from(field),
 });
-
-/** 一行是否是表格行（去掉缩进后以 | 开头或结尾、且含 |） */
-function isTableRowText(text: string): boolean {
-  const t = text.trim();
-  return t.includes("|") && (t.startsWith("|") || t.endsWith("|"));
-}
-
-/** 单元格内容的 [start,end) 区间（相对行首，不含两侧空白与竖线） */
-function tableCells(text: string): Array<{ start: number; end: number }> | null {
-  if (!isTableRowText(text)) return null;
-  const out: Array<{ start: number; end: number }> = [];
-  let segStart = 0;
-  const pipes = pipesOf(text);
-  for (const p of pipes) {
-    if (p === 0) { segStart = 1; continue; }         // 行首竖线
-    let s = segStart, e = p;
-    while (s < e && (text[s] === " " || text[s] === "\t")) s++;
-    while (e > s && (text[e - 1] === " " || text[e - 1] === "\t")) e--;
-    if (e > s) out.push({ start: s, end: e });
-    segStart = p + 1;
-  }
-  if (text.slice(segStart).trim() !== "") {
-    let s = segStart, e = text.length;
-    while (e > s && (text[e - 1] === " ")) e--;
-    out.push({ start: s, end: e });
-  }
-  return out;
-}
-
-/** 未转义竖线位置 */
-function pipesOf(text: string): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === "|" && (i === 0 || text[i - 1] !== "\\")) out.push(i);
-  }
-  return out;
-}
-
-/** 是否是对齐行（| --- | :---: | ---: |） */
-function isDelimRow(text: string): boolean {
-  const t = text.trim();
-  return t.includes("-") && /^[\s|:-]*-[\s|:-]*$/.test(t);
-}
 
 /** 一个选区（空选区的 from === to 表示光标）。 */
 export interface SelRange { from: number; to: number }
@@ -412,13 +281,18 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
         if (heading) {
           const level = heading[1];
           add(node.from, node.from, Decoration.line({ class: `lp-heading lp-h${level}` }));
-          if (!lineFocused(node.from, node.to)) {
-            // 隐藏行首 "### " 标记
-            const line = lineOf(node.from);
-            const markLen = line.text.match(/^#{1,6}\s/)?.[0].length ?? 0;
-            if (markLen > 0) {
-              add(node.from, node.from + markLen, Decoration.replace({}));
-            }
+          // 只有光标落在行首 "#… " 标记内部时才回显源码；
+          // 光标在标题文字里（例如刚打开文档停在开头）保持渲染态
+          const line = lineOf(node.from);
+          const markLen = line.text.match(/^#{1,6}\s/)?.[0].length ?? 0;
+          // 光标紧贴行首（刚打开文档/在标记之前）不算「在标记内」，
+          // 否则首次打开文档时首行标题会露出 `#`
+          const markFrom = line.from + 1;
+          const inMark = selections.some(r => r.from === r.to
+            ? r.from >= markFrom && r.from < line.from + markLen
+            : r.from < line.from + markLen && r.to > markFrom);
+          if (markLen > 0 && !inMark) {
+            add(node.from, node.from + markLen, Decoration.replace({}));
           }
           return;
         }

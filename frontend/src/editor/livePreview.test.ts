@@ -182,4 +182,17 @@ describe("live 行内标记：只展开被触及的那一个", () => {
     expect(view.dom.querySelectorAll(".lp-wikilink").length).toBe(2);
     view.destroy();
   });
+
+  it("标题：光标停在行首（打开文档时）也隐藏 `#` 标记", () => {
+    const view = makeViewAt("# 标题\n\n正文\n", 0);
+    expect(view.dom.textContent).toContain("标题");
+    expect(view.dom.textContent).not.toContain("#");
+    view.destroy();
+  });
+
+  it("标题：光标落在 `#` 标记内 → 回显源码以便修改级别", () => {
+    const view = makeViewAt("# 标题\n\n正文\n", 1);
+    expect(view.dom.textContent).toContain("#");
+    view.destroy();
+  });
 });

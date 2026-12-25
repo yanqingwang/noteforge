@@ -134,7 +134,8 @@ describe("live preview 装饰", () => {
   it("focused line keeps raw marks (no hide) but keeps heading size", () => {
     const doc = "# 标题";
     const view = makeView(doc, { live: true });
-    // 光标在标题行内：## 不应被隐藏（DOM 里能看到 # 文本）
+    // 光标落在 "#" 标记内：标记回显源码，便于改标题级别
+    view.dispatch({ selection: { anchor: 1 } });
     expect(view.state.doc.toString()).toBe(doc);
     const text = (view.contentDOM.querySelector(".cm-line") as HTMLElement).textContent || "";
     expect(text).toContain("#");
