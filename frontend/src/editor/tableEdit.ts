@@ -51,6 +51,15 @@ export interface TableInfo {
   canDeleteRow: boolean;
 }
 
+/**
+ * widget 里的行号（`data.lines` 下标，0 = 表头，不含对齐行）→ rows 下标。
+ * rows 含对齐行：表头是 rows[0]，数据行 r（r >= 1）是 rows[r + 1]。
+ */
+export function rowsIndexFromWidgetRow(t: TableInfo, row: number): number {
+  if (row <= 0) return 0;
+  return Math.min(row + 1, t.rows.length - 1);
+}
+
 const DELIM_ONLY = /^[\s|:-]*-[\s|:-]*$/;
 
 function isRowText(text: string): boolean {
@@ -207,7 +216,7 @@ function tableAt(view: EditorView, grid?: GridRef): TableInfo | null {
   // 按正在编辑的 live 表格兜底定位（只按表格本身，不信 widget 里的焦点格）
   if (!t && grid) t = liveTable(view);
   if (t && grid) {
-    t.rowIndex = Math.min(grid.row, t.rows.length - 1);
+    t.rowIndex = rowsIndexFromWidgetRow(t, grid.row);
     t.colIndex = Math.min(grid.col, t.colCount - 1);
   }
   return t;
@@ -741,7 +750,7 @@ class TableFloater {
     // 格内编辑时列号以正在编辑的格为准（源码光标固定在表头行）
     const grid = liveGridAt(view);
     if (grid) {
-      t.rowIndex = Math.min(grid.row, t.rows.length - 1);
+      t.rowIndex = rowsIndexFromWidgetRow(t, grid.row);
       t.colIndex = Math.min(grid.col, t.colCount - 1);
     }
     for (const sync of this.syncs) sync(t, view);

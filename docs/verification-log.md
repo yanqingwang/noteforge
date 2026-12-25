@@ -510,4 +510,15 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 修法 | `mathBoundsField`（StateField）记录每个公式块的 `from/to` 与可编辑正文区间；`blockClickFix`（mousedown 处理器）在落点不在正文里时，用 `requestAnimationFrame` 延迟一帧把选区重定向到正文首个非空白字符，绕过 CM6 后续的光标覆盖 |
 | 验证 | ✅ Chromium 实测：在公式块内部任意位置（中部、底部、收尾行、首行下方）点击，均不露出 `$$`；光标落在 `E = mc^2` 正文上 |
 | 回归 | ✅ 475 tests / 35 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；新增 4 条 `contentPos` / `hiddenSourcePos` 单元测试 |
-| harness 限制 | Chromium harness 里表格单元格点击后选区固定在文档开头（CM6 块级 widget 的 mousedown 处理与 widget 自己的 `focusCell` 在 headless 环境下冲突）；基线版本行为一致，不是本次改动引入；安装版 `inst-v9.png` / `inst-v10.png` 已确认表格外观正常，中文输入/Tab/增删行列在之前的 harness 测试里通过 |
+| 表格回归（Chromium 实测） | ✅ 点正文格后 `document.activeElement` 就是该格、`contenteditable="true"`；直接键入写回源码；Tab 跳下一格、末格 Tab 自动加行；中文 composition 写回源码；`Meta+z` 撤销恢复原值（需编辑器装 `history()`）；`data-align` 为 left/center/right，表格里不出现管道符 |
+| 说明 | 格内编辑时 CM 选区按设计同步到表头行首（`syncEditorCursor`），所以「选区在 0」不代表没进格；判焦点要看 `activeElement` |
+
+### 表格工具条行号错位（同日第五轮）
+
+| 检查项 | 结果 |
+|---|---|
+| 问题 | 点第一条数据行再按工具条 `－行` 无反应；`＋行↑`/`－列` 在首行时也会错位 |
+| 根因 | widget 的 `data-cell-row` 是 `data.lines` 下标（0=表头、不含对齐行），而 `tableEdit` 的 `TableInfo.rows` 含对齐行；`tableAt()` / `update()` 直接拿 widget 行号赋给 `t.rowIndex`，少算 1 行 |
+| 修法 | 新增 `rowsIndexFromWidgetRow()` 做换算（表头→0，数据行 r→r+1），`tableAt()` 与 `update()` 统一走它 |
+| 验证 | ✅ 首行删行、中间行删行、删第 2 列、`＋行↑`、表头拖拽列宽（464→584）都正确改动源码；拖拽后再编辑其他格宽度不被覆盖 |
+| 回归 | ✅ 新增 2 条测试（按 grid 行号删首行数据、换算函数）；`tableEdit.test.ts` 36 条全过 |

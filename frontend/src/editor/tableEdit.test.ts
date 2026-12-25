@@ -9,7 +9,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
 import { findTableAt, insertRow, deleteRow, insertCol, deleteCol, tableNavigate, tableEnter,
-         columnAlignAt, setColumnAlign, cycleColumnAlign } from "./tableEdit";
+         columnAlignAt, setColumnAlign, cycleColumnAlign, rowsIndexFromWidgetRow } from "./tableEdit";
 
 const TABLE = [
   "| 列A | 列B |",
@@ -122,6 +122,26 @@ describe("deleteRow（删行）", () => {
     const view = makeView(TABLE);
     place(view, "| 列A | 列B |", 0, 0);
     expect(deleteRow(view)).toBe(false);
+    view.destroy();
+  });
+
+  it("按 live 格行号（grid）删除第一条数据行", () => {
+    const view = makeView(TABLE);
+    place(view, "| 列A | 列B |", 0, 0);
+    // live 表格里 grid.row = 1 是第一条数据行（0 = 表头）
+    expect(deleteRow(view, { row: 1, col: 0 })).toBe(true);
+    expect(view.state.doc.toString().split("\n")).toEqual([
+      "| 列A | 列B |", "| --- | --- |", "| 3 | 4 |",
+    ]);
+    view.destroy();
+  });
+
+  it("rowsIndexFromWidgetRow：widget 行号（含表头）→ rows 下标（含对齐行）", () => {
+    const view = makeView(TABLE);
+    const t = findTableAt(view.state, 0)!;
+    expect(rowsIndexFromWidgetRow(t, 0)).toBe(0);   // 表头
+    expect(rowsIndexFromWidgetRow(t, 1)).toBe(2);   // 第一条数据行
+    expect(rowsIndexFromWidgetRow(t, 2)).toBe(3);   // 第二条数据行
     view.destroy();
   });
 });
