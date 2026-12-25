@@ -454,6 +454,24 @@ export const lpThemeStyles = (dark: boolean) => {
       margin: "0", overflowX: "auto", display: "block",
     },
     // ── 表格（live 模式渲染成表格外观，光标行回显源码）──
+    ".lp-live-table": {
+      display: "inline-block", maxWidth: "100%", overflowX: "auto",
+      margin: "4px 0", cursor: "text",
+    },
+    ".lp-live-table table": {
+      borderCollapse: "collapse", fontFamily: "inherit", fontSize: "1em",
+      lineHeight: "1.6", tableLayout: "auto",
+    },
+    ".lp-live-table th, .lp-live-table td": {
+      border: `1px solid ${p.tableBorder}`, padding: "3px 10px",
+      textAlign: "left", whiteSpace: "pre-wrap", wordBreak: "break-word",
+    },
+    ".lp-live-table th": {
+      fontWeight: 600, background: p.codeBg,
+    },
+    '.lp-live-table [data-align="center"]': { textAlign: "center" },
+    '.lp-live-table [data-align="right"]': { textAlign: "right" },
+    ".lp-live-table td:hover": { background: p.tableHoverBg },
     ".lp-trow": {
       fontFamily: "inherit", fontSize: "1em",
       padding: "3px 0", lineHeight: "1.6",

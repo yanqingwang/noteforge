@@ -89,6 +89,8 @@ function App() {
   // 右侧栏（Obsidian right sidebar 语义）：插件 dock 视图挂这里，参与 flex 布局
   const [rightDockVisible, setRightDockVisible] = useState(false);
   const rightDockRef = useRef<HTMLDivElement | null>(null);
+  // 左侧图标条：Obsidian 插件 addRibbonIcon 的落点
+  const ribbonRef = useRef<HTMLDivElement | null>(null);
   // ── M6：大纲 / 主题 / 定时同步 ──
   const [sidebarMode, setSidebarMode] = useState<"files" | "outline" | "tags">("files");
   const [outlineItems, setOutlineItems] = useState<OutlineItem[]>([]);
@@ -208,6 +210,7 @@ function App() {
         // 右侧栏容器：dock 视图挂这里（flex 布局，不覆盖中间区）
         rightDockContainer: () => rightDockRef.current,
         setRightDockVisible: (v: boolean) => setRightDockVisible(v),
+        ribbonContainer: () => ribbonRef.current,
       }).catch((e) => console.warn("[plugin] 加载失败", e));
       dispatch({ type: 'SET_STATUS', text: `已打开: ${path} (${tree.filter(f => !f.is_dir).length} 文件)` } as any);
       refreshTags();
@@ -660,6 +663,7 @@ function App() {
           <div title="插件工具（命令 / 视图）">
             <DropdownMenu label={<Icon as={Puzzle} size={17} />} items={[...toolsMenu, ...pluginToolsMenu]} />
           </div>
+          <div ref={ribbonRef} className="nf-plugin-ribbon" />
           <div className="nf-spacer" />
           <button className="nf-rail-btn" title="插件管理 / 市场…" onClick={() => setPluginSettingsOpen(true)}><Icon as={Blocks} size={17} /></button>
           <button className="nf-rail-btn" title="设置" onClick={() => setSettingsOpen(true)}><Icon as={Settings} size={17} /></button>

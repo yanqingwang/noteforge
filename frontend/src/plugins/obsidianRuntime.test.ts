@@ -23,6 +23,7 @@ class Demo extends obsidian.Plugin {
     this.addSettingTab(new (class extends obsidian.PluginSettingTab {
       display() { this.containerEl.textContent = "demo settings"; }
     })(this.app, this));
+    this.addRibbonIcon("star", "Demo 图标", () => {});
     this.registerEditorExtension({ name: "demo-ext" });
   }
 }
@@ -197,6 +198,28 @@ describe("obsidianRuntime 集成", () => {
     expect(host.textContent ?? "").toContain("demo view body");
     obsidianRuntime.dispose();
     host.remove();
+  });
+
+  it("addRibbonIcon 挂到左侧图标条，并在插件重载/卸载后清理", async () => {
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    const ribbon = document.createElement("div");
+    document.body.appendChild(ribbon);
+    const initOpts = {
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+      ribbonContainer: () => ribbon,
+    };
+    await obsidianRuntime.init(initOpts);
+    expect(ribbon.querySelectorAll(".nf-plugin-ribbon-icon").length).toBe(1);
+
+    mocks.files = { ...FILES, ".obsidian/community-plugins.json": JSON.stringify([]) };
+    await obsidianRuntime.reload();
+    expect(ribbon.querySelectorAll(".nf-plugin-ribbon-icon").length).toBe(0);
+
+    obsidianRuntime.dispose();
+    ribbon.remove();
   });
 
   it("openView(area=main) 渲染进主区容器，且不与停靠区容器互相覆盖", async () => {

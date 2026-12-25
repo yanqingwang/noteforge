@@ -58,6 +58,11 @@ export interface RuntimeOptions {
   rightDockContainer?: () => HTMLElement | null;
   /** 右侧栏显隐回调（有视图打开时显示，全部关闭时隐藏） */
   setRightDockVisible?: (visible: boolean) => void;
+  /**
+   * 左侧图标条（Obsidian ribbon）挂载点（同步 getter）。
+   * 不提供时 addRibbonIcon 会落到游离的 workspace.containerEl 上，图标不可见。
+   */
+  ribbonContainer?: () => HTMLElement | null;
 }
 
 class ObsidianRuntime {
@@ -507,6 +512,7 @@ class ObsidianRuntime {
         workspaceHooks: {
           activeFile: opts.activeFile,
           openFile: opts.openFile,
+          ribbonContainer: opts.ribbonContainer,
           // 插件自己 setViewState 时，WorkspaceLeaf 会来这里要已挂载的容器
           getLeafContainer: (type) => this.containers.get(type)?.isConnected ? this.containers.get(type)! : null,
           editor: () => createEditorAdapter((editorBridge.view as never) ?? null),

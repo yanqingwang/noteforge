@@ -212,7 +212,10 @@ export abstract class PluginBase extends Component {
     el.title = title;
     setIcon(el, icon);
     el.addEventListener("click", callback as EventListener);
-    const host = (this.app as unknown as { workspace?: { containerEl?: HTMLElement } })?.workspace?.containerEl;
+    const ws = (this.app as unknown as {
+      workspace?: { containerEl?: HTMLElement; ribbonHost?: () => HTMLElement | null };
+    })?.workspace;
+    const host = ws?.ribbonHost?.() ?? ws?.containerEl;
     host?.appendChild(el);
     this.ribbonEls.push(el);
     return el;

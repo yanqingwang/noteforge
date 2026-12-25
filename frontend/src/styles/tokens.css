@@ -206,6 +206,26 @@
 }
 .nf-rail-btn:hover { background: var(--nf-hover); color: var(--nf-text); }
 
+/* 插件的 addRibbonIcon 落点：与左侧图标栏按钮同尺寸 */
+.nf-plugin-ribbon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.nf-plugin-ribbon-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nf-muted);
+  text-decoration: none;
+}
+.nf-plugin-ribbon-icon:hover { background: var(--nf-hover); color: var(--nf-text); }
+
 /* 侧栏页签 */
 .nf-sidebar-tabs {
   display: flex;

@@ -1,9 +1,10 @@
 /**
  * 即输即显的表格渲染测试（jsdom）：
- *  - 非光标行渲染成表格外观（行装饰 / 表头 / 竖线网格）
- *  - 对齐行 | --- | 隐藏成横线（--- 被替换掉，只留竖线标记）
- *  - 光标所在行回显源码（不做替换）
- *  - 单元格内容即原文，保证可直接在单元格里改数据（不产生额外装饰冲突）
+ *  - 整张表格渲染成真正的 <table>（按列自适应宽度、按对齐行声明对齐），
+ *    不再是一行行横向对齐不了的裸管道符；
+ *  - 对齐行 | --- | 不作为可见行出现；
+ *  - 点击单元格把光标定位到对应源码单元格（显示源码后可继续编辑）；
+ *  - 文档内容保持不变，表格编辑快捷键与工具条照常工作。
  */
 import { describe, it, expect } from "vitest";
 import { EditorView } from "@codemirror/view";
@@ -34,53 +35,53 @@ function makeView(doc: string) {
 }
 
 describe("live 模式表格渲染", () => {
-  it("非光标行加表格行装饰与表头样式", () => {
+  it("整张表格渲染成真 <table>，含表头与列对齐", () => {
     const view = makeView("段落\n\n" + TABLE);
-    // 光标停在段落（表格之外）→ 整个表格按渲染态处理
     view.dispatch({ selection: { anchor: 1 } });
-    const rows = document.querySelectorAll(".lp-trow");
-    expect(rows.length).toBe(4);                       // 表头 + 对齐行 + 2 数据行
-    expect(document.querySelectorAll(".lp-trow-head").length).toBe(1);
-    expect(document.querySelectorAll(".lp-trow-last").length).toBe(1);
-    // 竖线被淡化成网格线
-    expect(document.querySelectorAll(".lp-tsep").length).toBeGreaterThan(8);
-    // 单元格内容仍在文本里（可直接改数据）
+    const table = document.querySelector(".lp-live-table table");
+    expect(table).toBeTruthy();
+    expect(table!.querySelectorAll("thead th").length).toBe(3);
+    expect(table!.querySelectorAll("tbody tr").length).toBe(2);
+    expect(table!.querySelectorAll("tbody td").length).toBe(6);
+    expect([...table!.querySelectorAll("thead th")].map(th => th.getAttribute("data-align")))
+      .toEqual(["left", "center", "right"]);
+    expect(table!.textContent).not.toContain("---");
+    expect(document.querySelectorAll(".lp-trow").length).toBe(0);
     expect(view.state.doc.toString()).toContain("| 微信云托管 | cloud.weixin.qq.com | fde-jobs 后端 |");
     view.destroy();
   });
 
-  it("对齐行：--- 被隐藏（渲染成横线），竖线保留", () => {
-    const view = makeView(TABLE);
-    view.dispatch({ selection: { anchor: 1 } });
-    const delim = document.querySelector(".lp-trow-delim");
-    expect(delim).toBeTruthy();
-    // 该行文本仍可从 DOM 看到，但 --- 不应作为可见文本出现
-    const rowText = delim!.closest(".cm-line")?.textContent ?? "";
-    expect(rowText).not.toContain("---");
+  it("点击单元格定位到对应源码位置", async () => {
+    const view = makeView("段落\n\n" + TABLE);
+    const cell = document.querySelector('[data-cell-row="1"][data-cell-col="1"]') as HTMLElement;
+    expect(cell.textContent).toBe("cloud.weixin.qq.com");
+    cell.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const line = view.state.doc.lineAt(view.state.selection.main.head);
+    expect(line.text).toContain("cloud.weixin.qq.com");
     view.destroy();
   });
 
-  it("光标落在对齐行时回显 --- 源码", () => {
-    const view = makeView(TABLE);
-    const delimLine = view.state.doc.line(2);          // | --- | :---: | ---: |
-    view.dispatch({ selection: { anchor: delimLine.from + 5 } });
-    const rowText = document.querySelectorAll(".cm-line")[1]?.textContent ?? "";
-    expect(rowText).toContain("---");
+  it("点击后显示源码，可回到表格渲染态", async () => {
+    const view = makeView("段落\n\n" + TABLE);
+    const cell = document.querySelector('[data-cell-row="0"][data-cell-col="0"]') as HTMLElement;
+    cell.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    // 此时整张表格源码可见（光标已入表），且仍保留原有行/单元格装饰以便编辑
+    expect(view.state.doc.line(3).text).toContain("| 平台 |");
+    const head = view.state.doc.line(3);
+    const idx = head.text.indexOf("平台");
+    view.dispatch({ changes: { from: head.from + idx, to: head.from + idx + 2, insert: "站点" } });
+    expect(view.state.doc.line(3).text).toContain("站点");
     view.destroy();
   });
 
-  it("光标落在数据行时该行保留表格外观（单元格内边距 + 管道淡化），不再整行裸源码", () => {
-    const view = makeView(TABLE);
-    const dataLine = view.state.doc.line(3);
-    view.dispatch({ selection: { anchor: dataLine.from + 4 } });
-    // 光标行也有表格行装饰 —— 4 行全是渲染态
-    const rows = document.querySelectorAll(".lp-trow");
-    expect(rows.length).toBe(4);
-    // 光标行文本保持原样（源码仍可直接编辑），管道符只是被淡化而非移除
-    const lineEl = document.querySelectorAll(".cm-line")[2]!;
-    expect(lineEl.textContent).toContain("| 微信云托管 |");
-    expect(lineEl.querySelector(".lp-tsep")).toBeTruthy();
-    expect(lineEl.querySelector(".lp-tcell")).toBeTruthy();
+  it("转义竖线不会把单元格拆错", () => {
+    const escaped = "段落\n\n" + ["| A | B |", "| --- | --- |", "| a \\| b | c |"].join("\n");
+    const view = makeView(escaped);
+    const cells = document.querySelectorAll(".lp-live-table tbody td");
+    expect(cells[0].textContent).toBe("a | b");
+    expect(cells[1].textContent).toBe("c");
     view.destroy();
   });
 

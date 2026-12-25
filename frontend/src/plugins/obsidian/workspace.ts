@@ -43,6 +43,8 @@ export interface WorkspaceHooks {
   refreshEditor?(): void;
   /** MarkdownView.showSearch() 的宿主实现 */
   onSearchRequest?(replace?: boolean): void;
+  /** 宿主左侧图标条（Obsidian ribbon）挂载点；不提供时 addRibbonIcon 退回游离容器 */
+  ribbonContainer?(): HTMLElement | null;
 }
 
 export interface ViewState {
@@ -260,6 +262,11 @@ export class Workspace extends Events {
   /** MarkdownRenderer 需要拿到宿主才能渲染 markdown。 */
   getHost(): Host {
     return this.host;
+  }
+
+  /** 插件 addRibbonIcon 的落点（Obsidian 的 workspace.ribbonHost 语义） */
+  ribbonHost(): HTMLElement | null {
+    return this.hooks.ribbonContainer?.() ?? null;
   }
 
   getViewFactory(type: string): ((leaf: WorkspaceLeaf) => View) | undefined {

@@ -4,11 +4,11 @@
  * 规则：非光标所在行隐藏语法标记并渲染样式；光标行回显源码。
  * 语义渲染仍以 comrak 为准绳（preview/split pane），本插件只负责视觉。
  */
-import { ViewPlugin, Decoration, WidgetType } from "@codemirror/view";
+import { ViewPlugin, Decoration, WidgetType, EditorView } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import type { DecorationSet, EditorView, ViewUpdate } from "@codemirror/view";
+import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { RangeSet } from "@codemirror/state";
-import type { Extension } from "@codemirror/state";
+import { StateField, type EditorState, type Extension } from "@codemirror/state";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { highlightCode } from "./highlight";
 import { splitWikilink } from "./wikilink";
@@ -171,6 +171,154 @@ const wikilinkRe = /\[\[([^\]\n]+?)(?:\|([^\]\n]+))?\]\]/g;
 const embedImageRe = /!\[\[([^\]\n]+?)\]\]/g;
 const mdImageRe = /!\[([^\]\n]*)\]\(\s*([^)\s]+?)(?:\s+"[^"]*")?\s*\)/g;
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
+
+/** 表格单元格的源码定位信息（点击渲染态单元格时跳到这里编辑） */
+interface CellTarget { from: number; to: number }
+
+/** 表格渲染数据：列对齐、每格文本与源码位置 */
+interface TableRenderData {
+  aligns: Array<"left" | "center" | "right">;
+  rows: CellTarget[][];
+}
+
+/** 解析表格节点 → 对齐 / 单元格文本 / 源码区间 */
+function parseTableNode(state: EditorState, node: SyntaxNodeRef): TableRenderData | null {
+  const firstLine = state.doc.lineAt(node.from).number;
+  const lastLine = state.doc.lineAt(node.to).number;
+  if (lastLine - firstLine < 2) return null;
+
+  const delimLine = state.doc.line(firstLine + 1);
+  if (!isDelimRow(delimLine.text)) return null;
+  const delimSpans = tableCells(delimLine.text);
+  if (!delimSpans) return null;
+  const aligns: Array<"left" | "center" | "right"> = delimSpans.map((seg) => {
+    const raw = delimLine.text.slice(seg.start, seg.end);
+    return raw.startsWith(":") && raw.endsWith(":")
+      ? "center" : raw.endsWith(":") ? "right" : "left";
+  });
+
+  const rows: CellTarget[][] = [];
+  for (let lineNo = firstLine; lineNo <= lastLine; lineNo++) {
+    if (lineNo === firstLine + 1) continue;
+    const line = state.doc.line(lineNo);
+    const spans = tableCells(line.text);
+    if (!spans) return null;
+    rows.push(spans.map((seg) => ({
+      from: line.from + seg.start,
+      to: line.from + seg.end,
+    })));
+  }
+  if (!rows.length) return null;
+  return { aligns, rows };
+}
+
+/** 非光标表格 → 真正的 <table> 块级 widget（按列对齐），点击单元格定位到源码 */
+class LiveTableWidget extends WidgetType {
+  data: TableRenderData;
+  constructor(data: TableRenderData) { super(); this.data = data; }
+  eq(other: LiveTableWidget) {
+    if (this.data.rows.length !== other.data.rows.length) return false;
+    if (this.data.aligns.join() !== other.data.aligns.join()) return false;
+    for (let r = 0; r < this.data.rows.length; r++) {
+      const a = this.data.rows[r], b = other.data.rows[r];
+      if (a.length !== b.length) return false;
+      for (let c = 0; c < a.length; c++) {
+        if (a[c].from !== b[c].from || a[c].to !== b[c].to) return false;
+      }
+    }
+    return true;
+  }
+  toDOM(view: EditorView) {
+    const state = view.state;
+    const wrap = document.createElement("div");
+    wrap.className = "lp-live-table";
+    wrap.contentEditable = "false";
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const tbody = document.createElement("tbody");
+    this.data.rows.forEach((cells, rowIndex) => {
+      const tr = document.createElement("tr");
+      cells.forEach((cell, colIndex) => {
+        const el = document.createElement(rowIndex === 0 ? "th" : "td");
+        const align = this.data.aligns[colIndex] ?? "left";
+        el.setAttribute("data-align", align);
+        el.setAttribute("data-cell-row", String(rowIndex));
+        el.setAttribute("data-cell-col", String(colIndex));
+        const raw = state.sliceDoc(cell.from, cell.to);
+        el.textContent = raw.includes("\\|") ? raw.replace(/\\\|/g, "|") : raw;
+        tr.appendChild(el);
+      });
+      for (let colIndex = cells.length; colIndex < this.data.aligns.length; colIndex++) {
+        const el = document.createElement(rowIndex === 0 ? "th" : "td");
+        el.setAttribute("data-align", this.data.aligns[colIndex] ?? "left");
+        el.setAttribute("data-cell-row", String(rowIndex));
+        el.setAttribute("data-cell-col", String(colIndex));
+        tr.appendChild(el);
+      }
+      if (rowIndex === 0) thead.appendChild(tr); else tbody.appendChild(tr);
+    });
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    wrap.addEventListener("click", (event) => {
+      const target = (event.target as HTMLElement).closest("[data-cell-row]") as HTMLElement | null;
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    wrap.addEventListener("mousedown", (event) => {
+      const target = (event.target as HTMLElement).closest("[data-cell-row]") as HTMLElement | null;
+      if (!target) return;
+      event.preventDefault();
+      const row = Number(target.dataset.cellRow);
+      const col = Number(target.dataset.cellCol);
+      const cell = this.data.rows[row]?.[col];
+      if (!cell) return;
+      const editPos = Math.min(cell.to, view.state.doc.length);
+      setTimeout(() => {
+        view.dispatch({
+          selection: { anchor: Math.min(editPos, view.state.doc.length) },
+          scrollIntoView: true,
+        });
+        view.focus();
+      }, 0);
+    });
+    return wrap;
+  }
+  ignoreEvent() { return true; }
+}
+
+/** 块级装饰必须由 StateField 提供（ViewPlugin 提供会触发 CM6 RangeError 白屏） */
+function buildTableBlocks(state: EditorState): DecorationSet {
+  const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
+  syntaxTree(state).iterate({
+    from: 0,
+    to: state.doc.length,
+    enter: (node) => {
+      if (node.name !== "Table" || node.from === node.to) return;
+      const firstLine = state.doc.lineAt(node.from).number;
+      const lastLine = state.doc.lineAt(node.to).number;
+      const from = state.doc.line(firstLine).from;
+      const to = state.doc.line(lastLine).to;
+      for (const range of state.selection.ranges) {
+        if (range.to >= from && range.from <= to) return;
+      }
+      const data = parseTableNode(state, node);
+      if (!data) return;
+      decos.push({ from, to, deco: Decoration.replace({ widget: new LiveTableWidget(data), block: true }) });
+    },
+  });
+  return RangeSet.of(decos.map(d => d.deco.range(d.from, d.to)), true);
+}
+
+/** 给块级表格装饰一个稳定的字段；普通装饰仍由 ViewPlugin 提供 */
+export const liveTableField = StateField.define<DecorationSet>({
+  create: (state) => buildTableBlocks(state),
+  update(value, tr) {
+    if (tr.docChanged) return buildTableBlocks(tr.state);
+    return value.map(tr.changes);
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
 
 /**
  * 表格渲染（对标 Obsidian 编辑视图）：
@@ -533,7 +681,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
 
 /** Live preview 扩展：live 模式下启用，source/split 模式卸载 */
 export function livePreview(opts?: LivePreviewOpts): Extension {
-  return ViewPlugin.fromClass(
+  return [
+    liveTableField,
+    ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       constructor(view: EditorView) { this.decorations = buildDecorations(view, opts); }
@@ -544,6 +694,7 @@ export function livePreview(opts?: LivePreviewOpts): Extension {
       }
     },
     { decorations: (v) => v.decorations }
-  );
+    ),
+  ];
 }
 
