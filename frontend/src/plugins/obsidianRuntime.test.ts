@@ -222,6 +222,27 @@ describe("obsidianRuntime 集成", () => {
     ribbon.remove();
   });
 
+  it("ribbon 图标渲染为真实 SVG（插件只写 id 时不再退化成首字母方块）", async () => {
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    const ribbon = document.createElement("div");
+    document.body.appendChild(ribbon);
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+      ribbonContainer: () => ribbon,
+    });
+    const icon = ribbon.querySelector(".nf-plugin-ribbon-icon");
+    // 回归：内置图标表为空时，addRibbonIcon("star") 会退化成首字母方块，
+    // 叠加样式后表现为图标栏里一串「小字」，卸载插件后更明显。
+    expect(icon).not.toBeNull();
+    expect(icon!.querySelector("svg path")).not.toBeNull();
+    expect(icon!.querySelector(".nf-icon-fallback")).toBeNull();
+    obsidianRuntime.dispose();
+    ribbon.remove();
+  });
+
   it("openView(area=main) 渲染进主区容器，且不与停靠区容器互相覆盖", async () => {
     const { obsidianRuntime } = await import("./obsidianRuntime");
     const dockHost = document.createElement("div");

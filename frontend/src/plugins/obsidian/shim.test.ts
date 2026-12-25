@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { createMemoryHost } from "./types";
 import { createObsidianApi, OBSIDIAN_EXPORT_NAMES } from "./index";
 import { TFile, TFolder } from "./items";
-import { normalizePath, getAllTags, parseLinktext, Scope, debounce } from "./events";
+import { normalizePath, getAllTags, parseLinktext, Scope, debounce, setIcon } from "./events";
 import { getFrontMatterInfo, parseFrontMatterTags, parseFrontMatterAliases } from "./extra";
 import { moment } from "./request";
 import { evaluatePlugin } from "../loader";
@@ -29,6 +29,19 @@ function api() {
 }
 
 describe("文件句柄", () => {
+  it("setIcon 用内置 lucide 表渲染真实 SVG，未知图标才退化成首字母", () => {
+    const el = document.createElement("a");
+    // 社区插件常见的写法：只写 id，不调 addIcon
+    setIcon(el, "bot-message-square");
+    expect(el.querySelector("svg path")).not.toBeNull();
+    expect(el.querySelector(".nf-icon-fallback")).toBeNull();
+    expect(el.getAttribute("aria-label")).not.toBe("B");
+
+    const el2 = document.createElement("a");
+    setIcon(el2, "no-such-icon-xyz");
+    expect(el2.querySelector(".nf-icon-fallback")?.textContent).toBe("N");
+  });
+
   it("TFile 拆出 basename/extension", () => {
     const f = new TFile("a/b/笔记.md");
     expect(f.basename).toBe("笔记");

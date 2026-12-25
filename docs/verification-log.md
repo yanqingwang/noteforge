@@ -381,3 +381,47 @@
 2. callout 暂不显示类型图标，只显示类型徽标；折叠/展开（`[!note]-`）暂不支持。
 3. 行内数学为等宽/衬线字体呈现，不渲染 TeX。
 4. 安装版窗口的点击/按键注入需要系统「辅助功能/屏幕录制」授权，当前终端没有该权限，安装版验证依赖直接启动 + 窗口截图；交互级验证在生产构建页面完成。
+
+---
+
+# 验证日志 - 2026-12-26（七）：插件左侧图标栏（ribbon）修复
+
+## 现象
+
+卸载/重载插件后，左侧图标栏（`.nf-plugin-ribbon`）里出现一串「首字母小字」（B / R / C / M / S），
+真实图标不显示；重载期间图标还会短暂消失。用户把它描述为「插件工具栏显示不正确」。
+
+## 根因
+
+兼容层 `setIcon()` 只在插件调用过 `addIcon(id, svg)` 时才认识图标 id。社区插件绝大多数直接写
+lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`），兼容层的
+`ICONS` 表为空，于是退化成首字母方块 `nf-icon-fallback`，再叠上图标栏 30px 的固定尺寸，
+看起来就是一行小字。插件重载时整条图标栏被清空再重建，这段空白期放大了异常观感。
+
+`ws?.ribbonHost?.()` 本身是合法的可选调用，挂载点没有问题 —— 交接摘要里「方法被当成属性」的
+判断是错误的，已在回归测试里用真实 workspace 路径证伪。
+
+## 改动
+
+| 改动 | 文件 |
+|---|---|
+| 随包生成完整 lucide 图标表（2158 个 id，RTL 变体除外），`setIcon` 缺图标时按 id 取真 SVG | `plugins/obsidian/bundled-icons.ts`（生成物）、`plugins/obsidian/events.ts` |
+| `getIconIds()` 返回内置表 ∪ 插件 `addIcon` 注册的自定义图标 | `plugins/obsidian/extra.ts` |
+| `addRibbonIcon` 挂载点为空时退到游离容器，卸载时一并清理 | `plugins/obsidian/plugin.ts` |
+| 生成脚本（升级 lucide-react 后重跑） | `frontend/scripts/gen-plugin-icons.mjs` |
+| 回归测试：ribbon 图标必须是真 SVG、无首字母 fallback；`setIcon` 未知 id 才退化 | `plugins/obsidianRuntime.test.ts`、`plugins/obsidian/shim.test.ts` |
+
+## 验证结果
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ 456 tests / 35 files；`oxlint src` 0 告警；`tsc --noEmit` 0 错误；`vite build` 通过 |
+| 图标栏渲染（浏览器，6 个插件图标） | ✅ `#ribbon svg` 6 个、`.nf-icon-fallback` 0 个（`/private/tmp/nfshots/ribbon-fixed.png`） |
+| 安装版（`/private/tmp/nfvault2`，真实 6 插件） | ✅ 图标栏全部为真实图标，无小字残留（`/private/tmp/nfshots/inst-fixed3.png`） |
+| 打包安装 | ✅ `NoteForge.app` 14.02 MiB（+0.08 MiB），二进制内含 `index-BjYL8SmW.js` |
+
+## 已知限制
+
+1. 图标表体积：raw 486 KB / gzip 94 KB，安装包只增加 0.08 MiB；换来的是社区插件任意 lucide id 都能显示。
+2. 插件图标仍不经过 `addIcon` 校验：插件若写了一个 lucide 里不存在的 id，仍会退化成首字母方块（Obsidian 同行为）。
+3. 安装版窗口截图需要先把应用置前（`osascript ... set frontmost to true`），否则 WebView 不出帧。

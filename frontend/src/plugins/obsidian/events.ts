@@ -303,6 +303,7 @@ export const Platform = {
 /* ---------- setIcon / addIcon ---------- */
 
 import { ICONS } from "./icon-registry";
+import { BUNDLED_ICONS } from "./bundled-icons";
 
 /** 注册图标（内联 SVG path，Lucide 风格）。插件用 addIcon 自带图标。 */
 export function addIcon(id: string, svg: string): void {
@@ -310,7 +311,7 @@ export function addIcon(id: string, svg: string): void {
 }
 
 export function setIcon(el: HTMLElement, icon: string): void {
-  const svg = ICONS.get(icon);
+  const svg = ICONS.get(icon) ?? resolveBundledIcon(icon);
   if (svg) {
     el.innerHTML = svg;
     el.addClass?.("obsidian-icon");
@@ -321,6 +322,41 @@ export function setIcon(el: HTMLElement, icon: string): void {
   el.setAttribute("aria-label", icon);
   el.innerHTML = `<span class="nf-icon-fallback" aria-hidden="true">${escapeHtml(icon.slice(0, 1).toUpperCase())}</span>`;
   el.addClass?.("nf-icon-fallback-wrap");
+}
+
+/**
+ * 内置图标表的按需兜底：插件只写 id 不调 addIcon 时（大多数社区插件都这样），
+ * 从随包生成的 lucide 图标表里取真图标，
+ * 而不是退化成首字母方块 —— 卸载插件后残留的「小字」就是这些方块。
+ */
+function resolveBundledIcon(id: string): string | undefined {
+  const node = BUNDLED_ICONS[id];
+  if (!Array.isArray(node)) return undefined;
+  const svg = `<svg ${SVG_ATTRS}>${node.map((child) => renderIconNode(child) ?? "").join("")}</svg>`;
+  ICONS.set(id, svg);
+  return svg;
+}
+
+const SVG_ATTRS =
+  'xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+
+type IconNodeLike = [string, Record<string, unknown>, IconNodeLike[]?];
+
+function renderIconNode(node: readonly unknown[]): string | undefined {
+  const [name, attrs, children] = node as IconNodeLike;
+  if (typeof name !== "string") return undefined;
+  const a = attrs && typeof attrs === "object" ? attrs : {};
+  const body = (Array.isArray(children) ? children : [])
+    .map((child) => renderIconNode(child) ?? "")
+    .join("");
+  // 标签名白名单 + 属性转义：图标数据来自随包的 lucide 表，走这里只为防脏数据
+  if (!/^[a-z][a-z0-9]*$/i.test(name)) return undefined;
+  const props = Object.entries(a)
+    .filter(([k]) => k !== "key")
+    .map(([k, v]) => `${k}="${escapeHtml(String(v))}"`)
+    .join(" ");
+  return `<${name}${props ? ` ${props}` : ""}>${body}</${name}>`;
 }
 
 export function escapeHtml(s: string): string {

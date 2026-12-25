@@ -8,6 +8,7 @@
 import { StateField } from "@codemirror/state";
 import { Component, Scope, escapeHtml, setIcon } from "./events";
 import { ICONS } from "./icon-registry";
+import { BUNDLED_ICONS } from "./bundled-icons";
 import { base64ToBytes, bytesToBase64 } from "./types";
 import { EditableFileView, MarkdownView, Workspace } from "./workspace";
 import { Modal, SearchComponent, Setting } from "./ui";
@@ -40,7 +41,8 @@ export const apiVersion = "1.9.0";
 
 /** 列出所有已注册的图标 id（Obsidian API）。 */
 export function getIconIds(): string[] {
-  return [...ICONS.keys()];
+  // 内置 lucide 表 + 插件 addIcon 注册的自定义图标，与 Obsidian 的合并语义一致
+  return [...new Set([...ICONS.keys(), ...Object.keys(BUNDLED_ICONS)])];
 }
 
 /** 取图标的 DOM 元素。 */

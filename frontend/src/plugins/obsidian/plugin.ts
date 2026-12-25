@@ -69,6 +69,7 @@ export abstract class PluginBase extends Component {
   private nfCommands: Command[] = [];
   private settingTabs: unknown[] = [];
   private ribbonEls: HTMLElement[] = [];
+  private ribbonFallback: HTMLElement | null = null;
   private statusBarEls: HTMLElement[] = [];
   private disposers: Array<() => void> = [];
   private dataCache: unknown = null;
@@ -104,6 +105,7 @@ export abstract class PluginBase extends Component {
     this.disposers = [];
     for (const el of this.ribbonEls) el.remove();
     this.ribbonEls = [];
+    this.ribbonFallback = null;
     for (const el of this.statusBarEls) el.remove();
     this.statusBarEls = [];
     this.nfCommands = [];
@@ -212,13 +214,26 @@ export abstract class PluginBase extends Component {
     el.title = title;
     setIcon(el, icon);
     el.addEventListener("click", callback as EventListener);
+    // ribbonHost 是 workspace 上的方法，取到的是**图标条元素**而不是函数本身。
+    // 宿主图标条不在文档里时退回 workspace.containerEl，再不行就游离挂载。
     const ws = (this.app as unknown as {
       workspace?: { containerEl?: HTMLElement; ribbonHost?: () => HTMLElement | null };
     })?.workspace;
-    const host = ws?.ribbonHost?.() ?? ws?.containerEl;
-    host?.appendChild(el);
+    const ribbon = typeof ws?.ribbonHost === "function" ? ws.ribbonHost() : null;
+    const fallback = ws?.containerEl && ws.containerEl.isConnected ? ws.containerEl : null;
+    (ribbon ?? fallback ?? this.ribbonFallbackEl()).appendChild(el);
     this.ribbonEls.push(el);
     return el;
+  }
+
+  /** 宿主没有可用挂载点时的游离容器：图标至少还能被查到，卸载时照常清理。 */
+  private ribbonFallbackEl(): HTMLElement {
+    if (!this.ribbonFallback) {
+      this.ribbonFallback = document.createElement("div");
+      this.ribbonFallback.addClass?.("nf-plugin-ribbon");
+      this.ribbonFallback.setAttribute("hidden", "");
+    }
+    return this.ribbonFallback;
   }
 
   addStatusBarItem(): HTMLElement {
