@@ -434,6 +434,8 @@ export const lpThemeStyles = (dark: boolean) => {
     ".lp-h4": { fontSize: "1.2em" },
     ".lp-h5": { fontSize: "1.1em" },
     ".lp-h6": { fontSize: "1em", color: p.h6 },
+    // setext 标题的下划线行：内容已并进标题行，整行不占高度
+    ".lp-heading-underline": { height: "0px" },
     ".lp-bold": { fontWeight: 700 },
     ".lp-italic": { fontStyle: "italic" },
     ".lp-del": { textDecoration: "line-through", color: p.del },

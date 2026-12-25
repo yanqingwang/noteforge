@@ -297,6 +297,19 @@ describe("live 模式：其余源码标记也不外露", () => {
     view.destroy();
   });
 
+  it("缩进标题与 setext 标题同样隐藏源码标记", () => {
+    const doc = "   ## 缩进标题\n\nSetext 标题\n==========\n\n尾\n";
+    const view = mk(doc, doc.length);
+    const lines = [...view.contentDOM.querySelectorAll(".cm-line")];
+    expect(lines[0].className).toContain("lp-h2");
+    expect(lines[0].textContent).not.toContain("##");
+    expect(lines[2].className).toContain("lp-h1");
+    expect(lines[2].textContent).toBe("Setext 标题");
+    expect(lines[3].className).toContain("lp-heading-underline");
+    expect(lines[3].textContent).toBe("");
+    view.destroy();
+  });
+
   it("callout：`> [!note] 提示` 的标记换成类型徽标", () => {
     const doc = "> [!note] 提示\n> 正文\n\n";
     const view = mk(doc, doc.length);

@@ -388,23 +388,38 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
       from, to,
       enter: (node) => {
         const { name } = node;
-        // 标题：行样式 + 隐藏 # 标记
-        const heading = name.match(/^ATXHeading(\d)$/);
+        // 标题：行样式 + 隐藏标记。标记按语法节点里的 HeaderMark 取，
+        // 缩进的 `  ## 标题` 与 setext（下划线式）标题同样适用。
+        const heading = name.match(/^(?:ATX|Setext)Heading(\d)$/);
         if (heading) {
           const level = heading[1];
-          add(node.from, node.from, Decoration.line({ class: `lp-heading lp-h${level}` }));
+          const mark = node.node.getChild("HeaderMark");
+          const line = lineOf(node.from);
+          // setext（下划线式）标题：标记在下一行，标题行本身没有要隐藏的源码
+          const atx = !!mark && lineOf(mark.from).number === line.number;
+          // 行样式挂在标记所在行（缩进的 `   ## 标题` 标题行起点在缩进之前）
+          const headLine = lineOf(atx ? mark.from : node.from);
+          add(headLine.from, headLine.from, Decoration.line({ class: `lp-heading lp-h${level}` }));
           // 只有光标落在行首 "#… " 标记内部时才回显源码；
           // 光标在标题文字里（例如刚打开文档停在开头）保持渲染态
-          const line = lineOf(node.from);
-          const markLen = line.text.match(/^#{1,6}\s/)?.[0].length ?? 0;
+          const markLen = atx
+            ? state.sliceDoc(mark.from, mark.to).length + (state.sliceDoc(mark.to, mark.to + 1) === " " ? 1 : 0)
+            : 0;
           // 光标紧贴行首（刚打开文档/在标记之前）不算「在标记内」，
           // 否则首次打开文档时首行标题会露出 `#`
-          const markFrom = line.from + 1;
+          const markStart = atx ? mark.from : line.from;
+          const markFrom = markStart + 1;
           const inMark = selections.some(r => r.from === r.to
-            ? r.from >= markFrom && r.from < line.from + markLen
-            : r.from < line.from + markLen && r.to > markFrom);
+            ? r.from >= markFrom && r.from < markStart + markLen
+            : r.from < markStart + markLen && r.to > markFrom);
           if (markLen > 0 && !inMark) {
-            add(node.from, node.from + markLen, Decoration.replace({}));
+            add(markStart, markStart + markLen, Decoration.replace({}));
+          }
+          // setext 的下划线行（`====`）整行收起
+          if (mark && !atx && !lineFocused(line.from, node.to)) {
+            const ul = lineOf(mark.from);
+            add(ul.from, ul.from, Decoration.line({ class: "lp-heading-underline" }));
+            if (ul.from !== ul.to) add(ul.from, ul.to, Decoration.replace({}));
           }
           return;
         }
