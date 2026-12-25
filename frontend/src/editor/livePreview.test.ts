@@ -1,6 +1,6 @@
 /**
- * Live Preview 图片渲染测试：
- * `![[img]]` 与 `![alt](img)` 均内联为 .lp-embed-image；非图片 / 外链 / 锚点不处理。
+ * Live Preview 装饰测试：图片/链接/行内标记/表格/代码/公式/HTML 块的渲染
+ * 与「触及即展开」粒度，以及块内空白点击的重定向（contentPos / hiddenSourcePos）。
  */
 import { describe, it, expect } from "vitest";
 import { Decoration, EditorView } from "@codemirror/view";
@@ -8,7 +8,7 @@ import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { buildLiveDecorationsForTest, shouldReveal } from "./livePreview";
+import { buildLiveDecorationsForTest, shouldReveal, contentPos, hiddenSourcePos } from "./livePreview";
 import { mdLanguage } from "./markdownLang";
 
 /** 光标落在指定位置（用于「触及才展开」的粒度测试）。 */
@@ -458,5 +458,38 @@ describe("live 模式：其余源码标记也不外露", () => {
     expect(view.contentDOM.querySelector(".lp-bold")).toBeNull();
     expect(view.contentDOM.textContent).toContain('**"x"（y）**');
     view.destroy();
+  });
+});
+describe("contentPos / hiddenSourcePos（块内空白点击）", () => {
+  it("contentPos 返回正文首个非空白字符", () => {
+    const doc = "$$\nE = mc^2\n$$\n\n";
+    const state = EditorState.create({ doc, extensions: [markdown({ extensions: [GFM] })] });
+    const bodyFrom = state.doc.line(1).to + 1;
+    const bodyTo = state.doc.line(3).from;
+    expect(contentPos(state, bodyFrom, bodyTo)).toBe(bodyFrom);
+  });
+
+  it("contentPos 跳过前导空白", () => {
+    const doc = "$$\n  E = mc^2\n$$\n";
+    const state = EditorState.create({ doc, extensions: [markdown({ extensions: [GFM] })] });
+    const bodyFrom = state.doc.line(1).to + 1;
+    const bodyTo = state.doc.line(3).from;
+    expect(contentPos(state, bodyFrom, bodyTo)).toBe(bodyFrom + 2);
+  });
+
+  it("hiddenSourcePos 判定定界符行为隐藏（含边界）", () => {
+    const bounds = { from: 2, to: 20, bodyFrom: 9, bodyTo: 18 };
+    expect(hiddenSourcePos(2, bounds)).toBe(true);
+    expect(hiddenSourcePos(20, bounds)).toBe(true);
+    expect(hiddenSourcePos(9, bounds)).toBe(false);
+    expect(hiddenSourcePos(18, bounds)).toBe(false);
+    expect(hiddenSourcePos(0, bounds)).toBe(false);
+    expect(hiddenSourcePos(22, bounds)).toBe(false);
+  });
+
+  it("hiddenSourcePos：whole 块任意位置都算隐藏", () => {
+    const bounds = { from: 0, to: 10, bodyFrom: 0, bodyTo: 10, whole: true };
+    expect(hiddenSourcePos(5, bounds)).toBe(true);
+    expect(hiddenSourcePos(0, bounds)).toBe(true);
   });
 });

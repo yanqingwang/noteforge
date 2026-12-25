@@ -500,3 +500,14 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 修法 | 正则兜底：语法树漏掉的 `**…**` 在装饰层补渲染，已解析区间 / 行内代码 / 表格行 / HTML 块跳过，与已有装饰零重叠；展开粒度与 StrongEmphasis 一致（光标触及才回显源码） |
 | 回归 | ✅ 471 tests / 35 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过；新增 3 条测试（全角标点收尾渲染、行内代码里的 `**` 不被吞、光标触及回显） |
 | 24 篇大笔记全文扫描 | ✅ 剩余命中全部为扫描器误报：行内代码里的 `==`、路径 `__init__.py`、表单空位 `□至____年__月__日`、OCR 乱码与不成对的 `**` 原文 |
+
+### 块级公式点击（同日第四轮）
+
+| 检查项 | 结果 |
+|---|---|
+| 问题 | 点击块级公式 `$$…$$` 的收尾行或块内空白处时，光标先落到源码行首，「触及即展开」把整块打回源码，视觉上与 Typora 不一致 |
+| 根因 | CM6 的 `posAtCoords` 对块级 widget 映射不准（例如点收尾 `$$` 行，位置映射到块边界外） |
+| 修法 | `mathBoundsField`（StateField）记录每个公式块的 `from/to` 与可编辑正文区间；`blockClickFix`（mousedown 处理器）在落点不在正文里时，用 `requestAnimationFrame` 延迟一帧把选区重定向到正文首个非空白字符，绕过 CM6 后续的光标覆盖 |
+| 验证 | ✅ Chromium 实测：在公式块内部任意位置（中部、底部、收尾行、首行下方）点击，均不露出 `$$`；光标落在 `E = mc^2` 正文上 |
+| 回归 | ✅ 475 tests / 35 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；新增 4 条 `contentPos` / `hiddenSourcePos` 单元测试 |
+| harness 限制 | Chromium harness 里表格单元格点击后选区固定在文档开头（CM6 块级 widget 的 mousedown 处理与 widget 自己的 `focusCell` 在 headless 环境下冲突）；基线版本行为一致，不是本次改动引入；安装版 `inst-v9.png` / `inst-v10.png` 已确认表格外观正常，中文输入/Tab/增删行列在之前的 harness 测试里通过 |

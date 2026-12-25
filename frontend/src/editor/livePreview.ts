@@ -323,10 +323,7 @@ export const liveMathField = StateField.define<DecorationSet>({
 
 function buildMathBlocks(state: EditorState): DecorationSet {
   const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
-  const lines: number[] = [];
-  for (let l = 1; l <= state.doc.lines; l++) {
-    if (state.doc.line(l).text.trim() === "$$") lines.push(l);
-  }
+  const lines = blockMathLines(state);
   const sels: SelRange[] = state.selection.ranges.map((r) => ({ from: r.from, to: r.to }));
   for (let i = 0; i + 1 < lines.length; i += 2) {
     const open = state.doc.line(lines[i]);
@@ -343,6 +340,66 @@ function buildMathBlocks(state: EditorState): DecorationSet {
     });
   }
   return RangeSet.of(decos.map((d) => d.deco.range(d.from, d.to)), true);
+}
+
+/** 所有独占一行的 `$$` 定界符行号（升序）。 */
+function blockMathLines(state: EditorState): number[] {
+  const lines: number[] = [];
+  for (let l = 1; l <= state.doc.lines; l++) {
+    if (state.doc.line(l).text.trim() === "$$") lines.push(l);
+  }
+  return lines;
+}
+
+/**
+ * 块级 widget 的位置信息。
+ *
+ * Typora 里点公式/HTML 块的空白会落到块内容上，而不是把光标放到源码行首、
+ * 让「触及即展开」把整块打回源码。`bodyFrom..bodyTo` 是块里可以正常落光标
+ * 的正文区间；`whole` 表示整块都是渲染结果（块内任何位置都会先落到行首）。
+ */
+interface BlockBounds {
+  from: number;
+  to: number;
+  bodyFrom: number;
+  bodyTo: number;
+  whole?: boolean;
+}
+
+/** 块内空白处点击的落点：正文首个非空白字符；纯空块退回到正文起点。 */
+export function contentPos(state: EditorState, from: number, to: number): number {
+  const doc = state.doc;
+  for (let p = Math.max(0, from); p < to; p++) {
+    const ch = doc.sliceString(p, p + 1);
+    if (ch !== "\n" && ch !== "\r" && !/\s/.test(ch)) return p;
+  }
+  return Math.min(from, doc.length);
+}
+
+/** 落点是否在块的「非正文」区域（定界符行、隐藏行、整块渲染）。 */
+export function hiddenSourcePos(
+  pos: number,
+  bounds: BlockBounds,
+): boolean {
+  if (pos < bounds.from || pos > bounds.to) return false;
+  return !!bounds.whole || pos < bounds.bodyFrom || pos > bounds.bodyTo;
+}
+
+/** 块级公式的位置（与 liveMathField 同源，随文档变化重建）。 */
+export const mathBoundsField = StateField.define<BlockBounds[]>({
+  create: (state) => mathBounds(state),
+  update(value, tr) { return tr.docChanged ? mathBounds(tr.state) : value; },
+});
+
+function mathBounds(state: EditorState): BlockBounds[] {
+  const out: BlockBounds[] = [];
+  const lines = blockMathLines(state);
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const open = state.doc.line(lines[i]);
+    const close = state.doc.line(lines[i + 1]);
+    out.push({ from: open.from, to: close.to, bodyFrom: open.to + 1, bodyTo: close.from });
+  }
+  return out;
 }
 
 /** 一个选区（空选区的 from === to 表示光标）。 */
@@ -929,11 +986,44 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
   return RangeSet.of(decos.map(d => d.deco.range(d.from, d.to)), true);
 }
 
+/** 块级 widget 里点空白：光标先落到源码行首会把整块打回源码，按下时改到块正文里。 */
+/**
+ * 块内空白点击修复。
+ *
+ * `posAtCoords` 对块级 widget 不可靠（例如点公式块的收尾行，可能映射到块外）。
+ * 所以改用行盒 DOM 的矩形：点击落在「块覆盖的源码行」里、但不是在正文里时，
+ * 把光标重定向到正文首个非空白字符。
+ */
+const blockClickFix = EditorView.domEventHandlers({
+  mousedown(event, view) {
+    if (event.button !== 0 || event.detail > 1) return false;
+    // 表格 widget 自己处理格内点击（含外边距处给「＋行/＋列」按钮留空）
+    if (event.target instanceof Element && event.target.closest(".lp-live-table")) return false;
+    const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    if (pos === null) return false;
+    const entries = view.state.field(mathBoundsField, false) ?? [];
+    for (const b of entries) {
+      if (!hiddenSourcePos(pos, b)) continue;
+      // CM6 的 mousedown 会在我们之后再次把选区设到块外，延迟一帧覆盖
+      const target = contentPos(view.state, b.bodyFrom, b.to);
+      requestAnimationFrame(() => {
+        if (view.destroyed) return;
+        view.dispatch({ selection: { anchor: target } });
+      });
+      event.preventDefault();
+      return true;
+    }
+    return false;
+  },
+});
+
 /** Live preview 扩展：live 模式下启用，source/split 模式卸载 */
 export function livePreview(opts?: LivePreviewOpts): Extension {
   return [
     liveTableField,
     liveMathField,
+    mathBoundsField,
+    blockClickFix,
     ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
