@@ -498,6 +498,18 @@ export class LiveTableWidget extends WidgetType {
     const table = document.createElement("table");
     const widths = widthStore.get(tableKey(this.data, view.state));
     if (widths) applyWidths(wrap, table, widths);
+    else {
+      // 没有拖拽记录：按内容估宽，等插入文档后拿到正文宽度再铺满
+      // （auto 布局会让长文本列挤窄首列并撑高行高，与 Typora 不一致）
+      const est = estimateColWidths(snap.texts);
+      if (est.length) applyWidths(wrap, table, est);
+      queueMicrotask(() => {
+        if (!wrap.isConnected) return;
+        const avail = view.contentDOM.clientWidth || view.dom.clientWidth;
+        const current = widthStore.get(tableKey(this.data, view.state));
+        if (avail > 0 && !current) applyWidths(wrap, table, fitColWidths(est, avail));
+      });
+    }
     const thead = document.createElement("thead");
     const tbody = document.createElement("tbody");
     this.data.lines.forEach((_line, r) => {
@@ -559,6 +571,75 @@ function applyWidths(wrap: HTMLElement, table: HTMLTableElement, widths: number[
   });
   table.style.tableLayout = "fixed";
   wrap.style.width = `${widths.reduce((a, b) => a + b, 0)}px`;
+}
+
+// ── 列宽估算（没有拖拽记录时） ──────────────────────────────────────
+
+/** 单元格内的一行大概占多少「显示单位」：全角/中日韩按 2，其余按 1 */
+function displayUnits(text: string): number {
+  let units = 0;
+  for (const ch of text) {
+    units += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch) ? 2 : 1;
+  }
+  return units;
+}
+
+const CELL_PAD_X = 24;
+const UNIT_PX = 7.6;
+const COL_MIN = 72;
+/** 单段内容不超过这个宽度就整段放一行（短单元格不折行，与 Typora 一致） */
+const COL_ONE_LINE = 260;
+/** 长段落的目标折行行数：按内容总量折算宽度，避免「一行一段」被撑到极宽 */
+const COL_TARGET_LINES = 3;
+
+/** 去掉行内标记，只留显示文字（用于估宽） */
+function plainCellText(cell: string): string {
+  return cell
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/`(.+?)`/g, "$1")
+    .replace(/\[(.+?)\]\([^)]*\)/g, "$1");
+}
+
+/**
+ * 按内容估算列宽。auto 布局会把长文本列撑到最宽、把首列挤成两行，
+ * Typora 则是按内容分配宽度：
+ *  · 整列内容都短 → 整段放一行；
+ *  · 有长段落 → 按「内容总量 ÷ 目标行数」给宽度，段落自然折成两三行。
+ */
+export function estimateColWidths(texts: string[][]): number[] {
+  const cols = Math.max(0, ...texts.map((r) => r.length));
+  const out = new Array<number>(cols).fill(COL_MIN);
+  for (let c = 0; c < cols; c++) {
+    let longest = 0;
+    let total = 0;
+    for (const row of texts) {
+      for (const line of plainCellText(row[c] ?? "").split(/\n/)) {
+        const units = displayUnits(line);
+        longest = Math.max(longest, units);
+        total += units;
+      }
+    }
+    const oneLine = Math.round(longest * UNIT_PX) + CELL_PAD_X;
+    const wrapped = Math.round((total / COL_TARGET_LINES) * UNIT_PX) + CELL_PAD_X;
+    // 短内容整段一行；长段落按目标行数折行，但至少给到 oneLine（不挤成很多行）
+    out[c] = Math.max(COL_MIN, oneLine <= COL_ONE_LINE ? oneLine : Math.min(oneLine, wrapped));
+  }
+  return out;
+}
+
+/**
+ * 把估算宽度铺满可用宽度（按比例放大，保持各列相对宽窄）。
+ * 估算总和超过可用宽度时原样保留，让外层横向滚动。
+ */
+export function fitColWidths(widths: number[], avail: number): number[] {
+  const sum = widths.reduce((a, b) => a + b, 0);
+  if (!widths.length || sum <= 0 || avail <= 0 || sum >= avail) return widths;
+  const scaled = widths.map((w) => Math.floor((w * avail) / sum));
+  // 取整余量补给最宽的一列，避免总宽差几个像素
+  const diff = avail - scaled.reduce((a, b) => a + b, 0);
+  const widest = scaled.indexOf(Math.max(...scaled));
+  if (widest >= 0) scaled[widest] += diff;
+  return scaled;
 }
 
 // ── 写回源码 ─────────────────────────────────────────────────────────

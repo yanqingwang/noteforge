@@ -12,7 +12,7 @@ import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { cellTextToSource, inlineMdToHtml, buildTableLine, liveGridAt, domToMarkdown } from "./liveTable";
+import { cellTextToSource, inlineMdToHtml, buildTableLine, liveGridAt, domToMarkdown, estimateColWidths, fitColWidths } from "./liveTable";
 import { insertRow } from "./tableEdit";
 
 const TABLE = [
@@ -250,5 +250,31 @@ describe("表格源码工具", () => {
     expect(domToMarkdown(box)).toBe("普通文字");
     box.innerHTML = "<strong>a<strong>b</strong></strong>";
     expect(domToMarkdown(box)).toBeNull();
+  });
+
+  it("estimateColWidths：短内容整段放一行，中文按全角宽度计", () => {
+    const w = estimateColWidths([["目标", "可靠性"], ["多平台岗位采集", "A"]]);
+    // 首列 7 个汉字 ≈ 14 单位；比英文同长度的列宽
+    expect(w[0]).toBeGreaterThan(w[1]);
+    // 首列宽度足够放下最长那段（不折成「LinkedI/n」）
+    expect(w[0]).toBeGreaterThanOrEqual(7 * 7.6);
+  });
+
+  it("estimateColWidths：长段落按目标行数折行，不会把单段撑到极宽", () => {
+    const long = "用户协议明确禁止自动化抓取；公开数据抓取在美国不构成未授权访问，但违反合同仍可被追究";
+    const short = "LinkedIn";
+    const w = estimateColWidths([[short, long]]);
+    // 长段落的列宽远小于「整段一行」的宽度
+    expect(w[1]).toBeLessThan(long.length * 7.6);
+    // 也不至于挤成很多行：约为内容总量 ÷ 目标行数（约 14 个汉字一行）
+    expect(w[1]).toBeGreaterThan(200);
+  });
+
+  it("fitColWidths：按比例铺满可用宽度，余量补给最宽列", () => {
+    const out = fitColWidths([100, 300], 800);
+    expect(out.reduce((a, b) => a + b, 0)).toBe(800);
+    expect(out[1]).toBeGreaterThan(out[0]);
+    // 估算总和已超过可用宽度：原样返回，交给外层横向滚动
+    expect(fitColWidths([500, 600], 800)).toEqual([500, 600]);
   });
 });
