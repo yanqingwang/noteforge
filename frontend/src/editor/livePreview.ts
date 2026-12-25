@@ -1,7 +1,8 @@
 /**
  * Live Preview 装饰插件（Typora/MarkText 风格，ED-02）。
  *
- * 规则：非光标所在行隐藏语法标记并渲染样式；光标行回显源码。
+ * 规则：非光标所在行隐藏语法标记并渲染样式；光标行回显源码（表格除外，
+ * 表格无论光标是否在内都渲染成 <table>）。
  * 语义渲染仍以 comrak 为准绳（preview/split pane），本插件只负责视觉。
  */
 import { ViewPlugin, Decoration, WidgetType, EditorView } from "@codemirror/view";
@@ -172,7 +173,7 @@ const embedImageRe = /!\[\[([^\]\n]+?)\]\]/g;
 const mdImageRe = /!\[([^\]\n]*)\]\(\s*([^)\s]+?)(?:\s+"[^"]*")?\s*\)/g;
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
 
-/** 表格单元格的源码定位信息（点击渲染态单元格时跳到这里编辑） */
+/** 表格单元格的源码定位信息 */
 interface CellTarget { from: number; to: number }
 
 /** 表格渲染数据：列对齐、每格文本与源码位置 */
@@ -212,7 +213,7 @@ function parseTableNode(state: EditorState, node: SyntaxNodeRef): TableRenderDat
   return { aligns, rows };
 }
 
-/** 非光标表格 → 真正的 <table> 块级 widget（按列对齐），点击单元格定位到源码 */
+/** live 模式下始终渲染成真正的 <table>（按列对齐），点击单元格定位到源码 */
 class LiveTableWidget extends WidgetType {
   data: TableRenderData;
   constructor(data: TableRenderData) { super(); this.data = data; }
@@ -232,27 +233,19 @@ class LiveTableWidget extends WidgetType {
     const state = view.state;
     const wrap = document.createElement("div");
     wrap.className = "lp-live-table";
-    wrap.contentEditable = "false";
     const table = document.createElement("table");
     const thead = document.createElement("thead");
     const tbody = document.createElement("tbody");
     this.data.rows.forEach((cells, rowIndex) => {
       const tr = document.createElement("tr");
-      cells.forEach((cell, colIndex) => {
-        const el = document.createElement(rowIndex === 0 ? "th" : "td");
-        const align = this.data.aligns[colIndex] ?? "left";
-        el.setAttribute("data-align", align);
-        el.setAttribute("data-cell-row", String(rowIndex));
-        el.setAttribute("data-cell-col", String(colIndex));
-        const raw = state.sliceDoc(cell.from, cell.to);
-        el.textContent = raw.includes("\\|") ? raw.replace(/\\\|/g, "|") : raw;
-        tr.appendChild(el);
-      });
-      for (let colIndex = cells.length; colIndex < this.data.aligns.length; colIndex++) {
+      for (let colIndex = 0; colIndex < this.data.aligns.length; colIndex++) {
+        const cell = cells[colIndex];
         const el = document.createElement(rowIndex === 0 ? "th" : "td");
         el.setAttribute("data-align", this.data.aligns[colIndex] ?? "left");
         el.setAttribute("data-cell-row", String(rowIndex));
         el.setAttribute("data-cell-col", String(colIndex));
+        const raw = cell ? state.sliceDoc(cell.from, cell.to) : "";
+        el.textContent = raw.includes("\\|") ? raw.replace(/\\\|/g, "|") : raw;
         tr.appendChild(el);
       }
       if (rowIndex === 0) thead.appendChild(tr); else tbody.appendChild(tr);
@@ -273,10 +266,9 @@ class LiveTableWidget extends WidgetType {
       const col = Number(target.dataset.cellCol);
       const cell = this.data.rows[row]?.[col];
       if (!cell) return;
-      const editPos = Math.min(cell.to, view.state.doc.length);
       setTimeout(() => {
         view.dispatch({
-          selection: { anchor: Math.min(editPos, view.state.doc.length) },
+          selection: { anchor: Math.min(cell.to, view.state.doc.length) },
           scrollIntoView: true,
         });
         view.focus();
@@ -299,9 +291,6 @@ function buildTableBlocks(state: EditorState): DecorationSet {
       const lastLine = state.doc.lineAt(node.to).number;
       const from = state.doc.line(firstLine).from;
       const to = state.doc.line(lastLine).to;
-      for (const range of state.selection.ranges) {
-        if (range.to >= from && range.from <= to) return;
-      }
       const data = parseTableNode(state, node);
       if (!data) return;
       decos.push({ from, to, deco: Decoration.replace({ widget: new LiveTableWidget(data), block: true }) });
@@ -319,66 +308,6 @@ export const liveTableField = StateField.define<DecorationSet>({
   },
   provide: (field) => EditorView.decorations.from(field),
 });
-
-/**
- * 表格渲染（对标 Obsidian 编辑视图）：
- *  - 所有行（含光标行）都渲染成表格外观：表头加粗浅底、单元格内边距、
- *    竖线淡化成网格线 —— 光标行不再是突兀的裸源码，视觉连续；
- *  - 光标行只保留样式类，不隐藏任何语法（单元格文字即文档原文，可直接改数据）；
- *  - 非光标行的对齐行（| --- |）渲染成一条横线，光标落上去才显示三条短线。
- *
- * 全程不改文档结构，只用 line/mark/replace(同行内) 装饰，避免块级装饰
- * 触发 CM6 的 "Block decorations may not be specified via plugins"。
- */
-function decorateTable(
-  view: EditorView,
-  node: SyntaxNodeRef,
-  focusLines: Set<number>,
-  add: (from: number, to: number, deco: Decoration) => void,
-) {
-  const state = view.state;
-  const firstLine = state.doc.lineAt(node.from).number;
-  const lastLine = state.doc.lineAt(node.to).number;
-
-  for (let l = firstLine; l <= lastLine; l++) {
-    const line = state.doc.line(l);
-    const cells = tableCells(line.text);
-    if (!cells) continue;
-    const isDelim = isDelimRow(line.text);
-    const focused = focusLines.has(l);
-
-    // 行装饰：表头 / 中间行 / 末行，拼出表格边框（光标行也保留，视觉连续）
-    const cls = isDelim
-      ? "lp-trow lp-trow-delim"
-      : `lp-trow${l === firstLine ? " lp-trow-head" : ""}${l === lastLine ? " lp-trow-last" : ""}`;
-    add(line.from, line.from, Decoration.line({ class: cls }));
-
-    // 对齐行：非光标行把 --- 藏掉，交给 CSS 的 border 画横线
-    if (isDelim) {
-      if (!focused) {
-        for (const seg of cells) {
-          if (line.text.slice(seg.start, seg.end).includes("-")) {
-            add(line.from + seg.start, line.from + seg.end, Decoration.replace({}));
-          }
-        }
-      }
-      // 淡化的竖线（保留在文本里，不做替换，列宽不会塌）
-      for (const p of pipesOf(line.text)) {
-        add(line.from + p, line.from + p + 1, Decoration.mark({ class: "lp-tsep" }));
-      }
-      continue;
-    }
-
-    // 数据/表头行：单元格内容加内边距，竖线淡化成网格线（光标行同样处理，
-    // 管道符可见但淡化 —— 既能源码级改结构，又不破坏表格观感）
-    for (const seg of cells) {
-      add(line.from + seg.start, line.from + seg.end, Decoration.mark({ class: "lp-tcell" }));
-    }
-    for (const p of pipesOf(line.text)) {
-      add(line.from + p, line.from + p + 1, Decoration.mark({ class: "lp-tsep" }));
-    }
-  }
-}
 
 /** 一行是否是表格行（去掉缩进后以 | 开头或结尾、且含 |） */
 function isTableRowText(text: string): boolean {
@@ -625,7 +554,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "Table") {
-          decorateTable(view, node, focusLines, add);
+          // 表格整体由 liveTableField 的块级 <table> widget 渲染，这里不再逐行装饰
           return;
         }
       },

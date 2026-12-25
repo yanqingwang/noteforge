@@ -381,8 +381,7 @@ const LP_PALETTE = {
     mark: "#b3b3b3",
     quoteBorder: "#d0d7de", quoteFg: "#57606a",
     codeBg: "#f6f8fa",
-    tableBorder: "#d0d7de", tableSep: "#b6bdc4",
-    tableHoverBg: "#eef2f7", tableHoverSep: "#a8b2ba",
+    tableBorder: "#d0d7de", tableHoverBg: "#eef2f7",
     link: "#0969da", wikilinkBg: "#ddf4ff", wikilinkHoverBg: "#b6e0ff",
     missingFg: "#bc4c00", missingBg: "#ffe8d6",
     bullet: "#57606a",
@@ -398,8 +397,7 @@ const LP_PALETTE = {
     mark: "#5a5a5a",
     quoteBorder: "#3c3c3c", quoteFg: "#a0a0a0",
     codeBg: "#252526",
-    tableBorder: "#3c3c3c", tableSep: "#4d4d4d",
-    tableHoverBg: "#2f2f33", tableHoverSep: "#5a5a5a",
+    tableBorder: "#3c3c3c", tableHoverBg: "#2f2f33",
     link: "#6cb2ff", wikilinkBg: "#1c3a5e", wikilinkHoverBg: "#26507f",
     missingFg: "#f0883e", missingBg: "#3a2a12",
     bullet: "#8a8a8a",
@@ -453,7 +451,7 @@ export const lpThemeStyles = (dark: boolean) => {
       background: p.codeBg, borderRadius: "6px",
       margin: "0", overflowX: "auto", display: "block",
     },
-    // ── 表格（live 模式渲染成表格外观，光标行回显源码）──
+    // ── 表格（live 模式整体渲染成 <table>，光标在内也保持表格外观）──
     ".lp-live-table": {
       display: "inline-block", maxWidth: "100%", overflowX: "auto",
       margin: "4px 0", cursor: "text",
@@ -472,35 +470,6 @@ export const lpThemeStyles = (dark: boolean) => {
     '.lp-live-table [data-align="center"]': { textAlign: "center" },
     '.lp-live-table [data-align="right"]': { textAlign: "right" },
     ".lp-live-table td:hover": { background: p.tableHoverBg },
-    ".lp-trow": {
-      fontFamily: "inherit", fontSize: "1em",
-      padding: "3px 0", lineHeight: "1.6",
-    },
-    ".lp-trow-head": {
-      fontWeight: 600,
-      background: p.codeBg,
-      borderTop: `1px solid ${p.tableBorder}`,
-      borderLeft: `1px solid ${p.tableBorder}`,
-      borderRight: `1px solid ${p.tableBorder}`,
-    },
-    ".lp-trow-last": {
-      borderLeft: `1px solid ${p.tableBorder}`,
-      borderRight: `1px solid ${p.tableBorder}`,
-      borderBottom: `1px solid ${p.tableBorder}`,
-    },
-    ".lp-trow-delim": {
-      borderBottom: `1px solid ${p.tableBorder}`,
-      borderLeft: `1px solid ${p.tableBorder}`,
-      borderRight: `1px solid ${p.tableBorder}`,
-      background: "transparent",
-    },
-    ".lp-tcell": { padding: "0 6px" },
-    ".lp-tsep": {
-      color: p.tableSep,
-      fontWeight: 400,
-    },
-    ".lp-trow:hover .lp-tcell": { background: p.tableHoverBg },
-    ".lp-trow:hover .lp-tsep": { color: p.tableHoverSep },
     ".lp-link": { color: p.link, textDecoration: "underline" },
     ".lp-wikilink": {
       color: p.link, background: p.wikilinkBg,

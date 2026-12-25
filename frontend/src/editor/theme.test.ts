@@ -36,7 +36,7 @@ describe("编辑器主题调色板", () => {
     for (const t of [light, dark]) {
       expect(String(t[".lp-quote"].borderLeft)).toMatch(/^3px solid #/);
       expect(String(t[".lp-hr"].borderTop)).toMatch(/^1px solid #/);
-      expect(String(t[".lp-trow-head"].borderTop)).toMatch(/^1px solid #/);
+      expect(String(t[".lp-live-table th, .lp-live-table td"].border)).toMatch(/^1px solid #/);
     }
   });
 });
