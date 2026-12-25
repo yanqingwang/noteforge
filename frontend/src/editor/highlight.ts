@@ -73,4 +73,45 @@ export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/**
+ * 代码块逐行高亮（live 模式用）。
+ *
+ * 整个代码块交给 hljs 一次性解析（跨行结构才正确），再把每个 token 按换行
+ * 切回行内标记 —— 编辑区里代码仍是原生文本，可以直接点进去打字、有光标，
+ * 高亮只是着色层，不会把内容换成一坨不可编辑的 widget（Typora 同思路）。
+ *
+ * 返回每行的 [from, to, className] 列表（from/to 相对整块内容），未知语言返回空数组。
+ */
+export function highlightCodeLines(code: string, lang: string): Array<[number, number, string]> {
+  const l = lang.trim().split(/\s+/)[0]?.toLowerCase();
+  if (!l || !(l in langs)) return [];
+  let tree: unknown;
+  try {
+    // hljs 的 token 树挂在 `_emitter.rootNode` 上，但类型声明里没有公开它
+    const emitter = (hljs.highlight(code, { language: l, ignoreIllegals: true }) as unknown as {
+      _emitter?: { rootNode?: unknown };
+    })._emitter;
+    tree = emitter?.rootNode;
+  } catch {
+    return [];
+  }
+  const out: Array<[number, number, string]> = [];
+  const walk = (node: any, offset: number): number => {
+    let pos = offset;
+    for (const child of node.children ?? []) {
+      if (typeof child === "string") {
+        pos += child.length;
+        continue;
+      }
+      const cls = (child.scope ?? "").split(/\s+/).filter(Boolean).map((c: string) => `hljs-${c}`).join(" ");
+      const start = pos;
+      pos = walk(child, pos);
+      if (cls && pos > start) out.push([start, pos, cls]);
+    }
+    return pos;
+  };
+  walk(tree, 0);
+  return out;
+}
+
 export default hljs;

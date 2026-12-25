@@ -94,8 +94,11 @@ describe("EditorPane live 模式（即输即显）", () => {
 
     const editor = container.querySelector(".cm-editor");
     expect(editor).toBeTruthy();
-    // 代码块以 <pre class="lp-codeblock"> 形式渲染，且编辑器仍显示文档其余内容
-    expect(editor!.querySelector("pre.lp-codeblock")).toBeTruthy();
+    // 代码块以 Typora 式原生行渲染（无围栏、语言标签 + 可直接编辑的内容），
+    // 且编辑器仍显示文档其余内容
+    expect(editor!.querySelector(".lp-codeline-first")?.getAttribute("data-lang")).toBe("sql");
+    expect(editor!.querySelector(".lp-codeline")).toBeTruthy();
+    expect(editor!.textContent).not.toContain("```");
     expect(editor!.textContent).toContain("控制台执行 SQL");
 
     act(() => root.unmount());

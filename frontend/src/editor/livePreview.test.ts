@@ -228,10 +228,21 @@ describe("live 代码块：围栏行隐藏", () => {
     view.destroy();
   });
 
-  it("光标进入代码块 → 回显围栏以便修改语言/位置", () => {
+  it("光标进入代码块正文 → 围栏保持隐藏，正文可直接编辑", () => {
     const view = makeView(doc);
     view.dispatch({ selection: { anchor: doc.indexOf("const") } });
+    // Typora 同款：点进代码只编辑内容，围栏不跟着露出来
+    expect(replacedAt(view, doc.indexOf("```"))).toContainEqual([0, doc.indexOf("\n")]);
+    expect(view.dom.textContent).not.toContain("```");
+    expect(view.dom.querySelector(".lp-codeline-first")?.getAttribute("data-lang")).toBe("ts");
+    view.destroy();
+  });
+
+  it("光标落在围栏行上 → 回显围栏以便修改语言/位置", () => {
+    const view = makeView(doc);
+    view.dispatch({ selection: { anchor: 1 } });
     expect(replacedAt(view, doc.indexOf("```"))).toEqual([]);
+    expect(view.dom.textContent).toContain("```ts");
     view.destroy();
   });
 
@@ -248,11 +259,12 @@ describe("live 代码块：围栏行隐藏", () => {
     expect(() => buildLiveDecorationsForTest(view)).not.toThrow();
     const blank = view.state.doc.line(3).from;
     expect(replacedAt(view, blank)).toEqual([]);
-    // 续行折叠到首行 <pre> 里：整行加 tail 类（CSS 归零行高）
-    const lineEls = view.contentDOM.querySelectorAll(".cm-line");
-    expect(lineEls[3].classList.contains("lp-codeline-tail")).toBe(true);
-    expect(lineEls[3].textContent).toBe("");
-    expect(view.dom.querySelector("pre.lp-codeblock")?.textContent).toContain("return x + 1");
+    // 内容行保持原生可编辑（Typora 式）：空行也带代码底色，不产生零长度 replace
+    const lineEls = [...view.contentDOM.querySelectorAll(".cm-line")] as HTMLElement[];
+    const blankEl = lineEls.find((el) => view.posAtDOM(el, 0) === blank);
+    expect(blankEl?.classList.contains("lp-codeline")).toBe(true);
+    expect(blankEl?.textContent).toBe("");
+    expect(view.dom.textContent).toContain("    return x + 1");
     view.destroy();
   });
 });
@@ -348,6 +360,59 @@ describe("live 模式：其余源码标记也不外露", () => {
     expect(view.contentDOM.textContent).not.toContain("<div");
     view.dispatch({ selection: { anchor: 1 } });
     expect(view.contentDOM.textContent).toContain("<div");
+    view.destroy();
+  });
+
+  it("标题：光标在标题文字里保持渲染，只有碰到 `#` 才回显标记", () => {
+    const doc = "## 标题\n\n尾\n";
+    const view = mk(doc, 3);
+    expect(view.contentDOM.textContent).not.toContain("##");
+    view.dispatch({ selection: { anchor: 2 } });
+    expect(view.contentDOM.textContent).toContain("##");
+    view.destroy();
+  });
+
+  it("引用：光标在引用文字里隐藏 `>`，碰到 `>` 才回显", () => {
+    const doc = "> 引用 **粗**\n\n尾\n";
+    const view = mk(doc, 3);
+    expect(view.contentDOM.textContent).not.toContain(">");
+    expect(view.contentDOM.textContent).toContain("粗");
+    view.dispatch({ selection: { anchor: 1 } });
+    expect(view.contentDOM.textContent).toContain("> 引用");
+    view.destroy();
+  });
+
+  it("列表与任务：光标在条目文字里保持圆点/复选框", () => {
+    const doc = "- 条目\n- [ ] 待办\n\n尾\n";
+    const view = mk(doc, 3);
+    expect(view.contentDOM.querySelector(".lp-bullet")).toBeTruthy();
+    expect(view.contentDOM.querySelector(".lp-task-checkbox")).toBeTruthy();
+    view.destroy();
+  });
+
+  it("代码块：光标在正文里围栏保持隐藏，首行带语言标签", () => {
+    const doc = "```js\nconst a = 1;\n```\n\n尾\n";
+    const view = mk(doc, doc.indexOf("const") + 3);
+    expect(view.contentDOM.textContent).not.toContain("```");
+    expect(view.contentDOM.querySelector(".lp-codeline-first")?.getAttribute("data-lang")).toBe("js");
+    expect(view.contentDOM.querySelector(".hljs-keyword")?.textContent).toBe("const");
+    view.destroy();
+  });
+
+  it("块级公式：整段渲染成块公式，光标离开时不露 `$$`", () => {
+    const doc = "$$\nE = mc^2\n$$\n\n尾\n";
+    const view = mk(doc, doc.length);
+    expect(view.contentDOM.querySelector(".lp-math-block")?.textContent).toBe("E = mc^2");
+    expect(view.contentDOM.textContent).not.toContain("$$");
+    view.destroy();
+  });
+
+  it("引用式链接：只显示链接文字，定义行整行隐藏", () => {
+    const doc = "[参考][ref] 与 [ref]\n\n[ref]: https://e.com\n\n尾\n";
+    const view = mk(doc, doc.length);
+    expect(view.contentDOM.textContent).toContain("参考");
+    expect(view.contentDOM.textContent).not.toContain("https://e.com");
+    expect(view.contentDOM.textContent).not.toContain("[ref]");
     view.destroy();
   });
 });

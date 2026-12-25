@@ -10,7 +10,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { RangeSet } from "@codemirror/state";
 import { StateField, type EditorState, type Extension } from "@codemirror/state";
-import { highlightCode } from "./highlight";
+import { highlightCodeLines } from "./highlight";
 import { splitWikilink } from "./wikilink";
 import { LiveTableWidget, cellAtPos, firstCellAt, parseTable } from "./liveTable";
 
@@ -38,6 +38,23 @@ class WikilinkWidget extends WidgetType {
     span.setAttribute("data-note", this.target);
     if (!this.resolved) span.title = "未找到该文件";
     span.textContent = this.display;
+    return span;
+  }
+  ignoreEvent() { return false; }
+}
+
+/** 引用式链接 `[id]`（有对应定义）→ 只显示 id 文字的链接样式 */
+class ShortcutLinkWidget extends WidgetType {
+  id: string;
+  constructor(id: string) {
+    super();
+    this.id = id;
+  }
+  eq(other: ShortcutLinkWidget) { return other.id === this.id; }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "lp-link";
+    span.textContent = this.id;
     return span;
   }
   ignoreEvent() { return false; }
@@ -159,36 +176,6 @@ class TaskCheckboxWidget extends WidgetType {
       view.dispatch({ changes: { from: this.from, to: this.to, insert: this.checked ? "[ ]" : "[x]" } });
     });
     return box;
-  }
-  ignoreEvent() { return false; }
-}
-
-/**
- * 代码块内容 → hljs 高亮。
- * 跨行代码块在 decoration block 中渲染（见 FencedCode 分支）：
- * `part="open"` 输出整块 <pre>（含全部内容），后续行由行装饰的 CSS 撑开；
- * 不再需要闭合 widget —— 空的 <pre> 会把末行撑高出一段空白。
- */
-class CodeBlockWidget extends WidgetType {
-  code: string;
-  lang: string;
-  part: "whole" | "open";
-  constructor(code: string, lang: string, part: "whole" | "open" = "whole") {
-    super();
-    this.code = code;
-    this.lang = lang;
-    this.part = part;
-  }
-  eq(other: CodeBlockWidget) {
-    return other.code === this.code && other.lang === this.lang && other.part === this.part;
-  }
-  toDOM() {
-    const pre = document.createElement("pre");
-    pre.className = "lp-codeblock";
-    const code = document.createElement("code");
-    code.innerHTML = highlightCode(this.code, this.lang);
-    pre.appendChild(code);
-    return pre;
   }
   ignoreEvent() { return false; }
 }
@@ -318,6 +305,46 @@ export const liveTableField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+/**
+ * 块级公式 `$$ … $$`：整段换成一个块级公式 widget。
+ *
+ * 必须走 StateField：ViewPlugin 不允许提供 block:true 的 replace 装饰；
+ * 行内 widget 又会被塞进首行行内盒，居中/换行都不对，还会和源码行叠加显示。
+ * 光标落在任一定界符行上时整段回显源码（便于删改公式）。
+ */
+export const liveMathField = StateField.define<DecorationSet>({
+  create: (state) => buildMathBlocks(state),
+  update(value, tr) {
+    if (tr.docChanged || tr.selection) return buildMathBlocks(tr.state);
+    return value;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+function buildMathBlocks(state: EditorState): DecorationSet {
+  const decos: Array<{ from: number; to: number; deco: Decoration }> = [];
+  const lines: number[] = [];
+  for (let l = 1; l <= state.doc.lines; l++) {
+    if (state.doc.line(l).text.trim() === "$$") lines.push(l);
+  }
+  const sels: SelRange[] = state.selection.ranges.map((r) => ({ from: r.from, to: r.to }));
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const open = state.doc.line(lines[i]);
+    const close = state.doc.line(lines[i + 1]);
+    if (shouldReveal(open.from, open.to, sels) || shouldReveal(close.from, close.to, sels)) continue;
+    const body = state.doc.sliceString(open.to, close.from).trim();
+    decos.push({
+      from: open.from,
+      to: close.to,
+      deco: Decoration.replace({
+        widget: new MathWidget(body, true),
+        block: true,
+      }),
+    });
+  }
+  return RangeSet.of(decos.map((d) => d.deco.range(d.from, d.to)), true);
+}
+
 /** 一个选区（空选区的 from === to 表示光标）。 */
 export interface SelRange { from: number; to: number }
 
@@ -355,11 +382,6 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
   }
 
   const lineOf = (pos: number) => state.doc.lineAt(pos);
-  const lineFocused = (from: number, to: number) => {
-    const a = lineOf(from).number, b = lineOf(Math.max(from, to - 1)).number;
-    for (let l = a; l <= b; l++) if (focusLines.has(l)) return true;
-    return false;
-  };
 
   // 行内标记用「节点区间是否被光标/选区触及」判断展开（见 shouldReveal）：
   // 块级元素（标题行/引用行/代码块/表格行/列表标记）仍按行判断 —— 它们本身就是
@@ -373,6 +395,8 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
 
   /** 代码块内的行：正则层不处理（避免把代码里的 `$…$`、`<url>` 当语法） */
   const codeLines = new Set<number>();
+  /** HTML 块覆盖的行：正则层不重复处理（块级 HTML 由 HTMLBlock 分支整体渲染） */
+  const htmlBlockLines = new Set<number>();
 
   // 尚未测量时 visibleRanges 可能不含光标所在行：补上光标行周围一屏，
   // 避免首屏的块级语法（代码块/HTML）露出源码
@@ -405,26 +429,30 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
             class: `lp-heading lp-h${level}`,
             attributes: { style: `--lp-indent:${headLine.text.length - headLine.text.trimStart().length}` },
           }));
-          // 只有光标落在行首 "#… " 标记内部时才回显源码；
-          // 光标在标题文字里（例如刚打开文档停在开头）保持渲染态
+          // Typora 粒度：光标落在 `#`/`##` 这几个字符上（或紧贴其后）才回显标记；
+          // 光标在标题文字里保持渲染态 —— 想改级别就把光标移到 `##` 上。
+          const hashLen = atx ? state.sliceDoc(mark.from, mark.to).length : 0;
           const markLen = atx
-            ? state.sliceDoc(mark.from, mark.to).length + (state.sliceDoc(mark.to, mark.to + 1) === " " ? 1 : 0)
+            ? hashLen + (state.sliceDoc(mark.to, mark.to + 1) === " " ? 1 : 0)
             : 0;
-          // 光标紧贴行首（刚打开文档/在标记之前）不算「在标记内」，
-          // 否则首次打开文档时首行标题会露出 `#`
+          // 光标紧贴行首（刚打开文档）不算「在标记内」，否则首次打开文档时首行标题会露出 `#`
           const markStart = atx ? mark.from : line.from;
           const markFrom = markStart + 1;
+          const markEnd = markStart + hashLen;
           const inMark = selections.some(r => r.from === r.to
-            ? r.from >= markFrom && r.from < markStart + markLen
-            : r.from < markStart + markLen && r.to > markFrom);
+            ? r.from >= markFrom && r.from <= markEnd
+            : r.from <= markLen + markStart && r.to >= markFrom);
           if (markLen > 0 && !inMark) {
             add(markStart, markStart + markLen, Decoration.replace({}));
           }
-          // setext 的下划线行（`====`）整行收起
-          if (mark && !atx && !lineFocused(line.from, node.to)) {
+          // setext 的下划线行（`====`）：标题文字行保持渲染，只有光标碰到
+          // 下划线本身时才回显（和 `#` 一致，标记随时可改）
+          if (mark && !atx) {
             const ul = lineOf(mark.from);
-            add(ul.from, ul.from, Decoration.line({ class: "lp-heading-underline" }));
-            if (ul.from !== ul.to) add(ul.from, ul.to, Decoration.replace({}));
+            if (!reveal(ul.from, ul.to)) {
+              add(ul.from, ul.from, Decoration.line({ class: "lp-heading-underline" }));
+              if (ul.from !== ul.to) add(ul.from, ul.to, Decoration.replace({}));
+            }
           }
           return;
         }
@@ -490,7 +518,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
               add(line.from, line.from, Decoration.line({
                 class: co ? `lp-quote lp-quote-${depth} lp-callout lp-callout-${co[2].toLowerCase()}` : `lp-quote lp-quote-${depth}`,
               }));
-              if (!focusLines.has(line.number) && marks) {
+              // 只有光标碰到这一行的 `>` 前缀才回显；在引用文字里点击时保持
+              // Typora 的干净观感（行内 **粗**/`码` 仍按各自粒度处理）
+              if (marks && !reveal(line.from, line.from + marks[0].length)) {
                 add(line.from, line.from + marks[0].length, Decoration.replace({}));
               }
             }
@@ -505,61 +535,56 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           const text = node.node.getChild("CodeText");
           const lineStart = lineOf(node.from);
           const lineEnd = lineOf(node.to);
-          // 围栏行（``` / ~~~ 及其语言标记）不属于代码内容：非光标态隐藏，
-          // 光标进入块内时才回显（Typora 同款）。CodeText 缺失时（空代码块）
-          // 闭合围栏行不能一起藏掉，否则光标无法进入这个块。
-          // 空代码块（没有 CodeText）两侧围栏常被合并成同一行，藏了就没法
-          // 点进去输入；这种情况下围栏保持可见。
+          // Typora 式：代码本体留在编辑器里原生显示（可点击、可直接打字、有光标），
+          // 只把围栏收起来 ——
+          //  · 语言行（```js）缩成 0 高度，语言名浮在内容首行右上角的小标签里；
+          //  · 空代码块（两侧围栏常被合并成同一行）围栏必须留着，否则点不进去；
+          //  · 光标落在围栏行上时才露出围栏，方便改语言或删掉整块。
           const firstTextLine = text ? lineOf(text.from).number : lineStart.number;
           const lastTextLine = text ? lineOf(text.to).number : lineEnd.number;
-          const focused = lineFocused(node.from, node.to);
-          const folded = !!text && !focused && firstTextLine !== lastTextLine;
           for (let l = lineStart.number; l <= lineEnd.number; l++) codeLines.add(l);
+          // 逐行着色：整块交给 hljs 解析后按 token 回填到每一行（跨行 token 裁到行内）。
+          // 代码仍是原生文本，可以点进去直接改；着色只是装饰层。
+          const spans = text ? highlightCodeLines(state.doc.sliceString(text.from, text.to), lang) : [];
           for (let l = lineStart.number; l <= lineEnd.number; l++) {
             const line = state.doc.line(l);
             const isFence = (l === lineStart.number || l === lineEnd.number) &&
               l !== firstTextLine && l !== lastTextLine;
-            const hideFence = isFence && !focused;
-            // 代码底色挂在内容行上：围栏行藏起来后不会留出一条空白底条
-            // 折叠态整块内容都在首行的 <pre> 里：其余内容行不再占行高
-            const tail = folded && l > firstTextLine;
-            const cls = hideFence ? "lp-fence-hidden"
-              : tail ? "lp-codeline lp-codeline-tail"
-              : l === firstTextLine ? "lp-codeline lp-codeline-first" : "lp-codeline";
-            add(line.from, line.from, Decoration.line({ class: cls }));
-            if (hideFence) add(line.from, line.to, Decoration.replace({}));
-          }
-          if (text && !focused) {
-            // CM6 硬约束（measure 阶段抛 RangeError → 整窗白屏）：
-            //  - 行内 replace 装饰不能跨换行
-            //  - 块级（block:true）replace 装饰不允许由 ViewPlugin 提供
-            // 所以跨行代码块不能用 replace 装饰：改用 decoration block 里的
-            // 零宽 widget 装饰（同行起止两处），块本身由行装饰的 CSS 撑开。
-            const code = state.doc.sliceString(text.from, text.to);
-            const first = state.doc.lineAt(text.from);
-            const last = state.doc.lineAt(text.to);
-            if (first.number === last.number) {
-              add(text.from, text.to, Decoration.replace({
-                widget: new CodeBlockWidget(code, lang),
-                block: false,
+            if (!isFence) {
+              // 首行代码行用属性挂语言名（CSS ::after 渲染右上角标签）：
+              // 行内 widget 放不进 0 高度的围栏行，会被裁掉
+              const isFirst = l === firstTextLine;
+              add(line.from, line.from, Decoration.line({
+                class: isFirst ? "lp-codeline lp-codeline-first" : "lp-codeline",
+                ...(isFirst && lang ? { attributes: { "data-lang": lang } } : {}),
               }));
-            } else {
-              add(first.from, first.from, Decoration.widget({
-                widget: new CodeBlockWidget(code, lang, "open"), side: -1,
-              }));
-              for (let l = first.number; l <= last.number; l++) {
-                const line = state.doc.line(l);
-                // 空行不能加零长度 replace（PointDecoration 抛 RangeError → 整篇装饰失效）
-                if (line.from !== line.to) add(line.from, line.to, Decoration.replace({}));
+              if (spans.length && text) {
+                const base = text.from;
+                for (const [s, e, cls] of spans) {
+                  const from = Math.max(s, line.from - base);
+                  const to = Math.min(e, line.to - base);
+                  if (from < to) add(base + from, base + to, Decoration.mark({ class: cls }));
+                }
               }
+              continue;
             }
+            const fenceFocused = reveal(line.from, line.to);
+            if (fenceFocused) {
+              add(line.from, line.from, Decoration.line({ class: "lp-codeline lp-codeline-fence-shown" }));
+              continue;
+            }
+            add(line.from, line.from, Decoration.line({
+              class: l === lineStart.number ? "lp-codeline-fence lp-codeline-fence-open" : "lp-codeline-fence",
+            }));
+            if (line.from !== line.to) add(line.from, line.to, Decoration.replace({}));
           }
           return;
         }
         if (name === "TaskMarker") {
           const checked = state.doc.sliceString(node.from, node.to).includes("[x]") ||
             state.doc.sliceString(node.from, node.to).toLowerCase().includes("[x]");
-          if (!focusLines.has(lineOf(node.from).number)) {
+          // 光标碰到 `[ ]` 标记才回显源码；在条目文字里点击不会让复选框变回方括号
+          if (!reveal(node.from, node.to + 1)) {
             add(node.from, node.to, Decoration.replace({
               widget: new TaskCheckboxWidget(checked, node.from, node.to),
             }));
@@ -568,32 +593,54 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
         }
         if (name === "Link" || name === "URL") {
           const raw = state.doc.sliceString(node.from, node.to);
-          // 脚注引用 `[^id]`（lezer 当成链接）：非光标处渲染成上标
+          // 脚注引用 `[^id]`（lezer 当成链接）：交给下方正则层统一处理
+          // （那里能精确到光标所在行内的单个引用，避免两处都挂替换装饰）
           const fn = /^\[\^([^\]\s]+)\]$/.exec(raw);
-          if (name === "Link" && fn && !reveal(node.from, node.to)) {
-            add(node.from, node.to, Decoration.replace({
-              widget: new FootnoteRefWidget(fn[1]),
-            }));
+          if (name === "Link" && fn) return;
+          // Obsidian 行内脚注 `^[文字]` 的方括号被 lezer 当成 Link：
+          // `^` 不在 Link 节点里，分开处理会漏字。整段渲染；展开只看方括号
+          // 本身（光标停在 `^` 上不展开），与 Typora 一致。
+          const before = state.doc.sliceString(Math.max(0, node.from - 1), node.from);
+          if (name === "Link" &&
+            before === "^" && /^\[[^[]\n]+\]$/.test(raw)) {
+            // 光标停在 `^` 与 `[` 之间（replace 边界）时 CM 会把 widget 拆开、
+            // 露出 `^`；这不算「进入标记」，仍按渲染态显示。
+            const atEdge = selections.some((r) => r.from === r.to && r.from === node.from);
+            if (atEdge || !reveal(node.from, node.to)) {
+              add(node.from - 1, node.to, Decoration.replace({
+                widget: new FootnoteRefWidget(raw.slice(1, -1)),
+              }));
+            }
             return;
           }
           if (name === "Link" && !reveal(node.from, node.to)) {
-            // 非光标行：隐藏 [ ] ( url ) 标记，只留链接文字
-            for (const child of node.node.getChildren("LinkMark")) {
-              add(child.from, child.to, Decoration.replace({}));
-            }
-            const url = node.node.getChild("URL");
-            if (url) add(url.from, url.to, Decoration.replace({}));
-            // 链接文字保留样式
-            add(node.from, node.to, Decoration.mark({ class: "lp-link" }));
+            // 光标不在链接上：隐藏 [ ]、圆括号和 URL 标题，只留链接文字。
+            // 必须按「括号对」整段收起：URL 与 `(url "title")` 区间重叠时
+            // 装饰集合会因重叠直接抛错（整窗装饰失效）。
+            // 链接文字必须留出来：只收起文字前的那一个 `[`，以及文字之后的
+            // `](url "title")` 整段（从文字末尾起算，避免零长度 replace）
+            // lezer 把链接拆成 `[`、`]`、`(`、URL、`)` 五个子节点：
+            // 收起文字前的 `[`，再从 `]` 一路隐藏到末尾的 `)`（整段不含文字，不会重叠）
+            const marks = node.node.getChildren("LinkMark");
+            const openMark = marks[0] && state.sliceDoc(marks[0].from, marks[0].to) === "[" ? marks[0] : null;
+            const closeMark = [...marks].reverse().find((m) => state.sliceDoc(m.from, m.to) === "]");
+            if (openMark) add(openMark.from, openMark.to, Decoration.replace({}));
+            const tailFrom = closeMark?.from ?? null;
+            if (tailFrom !== null && tailFrom < node.to) add(tailFrom, node.to, Decoration.replace({}));
+            // 只给链接文字加样式：整段标记会把随后要收起的 `](url)` 也包进来
+            const textFrom = openMark ? openMark.to : node.from;
+            const textTo = tailFrom ?? node.to;
+            if (textFrom < textTo) add(textFrom, textTo, Decoration.mark({ class: "lp-link" }));
           } else {
             add(node.from, node.to, Decoration.mark({ class: "lp-link" }));
           }
           return;
         }
         if (name === "ListMark") {
-          // 无序列表 `-`/`*`/`+` → `•`；有序列表保留数字原文
+          // 无序列表 `-`/`*`/`+` → `•`；有序列表保留数字原文。
+          // 光标碰到标记本身才回显（Typora 粒度），在条目文字里保持圆点。
           const text = state.doc.sliceString(node.from, node.to);
-          if (!/^\d/.test(text) && !focusLines.has(lineOf(node.from).number)) {
+          if (!/^\d/.test(text) && !reveal(node.from, node.to + 1)) {
             add(node.from, node.to, Decoration.replace({ widget: new BulletWidget() }));
           }
           return;
@@ -609,18 +656,38 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           return;
         }
         if (name === "HTMLBlock") {
-          // HTML 块按原样渲染；光标在块内时回显源码便于修改。
+          // HTML 块按原样渲染；光标落在它的源码行上才回显源码便于修改
+          // （Typora 粒度：只展开被触及的那几行，而不是整块一起裸奔）。
           // 整块 replace 不能跨行（CM6 约束）：块内容用首行的行内 widget 渲染，
           // 其余行隐藏并归零行高。
-          if (lineFocused(node.from, node.to)) return;
           const html = state.doc.sliceString(node.from, node.to);
           const first = state.doc.lineAt(node.from);
-          add(first.from, first.from, Decoration.line({ class: "lp-htmlblock lp-htmlblock-first" }));
-          add(first.from, first.from, Decoration.widget({ widget: new HtmlBlockWidget(html), side: -1 }));
-          if (first.from !== first.to) add(first.from, first.to, Decoration.replace({}));
-          for (let l = first.number + 1; l <= state.doc.lineAt(node.to).number; l++) {
+          const last = state.doc.lineAt(node.to);
+          for (let l = first.number; l <= last.number; l++) htmlBlockLines.add(l);
+          if (first.number === last.number) {
+            // 单行 HTML 块：光标碰到这一行才回显源码；只是停在行首不算
+            // （刚打开文档、点行外空白都停在行首）
+            const touched = selections.some((r) => (r.from === r.to
+              ? r.from > first.from && r.from <= first.to
+              : r.from < first.to && r.to > first.from));
+            if (touched) return;
+          }
+          // 渲染结果挂在首个未被触及的行上（整块 HTML 一次解析），
+          // 其余未被触及的行隐藏并归零行高；光标所在行原样显示源码。
+          const renderAt = [...Array(last.number - first.number + 1)]
+            .map((_, i) => first.number + i)
+            .find((l) => !focusLines.has(l));
+          if (renderAt === undefined) return;
+          for (let l = first.number; l <= last.number; l++) {
             const line = state.doc.line(l);
-            add(line.from, line.from, Decoration.line({ class: "lp-htmlblock lp-htmlblock-tail" }));
+            if (focusLines.has(l)) continue;
+            const head = l === renderAt;
+            add(line.from, line.from, Decoration.line({
+              class: head ? "lp-htmlblock lp-htmlblock-first" : "lp-htmlblock lp-htmlblock-tail",
+            }));
+            if (head) {
+              add(line.from, line.from, Decoration.widget({ widget: new HtmlBlockWidget(html), side: -1 }));
+            }
             if (line.from !== line.to) add(line.from, line.to, Decoration.replace({}));
           }
           return;
@@ -633,11 +700,18 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
     // 同一行其他未被触及的链接/图片照常渲染。
     // 整个文档：这些装饰都是行内零碎标记，开销很小；只在可见区做会让
     // 滚动后新进视口的行短暂露出源码
+    // 引用式链接定义 `[id]: url`：先收集全篇定义，`[id]` / `[text][id]`
+    // 只有存在定义时才算链接（否则 Obsidian 里也是纯文本）
+    const refDefs = new Set<string>();
+    for (let l = 1; l <= state.doc.lines; l++) {
+      const m = /^\[([^\]\s][^\]]*)\]:\s+\S/.exec(state.doc.line(l).text);
+      if (m) refDefs.add(m[1].toLowerCase());
+    }
     for (let l = 1; l <= state.doc.lines; l++) {
       const line = state.doc.line(l);
       const inCode = codeLines.has(l);
       // callout：`> [!note] 标题` → 类型徽标 + 标题（隐藏 [!type]）
-      if (!inCode && !focusLines.has(l)) {
+      if (!inCode) {
         const co = calloutRe.exec(line.text);
         if (co) {
           // callout 必在引用里，行样式（引用 + 类型）由 Blockquote 分支一次挂上
@@ -645,7 +719,10 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           // `[!type]` 连同紧随的一个空格整体换成类型徽标，标题文字照常显示。
           // 不能「零宽 widget + 覆盖同一段的 replace」：两者区间重叠会构成零长度 replace。
           const head = /^\[![a-zA-Z-]+\][+-]? ?/.exec(line.text.slice(co[1].length));
-          if (head) {
+          // 光标碰到 `[!type]` 本身时回显源码（改类型）；在紧随的空格或
+          // 标题文字里保持徽标 —— Typora 粒度，不是整行展开
+          const tagLen = head ? (head[0].match(/^\[![a-zA-Z-]+\][+-]?/) ?? [""])[0].length : 0;
+          if (head && !reveal(open, open + tagLen)) {
             add(open, open + head[0].length, Decoration.replace({
               widget: new CalloutTitleWidget(co[2]),
             }));
@@ -656,7 +733,64 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
       const fd = inCode ? null : footnoteDefRe.exec(line.text);
       if (fd) {
         add(line.from, line.from, Decoration.line({ class: "lp-footnote-def" }));
-        if (!focusLines.has(l)) add(line.from, line.from + fd[0].length, Decoration.replace({}));
+        // 光标落在定义行本身才回显 `[^id]: `；在别的行（包括引用它的段落）时隐藏
+        if (!focusLines.has(l)) {
+          add(line.from, line.from + fd[0].length, Decoration.replace({}));
+        }
+      }
+      // 脚注引用 `[^id]`（不在定义行）：光标不在其上时渲染成上标。
+      // lezer 把它当成 Link 节点，但 Link 分支只在整行无光标时生效，
+      // 这里补一遍，保证在光标所在行里也按 Typora 的方式显示。
+      if (!inCode && !fd) {
+        // 每个方括号各自独立匹配：`[^1] 与 ^[行内脚注]` 这种同行并列
+        // 如果用贪婪的 `[^\]\s]+` 会跨过中间的 `]` 一次吞掉整段
+        for (const m of line.text.matchAll(/\[\^[^\]\s[]+\]/g)) {
+          const start = line.from + (m.index ?? 0);
+          if (reveal(start, start + m[0].length)) continue;
+          add(start, start + m[0].length, Decoration.replace({
+            widget: new FootnoteRefWidget(m[0].slice(2, -1)),
+          }));
+        }
+        // Obsidian 行内脚注 `^[文字]` → 上标编号；光标落在其中时回显源码
+        for (const m of line.text.matchAll(/\^\[[^[]\n]+\]/g)) {
+          const start = line.from + (m.index ?? 0);
+          const end = start + m[0].length;
+          // 精确到这一个标记：`shouldReveal` 的节点区间可能被 lezer 合并
+          // 到相邻的 `[^id]` 上，用字符区间判断才能做到「碰到哪个展开哪个」
+          if (selections.some((r) => (r.from === r.to
+            ? r.from >= start && r.from <= end
+            : r.from <= end && r.to >= start))) continue;
+          add(start, end, Decoration.replace({
+            widget: new FootnoteRefWidget(m[0].slice(2, -1)),
+          }));
+        }
+      }
+      // 裸 HTML 标签（`<img …>` / `<br>` 这类行内标签）：非光标态整段收起。
+      // 块级 HTML 由 HTMLBlock 分支处理（整块渲染），这里只兜住 lezer 当成
+      // 普通文本的行内标签；已在 HTMLBlock 区间里的行必须跳过，否则两处
+      // 会挂重叠的替换装饰。
+      const inHtmlBlock = htmlBlockLines.has(l);
+      if (!inCode && !inHtmlBlock) {
+        for (const m of line.text.matchAll(/<\/?[a-z][a-z0-9-]*(?:\s+[^<>]*)?\/?>/gi)) {
+          const start = line.from + (m.index ?? 0);
+          const end = start + m[0].length;
+          // 自闭合/闭合标签整段收起；开标签只收起标签本身（内容保留）
+          if (reveal(start, end)) continue;
+          // 裸 `<img src="…">` 渲染成图片（Typora 同款），而不是留一个空行
+          const src = /^<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(m[0]);
+          if (src && /^https?:\/\//i.test(src[1])) {
+            add(start, end, Decoration.replace({
+              widget: new EmbedImageWidget(src[1], () => Promise.resolve(src[1])),
+            }));
+          } else if (src) {
+            const rel = src[1].replace(/^\.\//, "");
+            add(start, end, Decoration.replace({
+              widget: new EmbedImageWidget(rel, opts?.resolveImageSrc),
+            }));
+          } else {
+            add(start, end, Decoration.replace({}));
+          }
+        }
       }
       // 自动链接 `<https://…>`：隐藏尖括号，URL 本身保留链接样式
       if (!inCode) {
@@ -665,6 +799,38 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
           if (reveal(start, start + m[0].length)) continue;
           add(start, start + 1, Decoration.replace({}));
           add(start + m[0].length - 1, start + m[0].length, Decoration.replace({}));
+        }
+        // 引用式链接定义 `[id]: url`：整行收起（Typora 也默认隐藏）
+        const def = /^\[([^\]\s][^\]]*)\]:\s+\S/.exec(line.text);
+        if (def && !focusLines.has(l)) {
+          add(line.from, line.to, Decoration.replace({}));
+          continue;
+        }
+        // 引用式链接 `[text][id]` / `[text][]`（lezer 当成普通文本，不是 Link 节点）：
+        // 光标不在其上时只留文字。只匹配「两段方括号」这一种确定形式，
+        // 避免误伤 `[示例](url)` 行内链接、`![图](src)` 图片和 `[[wikilink]]`
+        for (const m of line.text.matchAll(/\[([^[]\n]+)\]\[([^[]\n]*)\]/g)) {
+          const start = line.from + (m.index ?? 0);
+          const end = start + m[0].length;
+          const id = (m[2] || m[1]).toLowerCase();
+          if (!refDefs.has(id)) continue;
+          if (reveal(start, end)) continue;
+          const text = m[1];
+          const textFrom = start + 1;
+          add(textFrom + text.length, end, Decoration.replace({}));
+          add(textFrom, textFrom + text.length, Decoration.mark({ class: "lp-link" }));
+        }
+        // 裸引用 `[id]`（`[id][]` 已在上一条处理）：只认有定义、且不是
+        // 脚注 `[^id]`、不是 wikilink 内层、不是普通行内链接文字的那几个
+        for (const m of line.text.matchAll(/(?<![![\\])\[([^[]\n^]+)\](?!\(|\[)/g)) {
+          const start = line.from + (m.index ?? 0);
+          const end = start + m[0].length;
+          const id = m[1].toLowerCase();
+          if (!refDefs.has(id)) continue;
+          // 紧贴上一段 `]` 的是 `[text][id]` 的 id 段：已在上一条处理过，跳过
+          if (start > line.from && state.doc.sliceString(start - 1, start) === "]") continue;
+          if (reveal(start, end)) continue;
+          add(start, end, Decoration.replace({ widget: new ShortcutLinkWidget(m[1]) }));
         }
         // 行内数学 `$…$`：隐藏两个 `$`，中间用公式字体
         for (const m of line.text.matchAll(mathInlineRe)) {
@@ -721,6 +887,7 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
 export function livePreview(opts?: LivePreviewOpts): Extension {
   return [
     liveTableField,
+    liveMathField,
     ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;

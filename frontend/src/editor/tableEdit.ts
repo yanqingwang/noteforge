@@ -669,8 +669,12 @@ class TableFloater {
       // 表格右侧有空位：停靠在右上角，不遮挡正文
       this.el.style.left = `${box.right + 8 - host.left}px`;
       this.el.style.top = `${box.top - host.top}px`;
+    } else if (box && box.top - h - 6 >= host.top) {
+      // 表格上方通常有空段落开，优先停上面：停在下方会压住紧跟的标题
+      this.el.style.left = `${Math.max(0, Math.min(box.left - host.left, Math.max(0, host.width - w)))}px`;
+      this.el.style.top = `${box.top - h - 6 - host.top}px`;
     } else if (box && box.bottom + 4 + h <= host.top + host.height) {
-      // 右侧放不下：停到表格下方（表格与下一段之间通常有空行）
+      // 上方也放不下：停到表格下方
       this.el.style.left = `${Math.max(0, Math.min(box.left - host.left, Math.max(0, host.width - w)))}px`;
       this.el.style.top = `${box.bottom + 4 - host.top}px`;
     } else {

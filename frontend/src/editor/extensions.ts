@@ -57,6 +57,43 @@ export function listContinue(view: EditorView): boolean {
 
 // ── 格式化快捷键（ED-04）────────────────────────────────────────────
 
+/**
+ * 代码行里的 Tab：插入两个空格（Typora 同款），不让焦点跳走。
+ * 只认被行装饰标成 `.lp-codeline` 的行 —— 正文里 Tab 仍是焦点跳转。
+ * Shift-Tab 删掉光标前最多两个空格。
+ */
+export function codeBlockTab(view: EditorView, shift = false): boolean {
+  const { state } = view;
+  // 代码行有 `.lp-codeline` 行装饰：用文档位置反查该行的 DOM 节点
+  const lineEls = [...view.contentDOM.querySelectorAll<HTMLElement>(".cm-line")];
+  const isCodeLine = (pos: number) => {
+    const line = state.doc.lineAt(pos);
+    const dom = lineEls.find((el) => {
+      const p = view.posAtDOM(el, 0);
+      return p <= line.from && line.from <= p + (el.textContent ?? "").length;
+    });
+    return !!dom?.classList.contains("lp-codeline");
+  };
+  const inCode = state.selection.ranges.every((r) => isCodeLine(r.from));
+  if (!inCode) return false;
+  const changes: { from: number; to: number; insert: string }[] = [];
+  const cursors: number[] = [];
+  for (const r of state.selection.ranges) {
+    if (!shift) {
+      changes.push({ from: r.from, to: r.to, insert: "  " });
+      cursors.push(r.from + 2);
+    } else {
+      const line = state.doc.lineAt(r.from);
+      const before = state.doc.sliceString(line.from, r.from);
+      const n = Math.min(2, before.length - before.replace(/ +$/, "").length);
+      changes.push({ from: r.from - n, to: r.from, insert: "" });
+      cursors.push(r.from - n);
+    }
+  }
+  view.dispatch({ changes, selection: EditorSelection.create(cursors.map((c) => EditorSelection.cursor(c))) });
+  return true;
+}
+
 /** 将选区（或光标词）包裹为 inline 标记；无选区时插入标记并让光标居中 */
 function toggleWrap(view: EditorView, mark: string, placeholder = "文本"): boolean {
   const { state } = view;
@@ -387,6 +424,8 @@ const LP_PALETTE = {
     bullet: "#57606a",
     selection: "#b4d5fe !important",
     searchMatch: "#fff3c4", searchMatchSelected: "#ffd700",
+    codeKeyword: "#cf222e", codeString: "#0a3069", codeNumber: "#0550ae",
+    codeComment: "#6e7781", codeTitle: "#8250df", codeAttr: "#0550ae", codeMeta: "#116329",
   },
   dark: {
     bg: "#1e1e1e", fg: "#d4d4d4", caret: "#e6e6e6",
@@ -403,6 +442,8 @@ const LP_PALETTE = {
     bullet: "#8a8a8a",
     selection: "#264f78 !important",
     searchMatch: "#5a3d10", searchMatchSelected: "#8a5a12",
+    codeKeyword: "#ff7b72", codeString: "#a5d6ff", codeNumber: "#79c0ff",
+    codeComment: "#8b949e", codeTitle: "#d2a8ff", codeAttr: "#79c0ff", codeMeta: "#7ee787",
   },
 } as const;
 
@@ -415,10 +456,15 @@ export const lpThemeStyles = (dark: boolean) => {
       color: p.fg,
     },
     ".cm-scroller": {
-      fontFamily: '"SF Mono", "Fira Code", "Cascadia Code", Consolas, monospace',
+      // 正文用比例字体（与预览一致，Typora 同款）；代码另走 .lp-codeline 的等宽字体
+      fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Segoe UI", sans-serif',
       lineHeight: "1.7",
       padding: "12px 16px",
     },
+    // 行内定位上下文：代码块语言标签、行内控件都相对各自所在行定位。
+    // 用 relative 而不是 absolute：absolute 会让行高塌陷，absolute 子元素
+    // 也不再参与行高计算 —— 标签浮在代码上方时不会把整块顶歪。
+    ".cm-line": { position: "relative" },
     ".cm-content": { caretColor: p.caret },
     ".cm-gutters": {
       backgroundColor: p.gutterBg,
@@ -470,35 +516,64 @@ export const lpThemeStyles = (dark: boolean) => {
     ".lp-footnote-def": { color: p.quoteFg, fontSize: "0.92em" },
     // 行内数学：公式字体显示，去掉 `$`
     ".lp-math": { fontFamily: "\"Latin Modern Math\", \"STIX Two Math\", serif", fontStyle: "italic" },
+    // 块级公式 `$$ … $$`：由 StateField 提供块级 widget，居中显示
+    ".lp-math-block": {
+      display: "block", textAlign: "center", margin: "10px 0",
+      fontSize: "1.05em", whiteSpace: "pre-wrap",
+    },
     // HTML 块：源码行隐藏，块内容以渲染结果呈现
     ".lp-htmlblock": { height: "0px", padding: "0px" },
     ".lp-htmlblock-first": { height: "auto" },
     ".lp-htmlblock-tail": { height: "0px" },
     ".lp-htmlblock-body": { display: "block" },
-    // 代码块用跨行 <pre> widget 渲染：行高跟内容走，避免再叠一层行高
+    // 代码块：内容行仍是编辑器原生行（可直接点进去打字），底色/圆角靠行装饰拼出来。
+    // 首行额外让出右上角给语言标签，末行留给闭合围栏收尾。
     ".lp-codeline": {
-      background: p.codeBg, lineHeight: "1.5", minHeight: "0px",
-      // 跨行 <pre> widget 自带高度：行盒不再保留自身行高，否则每行多出一行空白
-      display: "block", height: "auto",
+      background: p.codeBg, lineHeight: "1.6", minHeight: "0px",
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontSize: "0.92em", paddingLeft: "12px", paddingRight: "12px",
+      marginTop: "0px", marginBottom: "0px",
     },
     ".lp-codeline-first": {
-      background: p.codeBg,
-      borderTopLeftRadius: "6px", borderTopRightRadius: "6px", paddingTop: "6px",
+      borderTopLeftRadius: "6px", borderTopRightRadius: "6px",
+      paddingTop: "8px", paddingRight: "52px",
     },
-    // 折叠态跨行代码块的续行：内容已在首行 <pre> 里，不再占行高
-    ".lp-codeline-tail": { height: "0px" },
+    // 末行补下圆角与底边：CSS 没有「代码块最后一行」的钩子，靠相邻的闭合围栏行来收
+    ".lp-codeline:has(+ .lp-codeline-fence)": {
+      borderBottomLeftRadius: "6px", borderBottomRightRadius: "6px", paddingBottom: "8px",
+    },
+    // 围栏行缩成 0 高度：语言名改由 .lp-code-lang 小标签浮在内容首行右上角
+    ".lp-codeline-fence": {
+      height: "0px", minHeight: "0px", padding: "0px", overflow: "hidden",
+    },
+    ".lp-codeline-fence-shown": { background: p.codeBg, opacity: "0.7", fontSize: "0.85em" },
+    // 语言名（```js → js）浮在首行代码右上角：用伪元素渲染，不占行高、
+    // 不需要额外的 widget 行（0 高度行里的 widget 会被裁掉）
+    ".lp-codeline-first[data-lang]::after": {
+      content: "attr(data-lang)",
+      position: "absolute", right: "8px", top: "8px",
+      color: p.quoteFg, fontSize: "0.75em", fontFamily: "inherit",
+      opacity: "0.75", pointerEvents: "none", userSelect: "none",
+    },
     // CM6 把零宽 widget 占位图设为 block：在代码块行里会各自撑出一个空行盒，
-    // 把 <pre> 上方顶出 2 行空白。这里按行内占位处理（仍是零宽）。
+    // 把首行顶出多余空白。这里按行内占位处理（仍是零宽）。
     ".lp-codeline .cm-widgetBuffer": { display: "inline", height: "0px" },
-    ".lp-fence-hidden": { height: "0px", overflow: "hidden", padding: "0px" },
-    ".lp-codeblock": {
-      background: p.codeBg, borderRadius: "6px",
-      margin: "0", overflowX: "auto", display: "block", padding: "0px",
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: "0.92em",
-    },
+    // 代码 token 着色（live 模式的逐行 hljs 装饰）：GitHub / Typora 相近的配色
+    ".lp-codeline .hljs-keyword, .lp-codeline .hljs-literal, .lp-codeline .hljs-type, .lp-codeline .hljs-built_in, .lp-codeline .hljs-symbol": { color: p.codeKeyword },
+    ".lp-codeline .hljs-string, .lp-codeline .hljs-regexp, .lp-codeline .hljs-char.escape_": { color: p.codeString },
+    ".lp-codeline .hljs-number": { color: p.codeNumber },
+    ".lp-codeline .hljs-comment, .lp-codeline .hljs-quote": { color: p.codeComment, fontStyle: "italic" },
+    ".lp-codeline .hljs-title, .lp-codeline .hljs-title.function_, .lp-codeline .hljs-section, .lp-codeline .hljs-selector-class": { color: p.codeTitle },
+    ".lp-codeline .hljs-attr, .lp-codeline .hljs-attribute, .lp-codeline .hljs-property, .lp-codeline .hljs-variable, .lp-codeline .hljs-template-variable, .lp-codeline .hljs-selector-tag, .lp-codeline .hljs-tag": { color: p.codeAttr },
+    ".lp-codeline .hljs-meta, .lp-codeline .hljs-doctag, .lp-codeline .hljs-addition, .lp-codeline .hljs-params": { color: p.codeMeta },
+    ".lp-codeline .hljs-deletion": { color: p.inlineCodeFg },
+    ".lp-codeline .hljs-emphasis": { fontStyle: "italic" },
+    ".lp-codeline .hljs-strong": { fontWeight: 700 },
     // ── 表格（live 模式整体渲染成 <table>，光标在内也保持表格外观）──
     ".lp-live-table": {
-      display: "inline-block", maxWidth: "100%", margin: "6px 0",
+      // block 而不是 inline-block：inline-block 会被塞进行内盒，跟随行首的
+      // 缩进/对齐方式，表格左边缘与正文对不齐（Typora 里表格与正文同左）
+      display: "block", maxWidth: "100%", margin: "8px 0",
       overflowX: "auto", cursor: "text",
     },
     ".lp-live-table table": {
@@ -531,7 +606,9 @@ export const lpThemeStyles = (dark: boolean) => {
       color: p.missingFg, background: p.missingBg,
       borderBottom: "1px dashed currentColor",
     },
-    ".lp-embed-image": { display: "block", margin: "6px 0" },
+    // 行内显示：段落里单独一行的图片（`![](x.png)`）不会额外撑出一个空行盒
+    ".lp-embed-image": { display: "inline-block", verticalAlign: "bottom" },
+    ".lp-embed-image img": { display: "block" },
     ".lp-task-checkbox": { marginRight: "4px", cursor: "pointer" },
     ".lp-bullet": { color: p.bullet, fontWeight: 700 },
     ".lp-hr": {
@@ -602,6 +679,8 @@ export function nfExtensions(opts: EditorExtOptions): Extension[] {
     }),
     keymap.of([
       ...(opts.extraKeys ?? []),
+      { key: "Tab", run: (v) => codeBlockTab(v, false) },
+      { key: "Shift-Tab", run: (v) => codeBlockTab(v, true) },
       { key: "Enter", run: listContinue },
       { key: "Mod-b", run: (v) => toggleWrap(v, "**") },
       { key: "Mod-i", run: (v) => toggleWrap(v, "*") },
