@@ -463,7 +463,7 @@ export const lpThemeStyles = (dark: boolean) => {
     ".lp-callout-danger .lp-callout-label, .lp-callout-error .lp-callout-label, .lp-callout-bug .lp-callout-label, .lp-callout-failure .lp-callout-label": { background: "#ef4444" },
     ".lp-callout-quote .lp-callout-label, .lp-callout-abstract .lp-callout-label, .lp-callout-summary .lp-callout-label, .lp-callout-tldr .lp-callout-label": { background: "#6b7280" },
     // 脚注
-    ".lp-footnote-ref": { color: p.linkFg, fontSize: "0.75em", verticalAlign: "super" },
+    ".lp-footnote-ref": { color: p.link, fontSize: "0.75em", verticalAlign: "super" },
     ".lp-footnote-def": { color: p.quoteFg, fontSize: "0.92em" },
     // 行内数学：公式字体显示，去掉 `$`
     ".lp-math": { fontFamily: "\"Latin Modern Math\", \"STIX Two Math\", serif", fontStyle: "italic" },
