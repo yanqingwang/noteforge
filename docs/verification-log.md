@@ -536,3 +536,28 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 全量 | ✅ 478 tests / 35 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过 |
 | 打包安装 | ✅ 提交 `b22d7ee` 已推送；`tauri build` 14.02 MiB，安装到 `/Applications/NoteForge.app`，内嵌 `index-l4jP-MW4.js`；启动截图 `inst-v14.png` 正常（5284 篇笔记，左侧 12 个图标齐全） |
 | 说明 | 安装版仍只做外壳验收：辅助功能权限未授予，无法在应用内点开笔记 |
+
+### 已安装插件逐个验证：视图打不开 / 图标缺失（同日第七轮）
+
+验证方式：在 Chromium 里跑**真实 App**（`invoke` 指向只读的 vault 文件服务），加载 `wk/.obsidian/plugins` 下已启用的 6 个插件，逐个执行它们注册的命令。
+
+| 插件 | 版本 | 结果 |
+|---|---|---|
+| vault-agent（AI Vault Agent CN） | 0.3.9 | ✅ 命令面板打开右侧面板，标题「AI Vault Agent CN」，4 条命令可用 |
+| travel-itinerary（旅行助手） | — | ✅ 面板显示行程看板与对话输入框，4 条命令 |
+| theme-view-studio | — | ✅ Dashboard 视图正常渲染，3 条命令 |
+| html-effectiveness | 1.3.1 | ✅ 9 条命令，视图可用 |
+| obsidian-excalidraw-plugin | 2.30.1 | ✅ 修复后就绪（`isReady=true`），80 条命令注册，ribbon「New drawing」出现 |
+| nextcloud-sync-yanc | 1.2.4 | ✅ 5 条命令；未配置服务器时「同步状态」按插件自身逻辑只弹 Notice |
+| deepseek-scribe | 0.4.1 | ⏸ 未在 `community-plugins.json` 中启用，因此不加载 |
+
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| 插件视图「跳不出来」 | 插件自己走 `getRightLeaf().setViewState()`；`getLeafContainer` 只返回已挂载的主区容器，停靠容器此时不存在，视图渲染到游离节点 | 插件视图类型按需建出右侧停靠面板（先让右侧栏显形，leaf 等容器挂载后再放视图）；`revealLeaf` 只对带视图的 leaf 发 `active-leaf-change`（Excalidraw 直接读 `leaf.view.file`） |
+| 面板内容叠加、标题是「插件视图 · view」 | 占位 leaf（`type="empty"`）也被建了停靠容器 | 只给插件注册过的视图类型建容器；`setViewState` 完成后回写面板标题与当前视图 |
+| Excalidraw ribbon 图标不出现 | 插件 `onload` 里 `addChild(child)` 时父组件还没标记 loaded，子组件 `onload` 被静默跳过 | 与 Obsidian 一致：调用插件 `onload` 前先标记 loaded |
+| Excalidraw 卡在「未就绪」 | 插件直接用全局 `sleep()`（Obsidian 注入到插件作用域），宿主没提供 → 抛 ReferenceError 无人接 | 插件作用域注入 `sleep / createEl / createDiv / createSpan / createFragment / activeDocument / activeWindow` |
+| Excalidraw 命令全丢（40+ 条） | `metadataCache.getCachedFiles()` 返回 `TFile[]`，插件直接 `path.match(...)`；`app.hotkeyManager` 不存在，`registerCommands` 进 catch | 返回路径字符串；补 `app.hotkeyManager.addDefaultHotkeys` 等 |
+| 插件列表里每个插件都显示全部视图类型 | `summary.views` 取的是全局注册表 | 改为只算该插件自己 `registerView` 的类型 |
+
+回归：482 tests / 35 files 全绿；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过；新增 4 条插件运行时集成测试（子组件加载、leaf 路径打开停靠视图、`getCachedFiles` 返回字符串、`hotkeyManager`）。
