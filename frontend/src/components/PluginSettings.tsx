@@ -29,6 +29,8 @@ interface InstalledPlugin {
   enabled: boolean;
   has_main: boolean;
   bytes: number;
+  builtin?: boolean;
+  source?: string;
 }
 
 interface MarketEntry {
@@ -38,6 +40,15 @@ interface MarketEntry {
   author: string;
   description: string;
   downloads: number;
+}
+
+/** 内置插件目录（随应用打包）；取不到返回 null，只加载用户插件。缓存一次即可。 */
+let builtinDirCache: Promise<string | null> | null = null;
+function getBuiltinDir(): Promise<string | null> {
+  if (!builtinDirCache) {
+    builtinDirCache = invoke<string | null>("builtin_plugins_dir_cmd").catch(() => null);
+  }
+  return builtinDirCache;
 }
 
 const INDEX_KEY = "nf-plugin-market-index";
@@ -182,7 +193,8 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
 
   const refreshInstalled = useCallback(async () => {
     try {
-      const list = await invoke<InstalledPlugin[]>("list_plugins", { vaultRoot: vaultPath });
+      const builtinDir = await getBuiltinDir();
+      const list = await invoke<InstalledPlugin[]>("list_plugins", { vaultRoot: vaultPath, builtinDir });
       setInstalled(list);
     } catch (e) {
       setStatus(`读取已安装插件失败：${e instanceof Error ? e.message : String(e)}`);
@@ -213,7 +225,8 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
   };
 
   const toggleEnabled = async (p: InstalledPlugin) => {
-    await invoke("set_plugin_enabled", { vaultRoot: vaultPath, id: p.id, enabled: !p.enabled });
+    const builtinDir = await getBuiltinDir();
+    await invoke("set_plugin_enabled", { vaultRoot: vaultPath, id: p.id, enabled: !p.enabled, builtinDir });
     await refreshInstalled();
     await obsidianRuntime.reload();
     onChanged();
@@ -221,11 +234,16 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
 
   const uninstall = async (p: InstalledPlugin) => {
     if (!confirm(`删除插件 ${p.name}？\n目录：.obsidian/plugins/${p.id}`)) return;
-    await invoke("uninstall_plugin", { vaultRoot: vaultPath, id: p.id });
-    setStatus(`已卸载 ${p.name}`);
-    await refreshInstalled();
-    await obsidianRuntime.reload();
-    onChanged();
+    const builtinDir = await getBuiltinDir();
+    try {
+      await invoke("uninstall_plugin", { vaultRoot: vaultPath, id: p.id, builtinDir });
+      setStatus(`已卸载 ${p.name}`);
+      await refreshInstalled();
+      await obsidianRuntime.reload();
+      onChanged();
+    } catch (e) {
+      setStatus(`${e instanceof Error ? e.message : String(e)}`);
+    }
   };
 
   const installedIds = useMemo(() => new Set(installed.map((p) => p.id)), [installed]);
@@ -305,6 +323,12 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
                         <div style={{ fontWeight: 500 }}>
                           <span title={compatTitle(compat[p.id])} style={{ marginRight: 5 }}>{compatBadge(compat[p.id]).icon}</span>
                           {p.name} <span style={{ opacity: 0.6, fontWeight: 400 }}>{p.version}</span>
+                          {p.builtin && (
+                            <span title="随应用分发，随版本更新；数据仍存在本库"
+                              style={{ marginLeft: 6, padding: "0 5px", fontSize: 10, fontWeight: 600, lineHeight: "15px",
+                                borderRadius: 3, color: "var(--nf-accent)", background: "var(--nf-accent-bg)",
+                                verticalAlign: "1px" }}>内置</span>
+                          )}
                         </div>
                         <div style={{ opacity: 0.65, fontSize: 12, marginTop: 2 }}>{p.description}</div>
                         <div style={{ opacity: 0.5, fontSize: 11, marginTop: 2 }}>
@@ -336,8 +360,11 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
                           >
                             设置
                           </button>
-                          <button style={btn} onClick={() => void uninstall(p)} title="删除插件目录">
-                            删除
+                          <button style={p.builtin ? { ...btn, opacity: 0.4, cursor: "not-allowed" } : btn}
+                            onClick={() => { if (!p.builtin) void uninstall(p); }}
+                            disabled={p.builtin}
+                            title={p.builtin ? "内置插件不能删除，可禁用它或随应用更新" : "删除插件目录"}>
+                            {p.builtin ? "内置" : "删除"}
                           </button>
                         </div>
                       </div>

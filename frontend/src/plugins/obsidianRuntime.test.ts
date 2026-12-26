@@ -49,6 +49,9 @@ const FILES: Record<string, string> = {
  * vi.mock 会被提升到顶层，所以共享状态要用 vi.hoisted 暴露出来。
  */
 const mocks = vi.hoisted(() => ({ files: {} as Record<string, string> }));
+// 内置插件目录的内容（与 vault 文件表分开，模拟「随应用打包」）。默认空，
+// 需要验证内置链路的用例自己往 mocksBuiltin.files 里塞文件。
+const mocksBuiltin = vi.hoisted(() => ({ files: {} as Record<string, string>, dir: "" as string | null }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args: Record<string, unknown>) => {
@@ -72,15 +75,49 @@ vi.mock("@tauri-apps/api/core", () => ({
             enabled: enabled.includes(id),
             has_main: files[`${prefix}${id}/main.js`] !== undefined,
             bytes: files[`${prefix}${id}/main.js`]?.length ?? 0,
+            builtin: false,
+            source: "user",
+          });
+        }
+        // 追加内置插件（默认启用；.builtin-enabled.json 里存的是禁用 id）
+        const disabled = (() => {
+          try {
+            return JSON.parse(files[".obsidian/plugins/.builtin-enabled.json"] ?? "[]") as string[];
+          } catch {
+            return [];
+          }
+        })();
+        const userIds = new Set(out.map((p) => (p as { id: string }).id));
+        for (const [path, content] of Object.entries(mocksBuiltin.files)) {
+          if (!path.endsWith("manifest.json")) continue;
+          const id = path.split("/")[0];
+          if (userIds.has(id)) continue;
+          const mf = JSON.parse(content) as Record<string, string>;
+          out.push({
+            id,
+            name: mf.name,
+            version: mf.version,
+            description: mf.description ?? "",
+            author: mf.author ?? "",
+            enabled: !disabled.includes(id),
+            has_main: mocksBuiltin.files[`${id}/main.js`] !== undefined,
+            bytes: mocksBuiltin.files[`${id}/main.js`]?.length ?? 0,
+            builtin: true,
+            source: "builtin",
           });
         }
         return out;
       }
       case "read_file": {
         const p = String(args.path);
-        if (!(p in files)) throw new Error(`文件不存在: ${p}`);
-        return files[p];
+        if (p in files) return files[p];
+        // 用户目录没有 → 回落内置插件目录（与 Rust read_file 行为一致）
+        const m = /^\.obsidian\/plugins\/(.+)$/.exec(p);
+        if (m && m[1] in mocksBuiltin.files) return mocksBuiltin.files[m[1]];
+        throw new Error(`文件不存在: ${p}`);
       }
+      case "builtin_plugins_dir_cmd":
+        return mocksBuiltin.dir;
       case "get_file_tree": {
         // 与 Rust 端 FileEntry 一致：vault 相对路径 + is_dir/size/modified
         return Object.entries(files)
@@ -119,6 +156,8 @@ describe("obsidianRuntime 集成", () => {
   beforeEach(() => {
     vi.resetModules();
     mocks.files = { ...FILES };
+    mocksBuiltin.files = {};
+    mocksBuiltin.dir = null;
   });
 
   it("加载启用插件并暴露命令/视图/设置页", async () => {
@@ -147,7 +186,9 @@ describe("obsidianRuntime 集成", () => {
     // 命令要出现在宿主可枚举的列表里
     const cmds = obsidianRuntime.commands();
     expect(cmds.map((c) => c.id)).toContain("demo:hello");
-    expect(cmds[0].name).toContain("[插件]");
+    // 插件命令带「[插件]」前缀；宿主核心命令（editor:save-file 等）不带
+    expect(cmds.find((c) => c.id === "demo:hello")!.name).toContain("[插件]");
+    expect(cmds.find((c) => c.id === "editor:save-file")!.name).not.toContain("[插件]");
 
     // 设置页能渲染出内容
     const tabs = obsidianRuntime.settingTabsOf("demo");
@@ -185,6 +226,41 @@ describe("obsidianRuntime 集成", () => {
     obsidianRuntime.dispose();
     await new Promise((r) => setTimeout(r, 0));
     expect(document.querySelector('style[data-noteforge-plugin="demo"]')).toBeNull();
+  });
+
+  it("内置插件（只存在于随应用打包的目录）会被合并进列表并从内置目录加载", async () => {
+    // 模拟：vault-agent 不在用户插件目录，只在 builtin-plugins 里
+    mocksBuiltin.dir = "/app/resources/builtin-plugins";
+    mocksBuiltin.files = {
+      "vault-agent/manifest.json": JSON.stringify({
+        id: "vault-agent", name: "AI Vault Agent CN", version: "0.3.9", description: "内置 AI 助手", author: "rosswang",
+      }),
+      "vault-agent/main.js": `
+        var obsidian = require("obsidian");
+        class VA extends obsidian.Plugin {
+          onload() { this.addCommand({ id: "open-agent", name: "打开智能体", callback: () => {} }); }
+        }
+        module.exports = VA;
+      `,
+      "vault-agent/styles.css": ".va-root{display:flex}",
+    };
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+    });
+    const va = obsidianRuntime.list().find((p) => p.id === "vault-agent")!;
+    expect(va).toBeTruthy();
+    expect(va.builtin).toBe(true);
+    expect(va.source).toBe("builtin");
+    expect(va.loaded).toBe(true);
+    expect(va.error).toBeNull();
+    expect(va.commands).toContain("打开智能体");
+    // 内置插件的 styles.css 同样注入
+    expect(document.querySelector('style[data-noteforge-plugin="vault-agent"]')?.textContent).toContain(".va-root");
+    obsidianRuntime.dispose();
   });
 
   it("加载失败的插件要报告错误而不是整体崩掉", async () => {

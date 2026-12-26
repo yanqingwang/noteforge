@@ -733,7 +733,9 @@ export const MarkdownRenderer = {
     } else {
       html = fallbackRender(markdown);
     }
-    el.innerHTML = html;
+    // 宿主渲染器可能返回 undefined（mock / 调用失败 / 命令未注册）：
+    // 直接 el.innerHTML = undefined 会变成字面文本 "undefined"（vault-agent 欢迎语首屏）
+    el.innerHTML = typeof html === "string" ? html : fallbackRender(markdown);
   },
   async renderMarkdown(
     markdown: string,

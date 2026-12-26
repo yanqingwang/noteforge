@@ -12,6 +12,33 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::Manager;
 
+/// 内置插件目录（随应用打包，Tauri resource 里的 `builtin-plugins/`）。
+/// dev 与 release 都能解析到；解析失败返回 None（此时只加载用户插件）。
+fn builtin_plugins_dir(app: &tauri::AppHandle) -> Option<String> {
+    app.path()
+        .resource_dir()
+        .ok()
+        .map(|p| p.join("builtin-plugins").to_string_lossy().to_string())
+}
+
+/// 从内置插件目录读一个相对路径（形如 `vault-agent/main.js`）。
+fn read_builtin_plugin_file(app: &tauri::AppHandle, rel: &str) -> Option<String> {
+    let dir = builtin_plugins_dir(app)?;
+    let path = std::path::Path::new(&dir).join(rel);
+    // 防目录穿越：规范化后必须仍在内置目录内
+    let canon_dir = std::fs::canonicalize(&dir).ok()?;
+    let canon = std::fs::canonicalize(&path).ok()?;
+    if !canon.starts_with(&canon_dir) {
+        return None;
+    }
+    std::fs::read_to_string(&canon).ok()
+}
+
+#[tauri::command]
+fn builtin_plugins_dir_cmd(app: tauri::AppHandle) -> Option<String> {
+    builtin_plugins_dir(&app)
+}
+
 // ── Managed State ───────────────────────────────────────────────────
 pub struct AppState {
     vault: Mutex<Option<Vault>>,
@@ -417,13 +444,28 @@ pub struct FileStamp {
 
 #[tauri::command]
 async fn read_file(path: String, app: tauri::AppHandle) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    let vault_result = tauri::async_runtime::spawn_blocking({
+        let app = app.clone();
+        let path = path.clone();
+        move || {
         let state = app.state::<AppState>();
         state.with_vault(|vault| {
             vault.read_note(&path).map_err(|e| e.to_string())
                 .map(|content| String::from_utf8_lossy(&content).to_string())
         })
-    }).await.map_err(|e| format!("任务执行失败: {e}"))?
+    }}).await.map_err(|e| format!("任务执行失败: {e}"))?;
+    // 用户目录里没有这个文件（内置插件的情形）→ 回落随应用打包的 builtin-plugins/<id>/...
+    if vault_result.is_ok() {
+        return vault_result;
+    }
+    if let Some(rel) = path.strip_prefix(".obsidian/plugins/") {
+        if !rel.contains("..") {
+            if let Some(content) = read_builtin_plugin_file(&app, rel) {
+                return Ok(content);
+            }
+        }
+    }
+    vault_result
 }
 
 /// 返回文件的修改时间与大小（前端用于检测本地磁盘的外部变更）
@@ -548,6 +590,7 @@ fn main() {
             get_config,
             update_config,
             read_file,
+            builtin_plugins_dir_cmd,
             stat_note,
             read_file_data,
             write_attachment,

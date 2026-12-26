@@ -149,6 +149,9 @@ function obsidianGlobals(): unknown[] {
   };
   const activeDocument = typeof document !== "undefined" ? document : undefined;
   const activeWindow = typeof window !== "undefined" ? window : undefined;
+  // 注意：mainDocument / mainWindow 不放进函数参数 —— Excalidraw 自己的 bundle 顶层
+  // 也声明了 `mainDocument`，同名参数会触发 "Identifier 'mainDocument' has already
+  // been declared"。它们只挂在 globalThis/window 上（见 obsidian/index.ts）。
   globalsCache = [sleep, createEl, createDiv, createSpan, createFragment, activeDocument, activeWindow];
   return globalsCache;
 }

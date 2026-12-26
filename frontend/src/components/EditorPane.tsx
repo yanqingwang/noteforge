@@ -12,6 +12,7 @@ import { FileText } from "lucide-react";
 import { editorBridge, EchoTracker, emitCursor } from "../editor/bridge";
 import type { OutlineItem } from "../editor/bridge";
 import { extractOutline } from "../editor/bridge";
+import { hotkeyLabel } from "../commands";
 import HtmlViewer from "./HtmlViewer";
 import { resolveVaultPath } from "../utils/htmlAssets";
 import { resolveWikilink } from "../editor/wikilink";
@@ -460,7 +461,21 @@ const EditorPane = memo(function EditorPane({
         {!activeFile && effectiveMode !== "preview" && !showHtml && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
             justifyContent: "center", color: "var(--nf-muted)", pointerEvents: "none", background: "var(--nf-bg)" }}>
-            <p>选择笔记查看内容</p>
+            <div style={{ textAlign: "center", maxWidth: 360, lineHeight: 1.7 }}>
+              <div style={{ fontSize: 40, opacity: 0.25, marginBottom: 6 }}>✦</div>
+              <div style={{ fontSize: 15, color: "var(--nf-text)", fontWeight: 500, marginBottom: 10 }}>从一个想法开始</div>
+              <div style={{ fontSize: 12.5 }}>
+                左侧选一篇笔记，或按
+                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("quick-switcher") ?? "Ctrl+O"}</span>
+                快速打开
+              </div>
+              <div style={{ fontSize: 12.5, marginTop: 4 }}>
+                新建笔记
+                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("new-note") ?? "Ctrl+N"}</span>
+                · 命令面板
+                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("command-palette") ?? "Ctrl+P"}</span>
+              </div>
+            </div>
           </div>
         )}
 

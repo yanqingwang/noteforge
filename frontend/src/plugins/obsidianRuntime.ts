@@ -27,6 +27,10 @@ export interface PluginSummary {
   commands: string[];
   views: string[];
   hasSettings: boolean;
+  /** 随应用分发（vault-agent 等）：产物只读、可禁用不可卸载 */
+  builtin?: boolean;
+  /** 来源：内置（随应用打包）或用户在 vault 里安装的 */
+  source?: "builtin" | "user";
 }
 
 export interface RuntimeOptions {
@@ -117,9 +121,12 @@ class ObsidianRuntime {
     const registry = api.app.commands.commands;
     for (const cmd of Object.values(registry)) {
       if (!cmd.callback) continue;
+      // 宿主核心命令（editor:save-file 等）名称与菜单一致，不加「[插件]」前缀；
+      // 只有插件自己 addCommand 的命令才加，否则命令面板里核心命令会被当成插件命令。
+      const isCore = (cmd as { nfCore?: boolean }).nfCore === true;
       out.push({
         id: cmd.id,
-        name: `[插件] ${cmd.name ?? cmd.id}`,
+        name: isCore ? (cmd.name ?? cmd.id) : `[插件] ${cmd.name ?? cmd.id}`,
         run: () => {
           void cmd.callback?.();
         },
@@ -411,10 +418,23 @@ class ObsidianRuntime {
     const api = this.api;
     if (!api) return;
     // main 区由宿主常驻挂载的容器提供；dock 区优先用宿主容器，否则回落到自持停靠面板
-    const el =
+    let el =
       area === "main"
         ? this.containerFor(type, "main") ?? this.ensureDock(type)
         : (await this.opts?.ensureViewContainer?.(type)) ?? this.ensureDock(type);
+    // 宿主的右侧栏此刻还没挂载（工具栏直接调 openView 的常见时序）：先让它显形，
+    // 下一帧再取容器，而不是拿着 null 去 replaceChildren 抛错。
+    if (!el && area === "dock") {
+      this.opts?.setRightDockVisible?.(true);
+      for (let i = 0; i < 8 && !el; i++) {
+        await new Promise((r) => requestAnimationFrame(() => r(null)));
+        el = (await this.opts?.ensureViewContainer?.(type)) ?? this.ensureDock(type);
+      }
+    }
+    if (!el) {
+      console.warn(`[plugin] 视图 ${type} 的容器还没挂载`);
+      return;
+    }
     this.registerContainer(type, el, area);
     const leaf = api.workspace.getLeaf(true);
     leaf.type = type;
@@ -572,9 +592,18 @@ class ObsidianRuntime {
       enabled: boolean;
       has_main: boolean;
       bytes: number;
+      builtin?: boolean;
+      source?: string;
     }> = [];
+    // 内置插件目录（随应用打包）。拿不到就只加载用户插件。
+    let builtinDir: string | null = null;
     try {
-      installed = await invoke("list_plugins", { vaultRoot });
+      builtinDir = await invoke<string | null>("builtin_plugins_dir_cmd");
+    } catch {
+      builtinDir = null;
+    }
+    try {
+      installed = await invoke("list_plugins", { vaultRoot, builtinDir });
     } catch (e) {
       console.warn("[plugin] list_plugins 失败", e);
     }
@@ -599,6 +628,8 @@ class ObsidianRuntime {
         commands: [],
         views: [],
         hasSettings: false,
+        builtin: meta.builtin === true,
+        source: meta.builtin ? "builtin" : "user",
       };
       this.plugins.set(meta.id, summary);
       if (!meta.enabled) continue;

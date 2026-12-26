@@ -28,6 +28,7 @@ import { Icon } from "./components/Icon";
 import {
   FolderOpen, FilePlus2, Save, ArrowLeft, Search, Command, PanelLeft,
   Puzzle, Blocks, Settings, Info, Database, Image as ImageIcon, Pin, X, Folder, List, Hash,
+  Sparkles,
 } from "lucide-react";
 import {
   GLOBAL_HOTKEY_IDS, hotkeyLabel, matchHotkey, COMMAND_NAMES, type CommandId,
@@ -212,7 +213,9 @@ function App() {
         setRightDockVisible: (v: boolean) => setRightDockVisible(v),
         ribbonContainer: () => ribbonRef.current,
       }).catch((e) => console.warn("[plugin] 加载失败", e));
-      dispatch({ type: 'SET_STATUS', text: `已打开: ${path} (${tree.filter(f => !f.is_dir).length} 文件)` } as any);
+      // 状态栏只显示库名 + 文件数，避免把本机绝对路径常驻在界面上
+      const vaultName = path.split("/").filter(Boolean).pop() ?? path;
+      dispatch({ type: 'SET_STATUS', text: `已打开「${vaultName}」 · ${tree.filter(f => !f.is_dir).length} 篇` } as any);
       refreshTags();
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `打开失败: ${e}` } as any); }
   }, [refreshTags]);
@@ -566,10 +569,19 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pluginTick],
   );
+  // AI 助手（vault-agent）是否就绪：工具栏与命令面板据此显示入口
+  const aiReady = useMemo(
+    () => obsidianRuntime.list().some((p) => p.id === "vault-agent" && p.loaded),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pluginTick],
+  );
 
   const commands = useMemo(() => {
     const base: { id: string; name: string; shortcut?: string; action: () => void }[] = [
       { id: 'open-vault', name: COMMAND_NAMES['open-vault'], action: () => handleBrowse() },
+      ...(obsidianRuntime.list().some((p) => p.id === "vault-agent" && p.loaded)
+        ? [{ id: 'open-ai-agent', name: '问 AI 助手（内置）', action: () => obsidianRuntime.commands().find((c) => c.id === "vault-agent:open-agent")?.run() }]
+        : []),
       { id: 'quick-switcher', name: COMMAND_NAMES['quick-switcher'], shortcut: hotkeyLabel('quick-switcher'), action: () => setShowQuickSwitcher(true) },
       { id: 'command-palette', name: COMMAND_NAMES['command-palette'], shortcut: hotkeyLabel('command-palette'), action: () => setShowCommandPalette(true) },
       { id: 'toggle-sidebar', name: COMMAND_NAMES['toggle-sidebar'], action: () => setSidebarVisible(s => !s) },
@@ -637,6 +649,11 @@ function App() {
         <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => setShowQuickSwitcher(true)} title="快速切换 (Ctrl+O)"><Icon as={Search} /></button>
         <button className="nf-btn" onClick={() => setShowCommandPalette(true)} title="命令面板 (Ctrl+P)"><Icon as={Command} /></button>
+        {/* AI 助手：vault-agent 内置插件的一等入口（随应用分发，未安装则不显示） */}
+        {aiReady && (
+          <button className="nf-btn nf-btn-ai" onClick={() => obsidianRuntime.commands().find((c) => c.id === "vault-agent:open-agent")?.run()}
+            title="AI 助手（内置）"><Icon as={Sparkles} /></button>
+        )}
         <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => setSidebarVisible(s => !s)} title="切换侧栏"><Icon as={PanelLeft} /></button>
         <button className="nf-btn" onClick={() => setBottomDockVisible(v => !v)} title="底部面板 (Ctrl+J)"><Icon as={Database} /></button>

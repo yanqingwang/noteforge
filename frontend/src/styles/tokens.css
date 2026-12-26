@@ -194,6 +194,9 @@
 }
 .nf-btn:hover { background: var(--nf-hover); color: var(--nf-text); }
 .nf-btn:focus-visible { outline: 1px solid var(--nf-accent); outline-offset: 1px; }
+/* AI 助手按钮：轻微着色，让它在一排灰色图标里一眼可辨 */
+.nf-btn.nf-btn-ai { color: var(--nf-accent); }
+.nf-btn.nf-btn-ai:hover { background: var(--nf-accent-bg); color: var(--nf-accent); }
 
 .nf-rail-btn {
   width: 30px;
@@ -376,3 +379,34 @@
 .nf-dock-tab[data-active="true"] { background: var(--nf-bg); color: var(--nf-text); }
 .nf-dock-tab:hover { background: var(--nf-hover); }
 .nf-dock-body { flex: 1; overflow: auto; min-height: 0; }
+
+/* Obsidian core 布局等价规则（插件视图依赖 core 撑高）。
+   插件 styles.css 普遍假设 `.workspace-leaf-content .view-content` 已被 core
+   撑成 `height:100%; overflow:auto;`，而 Obsidian 的 `.view` 是 column flex。
+   宿主 `.nf-plugin-view` 是唯一挂载点：把 core 的关键规则按等价的 specificity
+   补上，插件（vault-agent / excalidraw / travel-itinerary …）不再塌到内容高度。
+   —— vault-agent 的 `.view-content.va-root { height: auto; flex: 1 1 auto }`
+   只有在父级 flex 列 + 100% 高度下才生效，否则输入框会掉进 214px 的小块。 */
+.nf-plugin-view { display: flex; flex-direction: column; }
+.nf-plugin-view > .view,
+.nf-plugin-view > .workspace-leaf-content,
+.nf-plugin-view > .nf-plugin-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+.nf-plugin-view .view-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+}
+/* 插件自己声明 `height:auto; flex:1` 的根（如 .va-root）在 flex 列里会拿到
+   `min-height:0`，输入框才不会被 message 区挤掉 */
+.nf-plugin-view .view-content > * { min-height: 0; }
+/* Obsidian 的 leaf-header：插件用 `.view-header` 时会期望它不参与 flex 分配 */
+.nf-plugin-view .view-header { flex: 0 0 auto; }

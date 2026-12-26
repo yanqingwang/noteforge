@@ -561,3 +561,35 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 插件列表里每个插件都显示全部视图类型 | `summary.views` 取的是全局注册表 | 改为只算该插件自己 `registerView` 的类型 |
 
 回归：482 tests / 35 files 全绿；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过；新增 4 条插件运行时集成测试（子组件加载、leaf 路径打开停靠视图、`getCachedFiles` 返回字符串、`hotkeyManager`）。
+
+### AI Vault 原生集成 + 体验审计第一轮（0.5.1）
+
+审计报告：`docs/体验审计-2026-12-26.md`（P0/P1/P2 分级 + 验收标准）。
+
+**AI 面板三个 P0**
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| AI 面板塌到 214px、输入框掉到半屏 | 插件 styles.css 依赖 Obsidian core 的 `.view-content{height:100%}`；宿主 `.nf-plugin-view` 没有等价规则 | 在 `tokens.css` 按等价 specificity 补 `.nf-plugin-view .view-content{height:100%;flex:1;min-height:0}`，所有依赖 core 尺寸的插件统一生效 |
+| 欢迎语显示 `undefined` | 宿主渲染器返回 `undefined` 时 `el.innerHTML=undefined` 变成字面文本 | `MarkdownRenderer.render` 对 `html` 做 `typeof==="string"` 兜底，回落 `fallbackRender` |
+| Excalidraw 在打开 AI 面板时崩 `overrideObsidianFontSize` | 缺 1.5+ 全局 `mainDocument`；但它只能挂 globalThis，不能当函数参数（Excalidraw 自己顶层也声明 `mainDocument`） | 注入 `g.mainDocument/g.mainWindow`，不进 `evaluatePlugin` 参数表 |
+
+**命令面板**
+- 宿主核心命令（`editor:save-file` 等 9 条）此前被打「[插件]」前缀。核心命令打 `nfCore:true` 标记，`commands()` 只给真正插件命令加前缀。
+
+**AI Vault 原生打包**
+- 构建产物（`main.js`/`styles.css`/`manifest.json`）放 `src-tauri/resources/builtin-plugins/vault-agent/`，Tauri `bundle.resources` 随应用打包（+176KB）。
+- Rust：`list_plugins(vault_root, builtin_dir)` 合并内置目录（用户同名优先）；`builtin_plugins_dir_cmd` 解析 resource 路径；`read_file` 在用户目录缺失时回落内置目录（防目录穿越）；`set_plugin_enabled`/`uninstall_plugin` 识别内置插件（启用状态存 `.obsidian/plugins/.builtin-enabled.json`，内置不可卸载）。
+- UI：插件管理列表「内置」徽标 + 内置禁用删除；工具栏 Sparkles「AI 助手（内置）」按钮 + 命令面板首条「问 AI 助手（内置）」，都走插件自己的 `open-agent` 命令（正确处理右侧栏挂载时序）。
+- `openView` 增加容器未挂载时的 rAF 重试，直接调用不再 `replaceChildren` 崩。
+
+**体验打磨**
+- 状态栏由 `已打开: /Users/ross/.../wk (6401 文件)` 改为 `已打开「wk」 · 6401 篇`。
+- 首屏空状态改为带图标 + 平台正确快捷键（⌘O/⌘N/⌘P）的引导卡片。
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ 483 tests / 35 files（新增 1 条内置插件加载测试） |
+| Rust 回归 | ✅ 20 tests（新增 1 条 builtin 合并/默认启用/不可卸载/用户优先） |
+| `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
+| `vite build` | ✅ 通过（警告为既有的 chunk 体积 / 动态导入，非本轮引入） |
+| Chromium 实测（内置路径） | ✅ 隐藏用户目录的 vault-agent 后仍从内置目录加载、AI 面板撑满右侧栏、欢迎语正常、0 未捕获异常；工具栏按钮与直接 openView 都能打开；插件管理显示「内置」徽标；Excalidraw 恢复 `isReady` + 80 命令 |

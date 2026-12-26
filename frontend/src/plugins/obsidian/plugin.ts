@@ -23,6 +23,8 @@ export interface Command {
   editorCallback?: (editor: unknown, ctx: unknown) => boolean | void;
   editorCheckCallback?: (checking: boolean, editor: unknown, ctx: unknown) => boolean | void;
   hotkeys?: unknown[];
+  /** 宿主注册的核心命令（editor:save-file 等）：命令面板不按插件命令加前缀 */
+  nfCore?: boolean;
 }
 
 export interface PluginContext {

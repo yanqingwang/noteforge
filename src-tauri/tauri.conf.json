@@ -1,6 +1,6 @@
 {
   "productName": "NoteForge",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "identifier": "com.noteforge.app",
   "build": {
     "frontendDist": "../frontend/dist",
@@ -30,6 +30,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "resources/builtin-plugins": "builtin-plugins"
+    },
     "publisher": "NoteForge (yanqingwang)",
     "copyright": "Copyright © 2026 NoteForge contributors",
     "category": "Productivity",

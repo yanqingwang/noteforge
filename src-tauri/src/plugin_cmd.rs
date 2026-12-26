@@ -28,6 +28,10 @@ pub struct InstalledPlugin {
     pub enabled: bool,
     pub has_main: bool,
     pub bytes: u64,
+    /// 随应用分发（内置插件，产物只读）
+    pub builtin: bool,
+    /// 来源：builtin（随应用打包）/ user（用户在 vault 里安装）
+    pub source: String,
 }
 
 #[derive(Serialize)]
@@ -68,15 +72,36 @@ fn write_enabled_set(vault_root: &Path, list: &[String]) -> Result<(), String> {
     std::fs::write(dir.join("community-plugins.json"), json).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub fn list_plugins(vault_root: &str) -> Result<Vec<InstalledPlugin>, String> {
-    let root = PathBuf::from(vault_root);
-    let dir = plugins_dir(&root);
-    let enabled = enabled_set(&root);
-    let mut out: Vec<InstalledPlugin> = Vec::new();
-    let entries = match std::fs::read_dir(&dir) {
+/// 内置插件的启用状态：与 `community-plugins.json` 解耦，存在 vault 的
+/// `.obsidian/plugins/.builtin-enabled.json`（仅对内置插件生效；用户仍可在 Obsidian 里
+/// 单独启用同名插件，两份互不覆盖）。
+fn builtin_enabled_path(vault_root: &Path) -> PathBuf {
+    vault_root.join(".obsidian").join("plugins").join(".builtin-enabled.json")
+}
+
+fn builtin_enabled_set(vault_root: &Path) -> Vec<String> {
+    std::fs::read_to_string(builtin_enabled_path(vault_root))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
+        .unwrap_or_default()
+}
+
+fn write_builtin_enabled_set(vault_root: &Path, list: &[String]) -> Result<(), String> {
+    let p = builtin_enabled_path(vault_root);
+    if let Some(parent) = p.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
+    std::fs::write(p, json).map_err(|e| e.to_string())
+}
+
+/// 扫描内置插件目录（随应用打包，Tauri resource 里的 `builtin-plugins/<id>/`）。
+/// 与用户目录同名时用户目录优先（可覆盖），但内置清单仍保留该 id 的元信息。
+fn scan_builtin_plugins(builtin_dir: &Path, user_ids: &[String], disabled: &[String]) -> Vec<InstalledPlugin> {
+    let mut out = Vec::new();
+    let entries = match std::fs::read_dir(builtin_dir) {
         Ok(e) => e,
-        Err(_) => return Ok(out),
+        Err(_) => return out,
     };
     for entry in entries.flatten() {
         if !entry.path().is_dir() {
@@ -89,6 +114,67 @@ pub fn list_plugins(vault_root: &str) -> Result<Vec<InstalledPlugin>, String> {
         };
         let manifest: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
         let id = entry.file_name().to_string_lossy().to_string();
+        // 用户目录已有同名插件时跳过：让用户安装的版本优先（可被市场升级覆盖）
+        if user_ids.iter().any(|u| u == &id) {
+            continue;
+        }
+        let main = entry.path().join("main.js");
+        out.push(InstalledPlugin {
+            name: manifest
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or(&id)
+                .to_string(),
+            version: manifest
+                .get("version")
+                .and_then(|v| v.as_str())
+                .unwrap_or("?")
+                .to_string(),
+            description: manifest
+                .get("description")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            author: manifest
+                .get("author")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            // 内置默认启用；`.builtin-enabled.json` 里存的是**显式禁用**的 id
+            enabled: !disabled.iter().any(|e| e == &id),
+            has_main: main.exists(),
+            bytes: std::fs::metadata(&main).map(|m| m.len()).unwrap_or(0),
+            builtin: true,
+            source: "builtin".to_string(),
+            id,
+        });
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+#[tauri::command]
+pub fn list_plugins(vault_root: &str, builtin_dir: Option<String>) -> Result<Vec<InstalledPlugin>, String> {
+    let root = PathBuf::from(vault_root);
+    let dir = plugins_dir(&root);
+    let enabled = enabled_set(&root);
+    let mut out: Vec<InstalledPlugin> = Vec::new();
+    let mut user_ids: Vec<String> = Vec::new();
+    // 用户插件目录可能不存在（新库 / 只装内置插件）：不存在时直接跳过用户扫描，
+    // 不能 return —— 后面还要合并内置插件。
+    let entries: Vec<_> = std::fs::read_dir(&dir).map(|e| e.flatten().collect()).unwrap_or_default();
+    for entry in entries {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let mf = entry.path().join("manifest.json");
+        let text = match std::fs::read_to_string(&mf) {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        let manifest: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        let id = entry.file_name().to_string_lossy().to_string();
+        user_ids.push(id.clone());
         let main = entry.path().join("main.js");
         out.push(InstalledPlugin {
             name: manifest
@@ -114,16 +200,45 @@ pub fn list_plugins(vault_root: &str) -> Result<Vec<InstalledPlugin>, String> {
             enabled: enabled.iter().any(|e| e == &id),
             has_main: main.exists(),
             bytes: std::fs::metadata(&main).map(|m| m.len()).unwrap_or(0),
+            builtin: false,
+            source: "user".to_string(),
             id,
         });
+    }
+    // 追加内置插件（用户目录优先；同名用户插件已在上面的循环里进 user_ids）
+    if let Some(bdir) = builtin_dir {
+        if !bdir.is_empty() {
+            let builtin_enabled = builtin_enabled_set(&root);
+            out.extend(scan_builtin_plugins(Path::new(&bdir), &user_ids, &builtin_enabled));
+        }
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(out)
 }
 
 #[tauri::command]
-pub fn set_plugin_enabled(vault_root: &str, id: &str, enabled: bool) -> Result<bool, String> {
+pub fn set_plugin_enabled(
+    vault_root: &str,
+    id: &str,
+    enabled: bool,
+    builtin_dir: Option<String>,
+) -> Result<bool, String> {
     let root = PathBuf::from(vault_root);
+    // 内置插件（用户目录里没有同名目录，但 builtin 目录里有）：状态写 .builtin-enabled.json
+    let is_builtin = !plugins_dir(&root).join(id).exists()
+        && builtin_dir
+            .as_deref()
+            .map(|d| Path::new(d).join(id).join("manifest.json").exists())
+            .unwrap_or(false);
+    if is_builtin {
+        let mut disabled = builtin_enabled_set(&root);
+        disabled.retain(|x| x != id);
+        if !enabled {
+            disabled.push(id.to_string());
+        }
+        write_builtin_enabled_set(&root, &disabled)?;
+        return Ok(enabled);
+    }
     let mut list = enabled_set(&root);
     list.retain(|x| x != id);
     if enabled {
@@ -134,9 +249,17 @@ pub fn set_plugin_enabled(vault_root: &str, id: &str, enabled: bool) -> Result<b
 }
 
 #[tauri::command]
-pub fn uninstall_plugin(vault_root: &str, id: &str) -> Result<(), String> {
+pub fn uninstall_plugin(vault_root: &str, id: &str, builtin_dir: Option<String>) -> Result<(), String> {
     let root = PathBuf::from(vault_root);
     let dir = plugins_dir(&root).join(id);
+    let is_builtin_only = !dir.exists()
+        && builtin_dir
+            .as_deref()
+            .map(|d| Path::new(d).join(id).exists())
+            .unwrap_or(false);
+    if is_builtin_only {
+        return Err("内置插件随应用分发，不能卸载；可在列表中禁用它".to_string());
+    }
     if dir.exists() {
         std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
     }
@@ -454,7 +577,7 @@ mod tests {
         )
         .unwrap();
 
-        let list = list_plugins(&root_s).unwrap();
+        let list = list_plugins(&root_s, None).unwrap();
         assert_eq!(list.len(), 2);
         let beta = list.iter().find(|p| p.id == "beta").unwrap();
         assert_eq!(beta.version, "2.3.4");
@@ -466,9 +589,54 @@ mod tests {
         let empty = root.join(".obsidian").join("plugins").join("gamma");
         std::fs::create_dir_all(&empty).unwrap();
         std::fs::write(empty.join("manifest.json"), r#"{"id":"gamma","name":"G","version":"0"}"#).unwrap();
-        let list2 = list_plugins(&root_s).unwrap();
+        let list2 = list_plugins(&root_s, None).unwrap();
         assert!(!list2.iter().find(|p| p.id == "gamma").unwrap().has_main);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn builtin_plugins_are_merged_default_enabled_and_uninstallable_guard() {
+        let root = tmp_vault();
+        let root_s = root.to_string_lossy().to_string();
+        let builtin = tmp_vault();
+        let builtin_s = builtin.to_string_lossy().to_string();
+        // 内置目录里放一个 vault-agent（用户目录没有同名）
+        let bdir = builtin.join("vault-agent");
+        std::fs::create_dir_all(&bdir).unwrap();
+        std::fs::write(
+            bdir.join("manifest.json"),
+            r#"{"id":"vault-agent","name":"AI Vault Agent CN","version":"0.3.9","description":"d","author":"t"}"#,
+        )
+        .unwrap();
+        std::fs::write(bdir.join("main.js"), "module.exports={};").unwrap();
+
+        // 默认启用；标记为 builtin 来源
+        let list = list_plugins(&root_s, Some(builtin_s.clone())).unwrap();
+        let va = list.iter().find(|p| p.id == "vault-agent").unwrap();
+        assert!(va.builtin && va.source == "builtin");
+        assert!(va.enabled, "内置插件默认启用");
+
+        // 禁用写 .builtin-enabled.json，且不影响 community-plugins.json
+        assert!(!set_plugin_enabled(&root_s, "vault-agent", false, Some(builtin_s.clone())).unwrap());
+        let list2 = list_plugins(&root_s, Some(builtin_s.clone())).unwrap();
+        assert!(!list2.iter().find(|p| p.id == "vault-agent").unwrap().enabled);
+        let community = root.join(".obsidian").join("community-plugins.json");
+        let raw = std::fs::read_to_string(&community).unwrap_or_default();
+        assert!(!raw.contains("vault-agent"), "内置插件不应写进 community-plugins.json");
+
+        // 内置插件不能卸载
+        let err = uninstall_plugin(&root_s, "vault-agent", Some(builtin_s.clone())).unwrap_err();
+        assert!(err.contains("内置"));
+
+        // 用户目录装了同名插件时，用户版本优先（内置被跳过）
+        fake_plugin(&root, "vault-agent", "9.9.9");
+        let list3 = list_plugins(&root_s, Some(builtin_s)).unwrap();
+        let va3 = list3.iter().find(|p| p.id == "vault-agent").unwrap();
+        assert!(!va3.builtin, "用户同名插件应优先于内置");
+        assert_eq!(va3.version, "9.9.9");
+
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&builtin);
     }
 
     #[test]
@@ -477,18 +645,18 @@ mod tests {
         let root_s = root.to_string_lossy().to_string();
         fake_plugin(&root, "alpha", "1.0.0");
 
-        assert!(set_plugin_enabled(&root_s, "alpha", true).unwrap());
-        assert!(list_plugins(&root_s).unwrap()[0].enabled);
+        assert!(set_plugin_enabled(&root_s, "alpha", true, None).unwrap());
+        assert!(list_plugins(&root_s, None).unwrap()[0].enabled);
         // 重复启用不应产生重复项
-        assert!(set_plugin_enabled(&root_s, "alpha", true).unwrap());
+        assert!(set_plugin_enabled(&root_s, "alpha", true, None).unwrap());
         let raw = std::fs::read_to_string(root.join(".obsidian").join("community-plugins.json")).unwrap();
         assert_eq!(raw.matches("alpha").count(), 1, "启用列表出现重复：{raw}");
 
-        assert!(!set_plugin_enabled(&root_s, "alpha", false).unwrap());
-        assert!(!list_plugins(&root_s).unwrap()[0].enabled);
+        assert!(!set_plugin_enabled(&root_s, "alpha", false, None).unwrap());
+        assert!(!list_plugins(&root_s, None).unwrap()[0].enabled);
 
-        uninstall_plugin(&root_s, "alpha").unwrap();
-        assert!(list_plugins(&root_s).unwrap().is_empty());
+        uninstall_plugin(&root_s, "alpha", None).unwrap();
+        assert!(list_plugins(&root_s, None).unwrap().is_empty());
         assert!(!root.join(".obsidian").join("plugins").join("alpha").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -552,7 +720,7 @@ mod tests {
         assert!(dir.join("main.js").exists());
         assert!(dir.join("manifest.json").exists());
         // 安装即启用
-        assert!(list_plugins(&root_s).unwrap()[0].enabled);
+        assert!(list_plugins(&root_s, None).unwrap()[0].enabled);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

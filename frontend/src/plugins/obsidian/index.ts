@@ -551,6 +551,8 @@ function registerCoreCommands(app: ObsidianApp, hooks: CoreCommandHooks): void {
     reg[id] = {
       id,
       name,
+      // 宿主核心命令：命令面板据此不加「[插件]」前缀（它们不是任何插件注册的）
+      nfCore: true,
       callback: () => {
         try {
           run();
@@ -625,6 +627,9 @@ function installObsidianGlobals(
   }
   g.activeDocument = document;
   g.activeWindow = globalThis.window ?? undefined;
+  // 1.5+ 主窗口全局（Excalidraw 直接读 mainDocument.documentElement）
+  g.mainDocument = document;
+  g.mainWindow = globalThis.window ?? undefined;
   g.activeEditor = null;
   g.activeView = null;
   g.activeFile = null;
