@@ -69,7 +69,8 @@ export default function CommandPalette({ commands, onClose }: CommandPaletteProp
             <div key={c.id} onClick={() => run(c)}
               className="nf-popover-item"
               style={{ padding: "8px 16px", fontSize: 14,
-                background: i === sel ? "var(--nf-selected)" : "transparent" }}
+                background: i === sel ? "var(--nf-selected)" : "transparent",
+                justifyContent: "space-between" }}
               onMouseEnter={() => setSel(i)}>
               <span>{c.name}</span>
               {c.shortcut && <span className="nf-shortcut">{c.shortcut}</span>}

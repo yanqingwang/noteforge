@@ -36,10 +36,18 @@ export default function SearchPanel({ vaultPath, onOpenNote }: SearchPanelProps)
       <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
         {results.map(r => (
           <div key={r.path} className="nf-popover-item" onClick={() => onOpenNote(r.path)}
-               style={{ borderRadius: 0, gap: 6, borderBottom: "1px solid var(--nf-border)" }}>
-            <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}><Icon as={FileText} size={13} /></span>
-            <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.path}</span>
-            {r.excerpt && <span className="nf-faint" style={{ fontSize: 11, maxWidth: "45%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.excerpt}</span>}
+               style={{ borderRadius: 0, borderBottom: "1px solid var(--nf-border)",
+                 flexDirection: "column", alignItems: "stretch", gap: 2, padding: "6px 12px" }}>
+            {/* 文件名始终左对齐、独占一行：摘要放右侧会把标题挤成右对齐，长中文路径还会被截断 */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+              <span style={{ display: "inline-flex", color: "var(--nf-muted)", flexShrink: 0 }}><Icon as={FileText} size={13} /></span>
+              <span style={{ flex: 1, minWidth: 0, textAlign: "left",
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.path}</span>
+            </div>
+            {r.excerpt && (
+              <span className="nf-faint" style={{ fontSize: 11, textAlign: "left", marginLeft: 19,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.excerpt}</span>
+            )}
           </div>
         ))}
         {results.length === 0 && <div style={{ padding: "10px 12px", fontSize: 12, color: "var(--nf-faint)" }}>输入关键词后按 Enter 搜索</div>}

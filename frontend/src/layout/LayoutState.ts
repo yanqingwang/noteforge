@@ -1,4 +1,6 @@
 // Pure function layout state machine (Part A - Appendix E)
+import { remapVaultPath } from "../utils/vaultPath";
+
 export type ViewKind = 'markdown' | 'graph' | 'plugin' | 'empty';
 
 export interface ViewState {
@@ -44,6 +46,7 @@ export type LayoutAction =
   | { type: 'SELECT_TAB'; groupId: string; tabId: string }
   | { type: 'SPLIT_GROUP'; groupId: string; direction: 'row' | 'column' }
   | { type: 'CLOSE_SPLIT'; splitId: string }
+  | { type: 'RENAME_PATH'; from: string; to: string; isDir: boolean }
   | { type: 'TOGGLE_SIDEBAR' }
   | { type: 'SET_SIDEBAR_WIDTH'; width: number }
   | { type: 'SET_PANEL'; panel: string }
@@ -134,6 +137,20 @@ export function layoutReducer(state: LayoutState, action: LayoutAction): LayoutS
     case 'CLOSE_SPLIT': {
       const newMain = closeSplit(state.main, action.splitId);
       return { ...state, main: normalize(newMain) };
+    }
+    case 'RENAME_PATH': {
+      // 文件/文件夹改名或移动后，所有标签页与分栏都跟着换到新路径，
+      // 否则旧标签的下一次自动保存会把旧目录重新写出来。
+      const main = cloneNode(state.main);
+      traverse(main, (node) => {
+        if (!('tabs' in node)) return;
+        for (const tab of node.tabs) {
+          if (tab.view.path) {
+            tab.view.path = remapVaultPath(tab.view.path, action.from, action.to, action.isDir);
+          }
+        }
+      });
+      return { ...state, main };
     }
     case 'TOGGLE_SIDEBAR':
       return { ...state, sidebar: { ...state.sidebar, collapsed: !state.sidebar.collapsed } };

@@ -46,7 +46,7 @@ export default function DropdownMenu({ label, items }: DropdownMenuProps) {
               <div key={i} onClick={() => { if (!item.disabled && item.action) { item.action(); setOpen(false); } }}
                 className="nf-popover-item"
                 data-disabled={item.disabled ? "true" : "false"}
-                style={{ padding: "6px 12px", fontSize: 13 }}
+                style={{ padding: "6px 12px", fontSize: 13, justifyContent: "space-between" }}
                 onMouseEnter={e => { if (!item.disabled) e.currentTarget.style.background = "var(--nf-hover)"; }}
                 onMouseLeave={e => { e.currentTarget.style.background = ""; }}>
                 <span>{item.label}</span>

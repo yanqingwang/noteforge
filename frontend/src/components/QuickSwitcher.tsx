@@ -76,10 +76,14 @@ export default function QuickSwitcher({ files, onSelect, onClose, extraExts = []
                 padding: "8px 16px", fontSize: 14,
                 background: i === sel ? "var(--nf-selected)" : "transparent",
                 gap: 6,
+                justifyContent: "flex-start",
+                alignItems: "center",
               }}>
-              <span style={{ display: "inline-flex", color: "var(--nf-muted)" }}>
+              <span style={{ display: "inline-flex", color: "var(--nf-muted)", flexShrink: 0 }}>
                 {/\.html?$/i.test(f.path) ? <Icon as={Globe} size={14} /> : <Icon as={FileText} size={14} />}
-              </span> {f.path}
+              </span>
+              <span style={{ flex: 1, minWidth: 0, textAlign: "left",
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.path}</span>
             </div>
           ))}
           {query && results.length === 0 && (

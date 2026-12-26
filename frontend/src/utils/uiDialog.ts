@@ -2,7 +2,8 @@
  * 应用内对话框，替代原生 window.prompt / window.confirm。
  *
  * 原因：HarmonyOS 的 ArkWeb **不支持** window.prompt（直接返回 null，不弹窗），
- * 导致「新建笔记 / 重命名 / 删除确认」等操作在手机上静默失败。
+ * 导致「新建笔记 / 新建文件夹 / 删除确认」等操作在手机上静默失败。
+ * （重命名不走这里：文件树内原地编辑，见 components/FileTree.tsx）
  * 这里用纯 DOM 自绘一个轻量弹层，Promise 化，调用方式与原生一致：
  *
  *   const name = await uiPrompt({ title: "新建笔记", value: "新笔记.md" });
@@ -109,9 +110,15 @@ export function uiPrompt(opts: PromptOptions): Promise<string | null> {
     ok.onclick = () => finish(input.value.trim() ? input.value : null);
     cancel.onclick = () => finish(null);
     overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) finish(null); });
+    // 中文输入法候选确认时也会发 Enter；除了 isComposing，ArkWeb/旧 WebView
+    // 可能只留下 keyCode=229，二者都要挡住，否则会把拼音或半成品当文件名提交。
+    let composing = false;
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", () => { composing = false; });
     input.addEventListener("keydown", (ev) => {
       const e = ev as KeyboardEvent;
-      if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement) && !e.isComposing) {
+      if (e.key === "Enter" && !(input instanceof HTMLTextAreaElement)
+        && !e.isComposing && !composing && e.keyCode !== 229) {
         e.preventDefault();
         ok.click();
       } else if (e.key === "Escape") {

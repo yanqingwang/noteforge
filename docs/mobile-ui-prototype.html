@@ -184,6 +184,41 @@
   }
   .fab:hover .tip{opacity:1}
   .spec code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:12px}
+
+  /* ── 折叠屏 / 平板外框（宽度按华为在售主力机型逻辑尺寸） ── */
+  .device{
+    background:#000;border-radius:26px;padding:7px;flex:none;
+    box-shadow:0 18px 44px rgba(0,0,0,.22);position:relative;
+  }
+  .device > .screen{border-radius:20px}
+  .device.fold{width:768px;height:752px}      /* Mate X6 / X5 展开 ≈768vp */
+  .device.trifold{width:1024px;height:700px}  /* Mate XT 三折 / MatePad ≈1024vp */
+  .device .dim{
+    position:absolute;right:10px;bottom:6px;font-size:10.5px;color:#8a9099;
+    background:#eef0f3;border-radius:6px;padding:1px 6px;
+  }
+
+  /* 两栏 / 三栏布局 */
+  .split{display:flex;flex:1;min-height:0}
+  .pane-list{
+    width:296px;flex:none;display:flex;flex-direction:column;
+    background:var(--surface);border-right:1px solid var(--border);min-height:0;
+  }
+  .pane-doc{flex:1;min-width:0;overflow:hidden;padding:22px 28px}
+  .rail-tiny{
+    width:52px;flex:none;background:var(--chrome);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:8px;
+  }
+  .rail-tiny .ib{width:40px;height:40px;color:var(--muted)}
+  .rail-tiny .ib[data-on="1"]{background:var(--sel);color:var(--brand)}
+  .rail-tiny .sp{flex:1}
+  /* 两栏 / 三栏下的正文略缩（一屏信息更多） */
+  .pane-doc h1{font-size:23px}
+  .pane-doc p{font-size:15px;line-height:1.7}
+  .pane-doc table{font-size:14px}
+  /* 折叠屏顶部栏：更宽，笔记名左对齐、图标更疏 */
+  .topbar.wide .title{justify-content:flex-start;padding-left:10px}
+  .topbar.wide .ib{width:42px;height:42px}
 </style>
 </head>
 <body>
@@ -329,6 +364,108 @@
     </div></div>
   </div>
 
+  <!-- ④ 折叠屏展开（两栏）：Mate X6 / X5 ≈768vp -->
+  <div class="stage">
+    <div class="cap"><b>④ 折叠屏展开（两栏 · 768vp）</b>Mate X6 / X5 展开后文件列表<b>常驻左侧</b>，不再用抽屉；
+      顶部栏保留单行，笔记名左对齐，视图胶囊靠右。点 ☰ 收起/展开列表。</div>
+    <div class="device fold"><div class="screen">
+      <div class="statusbar"><span>08:16</span><span class="r">▮▮▮ ⌁ 100</span></div>
+      <div class="topbar wide">
+        <button class="ib" title="收起/展开文件列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+        <button class="title"><span>欢迎使用 NoteForge</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg></button>
+        <span style="flex:1"></span>
+        <button class="pill"><span>即输即显</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="ib" title="新建笔记"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ib" title="更多"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+      </div>
+      <div class="split">
+        <div class="pane-list">
+          <div class="seg" style="margin:8px 10px 6px">
+            <button aria-selected="true">文件</button><button>大纲</button><button>标签</button>
+          </div>
+          <div style="display:flex;gap:8px;padding:2px 10px 8px">
+            <button class="fab" style="position:static;width:100%;height:36px;border-radius:9px;box-shadow:none;font-size:13px;gap:6px"
+              title="新建笔记"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:17px;height:17px"><path d="M12 5v14M5 12h14"/></svg>新建笔记</button>
+          </div>
+          <div class="flist" style="padding-bottom:8px">
+            <div class="frow sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>欢迎使用 NoteForge.md</span><time>20:09</time></div>
+            <div class="frow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>周报 2026-12.md</span><time>昨天</time></div>
+            <div class="frow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>日记</span><time></time></div>
+            <div class="frow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>会议记录.md</span><time>12-24</time></div>
+          </div>
+        </div>
+        <div class="pane-doc">
+          <h1>欢迎使用 NoteForge</h1>
+          <p>这是你的第一本笔记库，所有内容都保存在应用本地沙箱里，离线、秒开、纯 Markdown。</p>
+          <h2>试试即输即显</h2>
+          <p>下面这张表不需要点「编辑」，直接点进单元格就能打字，Tab / Enter 在格子间移动：</p>
+          <table>
+            <tr><th>星期</th><th>计划</th><th>状态</th></tr>
+            <tr><td>周一</td><td>整理上周会议记录</td><td>✅</td></tr>
+            <tr><td>周二</td><td>写产品方案 v2</td><td>🚧</td></tr>
+          </table>
+          <h2>代码块也直接编辑</h2>
+          <pre>fn main() {
+    println!("Hello, HarmonyOS!");
+}</pre>
+        </div>
+      </div>
+      <div class="dim">768 × 752 vp</div>
+    </div></div>
+  </div>
+
+  <!-- ⑤ 三折 / 平板（三栏）：Mate XT ≈1024vp -->
+  <div class="stage">
+    <div class="cap"><b>⑤ 三折 / 平板（三栏 · 1024vp）</b>Mate XT 三折、MatePad Pro：最左<b>细图标栏</b>（快速切换/命令/插件/设置）+
+      文件列表 + 正文，一屏全展开。图标栏宽度仅 52px，把空间让给内容。</div>
+    <div class="device trifold"><div class="screen">
+      <div class="statusbar"><span>08:16</span><span class="r">▮▮▮ ⌁ 100</span></div>
+      <div class="split">
+        <div class="rail-tiny">
+          <button class="ib" data-on="1" title="文件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+          <button class="ib" title="快速切换"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+          <button class="ib" title="命令面板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 0 0 0-6"/></svg></button>
+          <button class="ib" title="插件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 3h4v3h3v4h3v4h-3v4h-3v3h-4v-3H7v-4H4v-4h3V6h3z"/></svg></button>
+          <div class="sp"></div>
+          <button class="ib" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14"/></svg></button>
+        </div>
+        <div class="pane-list" style="width:300px">
+          <div class="topbar" style="border-bottom:1px solid var(--border)">
+            <button class="title" style="justify-content:flex-start;padding-left:10px"><span>我的笔记</span></button>
+            <button class="ib" title="新建笔记"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+          <div class="seg" style="margin:8px 10px 6px"><button aria-selected="true">文件</button><button>大纲</button><button>标签</button></div>
+          <div class="flist" style="padding-bottom:8px">
+            <div class="frow sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>欢迎使用 NoteForge.md</span><time>20:09</time></div>
+            <div class="frow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>周报 2026-12.md</span><time>昨天</time></div>
+            <div class="frow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>日记</span><time></time></div>
+          </div>
+        </div>
+        <div class="pane-doc" style="padding:22px 32px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <span style="flex:1"></span>
+            <button class="pill"><span>即输即显</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="ib" style="width:36px;height:36px" title="更多"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+          </div>
+          <h1>欢迎使用 NoteForge</h1>
+          <p>这是你的第一本笔记库，所有内容都保存在应用本地沙箱里，离线、秒开、纯 Markdown。</p>
+          <h2>试试即输即显</h2>
+          <p>下面这张表不需要点「编辑」，直接点进单元格就能打字：</p>
+          <table>
+            <tr><th>星期</th><th>计划</th><th>状态</th></tr>
+            <tr><td>周一</td><td>整理上周会议记录</td><td>✅</td></tr>
+            <tr><td>周二</td><td>写产品方案 v2</td><td>🚧</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="dim">1024 × 700 vp</div>
+    </div></div>
+  </div>
+
 </div>
 
 <div class="spec">
@@ -342,7 +479,13 @@
     <tr><td>状态栏</td><td>不再常驻；有提示时以底部 toast 浮出 2 秒。右下齿轮移入 ⋯。</td></tr>
     <tr><td>新建笔记</td><td>只在<b>文件抽屉（笔记列表）</b>右下角出现悬浮「＋」FAB（52px 圆形，主色青绿），点击新建笔记；主屏与 ⋯ 面板不显示，避免遮挡正文。</td></tr>
     <tr><td>触控规范</td><td>可点区域 ≥44vp，图标 20–21px，正文 16px（防缩放），表格单元格 10px 内边距。</td></tr>
-    <tr><td>平板 / PC</td><td>保持现有布局（多栏 + 图标栏 + 常驻状态栏），零改动。</td></tr>
+    <tr><td><b>折叠屏 / 平板</b></td><td>按<b>展开后的逻辑宽度</b>分三档，折叠/展开/旋转时<b>实时切换</b>（监听 resize，不是启动时算一次）：
+      <br>· <code>&lt;720vp</code> 手机、Pocket 2 外屏、X6/X5 合盖态 → <b>单栏 + 抽屉</b>（①②③）
+      <br>· <code>720–1023vp</code> X6(≈820) / X5(≈768) / Pocket 2 展开(≈390 归手机档) 展开态 → <b>两栏</b>（④）：文件列表常驻左侧 + 正文
+      <br>· <code>≥1024vp</code> Mate XT 三折、MatePad Pro(≈1100) → <b>三栏</b>（⑤）：52px 细图标栏 + 文件列表 + 正文</td></tr>
+    <tr><td>桌面 / 2in1</td><td>保持现有布局（多栏 + 图标栏 + 常驻状态栏），零改动。</td></tr>
+    <tr><td><b>安全区</b></td><td>不再硬编码 <code>50px</code>。由 ArkTS 侧 <code>window.getWindowAvoidArea()</code> 把真实状态栏/导航条/挖孔高度经
+      <code>--nf-safe-t/b/l/r</code> 注入 Web，折叠屏、横屏、三折外屏都按实际避让。</td></tr>
   </table>
   <h2 style="margin-top:18px">配色（对齐 Joplin 鸿蒙版）</h2>
   <div class="swatches">

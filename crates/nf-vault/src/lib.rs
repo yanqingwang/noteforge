@@ -191,6 +191,32 @@ impl Vault {
         Ok(())
     }
 
+    /// Create a directory (and parents) inside the vault. Idempotent.
+    pub fn make_dir(&self, rel_path: &str) -> Result<(), VaultError> {
+        let full = self.resolve_in_vault(rel_path)?;
+        fs::create_dir_all(&full).map_err(|e| VaultError::Write(rel_path.into(), e))?;
+        Ok(())
+    }
+
+    /// Delete a file or directory. Directories require `recursive = true`
+    /// (refuses to silently wipe a non-empty folder).
+    pub fn delete_entry(&self, rel_path: &str, recursive: bool) -> Result<(), VaultError> {
+        let full = self.resolve_in_vault(rel_path)?;
+        let meta = fs::symlink_metadata(&full)
+            .map_err(|_| VaultError::NotFound(rel_path.into()))?;
+        if meta.is_dir() {
+            if !recursive {
+                return Err(VaultError::Delete(
+                    rel_path.into(),
+                    std::io::Error::new(std::io::ErrorKind::Other, "目录非空：需要递归删除"),
+                ));
+            }
+            fs::remove_dir_all(&full).map_err(|e| VaultError::Delete(rel_path.into(), e))
+        } else {
+            fs::remove_file(&full).map_err(|e| VaultError::Delete(rel_path.into(), e))
+        }
+    }
+
     /// Delete a note.
     pub fn delete_note(&self, rel_path: &str) -> Result<(), VaultError> {
         let full = self.resolve_in_vault(rel_path)?;
@@ -409,5 +435,52 @@ mod tests {
         // 但连续回退越过 root 仍必须拒绝
         assert!(matches!(vault.resolve_in_vault("../../outside.md"), Err(VaultError::InvalidPath(_))));
         assert!(matches!(vault.resolve_in_vault("../outside.md"), Err(VaultError::InvalidPath(_))));
+    }
+
+    #[test]
+    fn test_chinese_note_and_folder_names() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        // 中文文件夹 + 中文笔记名（含空格、书名号）
+        vault.make_dir("读书笔记").unwrap();
+        assert!(vault.root().join("读书笔记").is_dir());
+        vault.create_note("读书笔记/《三体》读后感.md").unwrap();
+        assert!(vault.root().join("读书笔记/《三体》读后感.md").is_file());
+        vault.write_note("读书笔记/《三体》读后感.md", "黑暗森林".as_bytes()).unwrap();
+        assert_eq!(vault.read_note("读书笔记/《三体》读后感.md").unwrap(), "黑暗森林".as_bytes());
+        // 中文名重命名
+        vault.rename_note("读书笔记/《三体》读后感.md", "读书笔记/《球状闪电》读后感.md").unwrap();
+        assert!(vault.root().join("读书笔记/《球状闪电》读后感.md").exists());
+        // 树里能拿到中文路径（不丢字符）
+        let tree = vault.file_tree().unwrap();
+        assert!(tree.iter().any(|e| e.path == "读书笔记/《球状闪电》读后感.md"));
+        assert!(tree.iter().any(|e| e.is_dir && e.path == "读书笔记"));
+    }
+
+    #[test]
+    fn test_delete_entry_file_and_dir() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        vault.make_dir("临时目录").unwrap();
+        vault.create_note("临时目录/a.md").unwrap();
+        vault.create_note("临时目录/b.md").unwrap();
+        // 非递归删非空目录必须被拒绝
+        assert!(vault.delete_entry("临时目录", false).is_err());
+        // 递归删除成功
+        vault.delete_entry("临时目录", true).unwrap();
+        assert!(!vault.root().join("临时目录").exists());
+        // 删单个文件
+        vault.create_note("单文件.md").unwrap();
+        vault.delete_entry("单文件.md", false).unwrap();
+        assert!(!vault.root().join("单文件.md").exists());
+    }
+
+    #[test]
+    fn test_make_dir_rejects_escape() {
+        let (_tmp, vault_path) = create_smoke_vault();
+        let vault = Vault::open(&vault_path).unwrap();
+        assert!(matches!(vault.make_dir("../escaped-dir"), Err(VaultError::InvalidPath(_))));
+        assert!(matches!(vault.delete_entry("../x", true), Err(VaultError::InvalidPath(_))));
+        assert!(!vault_path.parent().unwrap().join("escaped-dir").exists());
     }
 }

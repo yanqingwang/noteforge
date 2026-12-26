@@ -15,10 +15,13 @@ const touch = q.get("touch") !== "0";
 const compact = q.get("compact") !== "0";
 const harmony = q.get("harmony") !== "0";
 const w = parseInt(q.get("w") || "393", 10);
+const tierParam = q.get("tier");
 if (q.get("w")) document.documentElement.style.width = `${w}px`;
 if (touch) document.documentElement.setAttribute("data-nf-touch", "1");
 if (compact) document.documentElement.setAttribute("data-nf-compact", "1");
 if (harmony) document.documentElement.setAttribute("data-nf-harmony", "1");
+if (tierParam) document.documentElement.setAttribute("data-nf-tier", tierParam);
+if (!tierParam || tierParam === "compact") document.documentElement.setAttribute("data-nf-compact", "1");
 
 
 const mark = (m: string) => {

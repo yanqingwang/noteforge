@@ -15,6 +15,9 @@
   --nf-topbar-h: 44px;
 }
 html[data-nf-harmony="1"] {
+  /* 兜底值；ArkTS 侧 getWindowAvoidArea 通过 documentElement 的**内联样式**
+     写入真实避让高度 —— 内联样式优先级高于本样式表，折叠/旋转后会重推。
+     （折叠屏 / 横屏 / 三折外屏差异很大，不能只靠这里的写死值。） */
   --nf-safe-t: 50px;
   --nf-safe-b: 22px;
 }
@@ -289,10 +292,23 @@ html[data-nf-compact="1"] .nf-pill select {
   html[data-nf-compact="1"] .nf-title { font-size: 14px; }
 }
 
+/* 折叠屏 / 平板顶栏：笔记名左对齐，胶囊靠右（配合 .nf-spacer） */
+html[data-nf-touch="1"] .nf-toolbar.nf-wide .nf-title {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  padding-left: 8px;
+  max-width: 60%;
+}
+html[data-nf-touch="1"] .nf-toolbar.nf-wide {
+  padding-right: 6px;
+}
+
 /* 文件抽屉：全宽覆盖（无 rail），左侧面板 */
 html[data-nf-compact="1"] .nf-sidebar {
-  width: 86vw !important;
-  max-width: 420px;
+  /* 抽屉宽度：屏宽的 66%（落在 60–70% 区间），并夹在 240–360vp，
+     保证小折叠外屏不挤、大屏不铺满。 */
+  width: clamp(240px, 66vw, 360px) !important;
+  max-width: 66vw;
   border-radius: 0 16px 16px 0;
 }
 html[data-nf-compact="1"] .nf-drawer-head {
@@ -473,3 +489,55 @@ html[data-nf-compact="1"] .nf-toast {
   animation: nf-toast-in 0.18s ease;
 }
 @keyframes nf-toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; } }
+
+/* ── 折叠屏展开（medium, 720–1023vp）：两栏，列表常驻 ─────────────────
+   复用现有 .nf-sidebar（不再当覆盖式抽屉），去掉遮罩 / 圆角 / 阴影，
+   让列表与正文并排；FAB 收进列表顶部（inline 按钮，见 FileTree）。 */
+html[data-nf-tier="medium"] .nf-sidebar {
+  position: static;
+  width: 296px !important;
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-nf-tier="medium"] .nf-sidebar-scrim { display: none; }
+html[data-nf-tier="medium"] .nf-fab { display: none; }
+html[data-nf-tier="medium"] .nf-toolbar {
+  height: calc(var(--nf-topbar-h) + var(--nf-safe-t));
+}
+
+/* ── 三折 / 平板（expanded, ≥1024vp）：三栏，52px 细图标栏 ─────────── */
+html[data-nf-tier="expanded"] .nf-rail { width: 52px; }
+html[data-nf-tier="expanded"] .nf-sidebar {
+  position: static;
+  width: 300px !important;
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-nf-tier="expanded"] .nf-sidebar-scrim { display: none; }
+html[data-nf-tier="expanded"] .nf-fab { display: none; }
+
+/* ── 原地重命名输入框（文件树内直接改标题，不弹窗） ──────────────────
+   行内替换标题：占满剩余宽度、与行文字同字号，避免布局跳动；
+   手机上字号 16px 起，否则 iOS/ArkWeb 聚焦时会自动放大页面。 */
+.nf-ft-rename {
+  flex: 1;
+  min-width: 0;
+  margin: -2px 0;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--nf-text);
+  background: var(--nf-bg);
+  border: 1px solid var(--nf-accent);
+  border-radius: 5px;
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nf-accent) 18%, transparent);
+}
+html[data-nf-compact="1"] .nf-ft-rename {
+  font-size: 16px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}

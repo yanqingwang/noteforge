@@ -258,7 +258,9 @@ fn first_line_match(text: &str, needle: &str) -> Option<(usize, String)> {
 fn is_ignored(path: &Path) -> bool {
     path.components().any(|c| {
         let s = c.as_os_str().to_string_lossy();
-        matches!(s.as_ref(), ".git" | ".trash" | "node_modules" | ".obsidian") || s.starts_with(".nf-trash")
+        matches!(s.as_ref(),
+            ".git" | ".trash" | "node_modules" | ".obsidian" | ".noteforge" | ".nf-trash"
+        )
     })
 }
 
@@ -424,6 +426,46 @@ pub fn dispatch(method: &str, args: &str) -> Result<String, String> {
                 if let Some(m) = s.metas.remove(&from) {
                     s.metas.insert(to.clone(), m);
                 }
+                // 文件夹改名时，子笔记的索引键也要跟着换；否则搜索/大纲仍指向旧路径，
+                // 下一次自动保存还会把旧目录重新写出来。
+                let prefix = format!("{}/", from);
+                let moved: Vec<String> = s.metas
+                    .keys()
+                    .filter(|k| k.starts_with(&prefix))
+                    .cloned()
+                    .collect();
+                for old in moved {
+                    if let Some(meta) = s.metas.remove(&old) {
+                        let suffix = &old[prefix.len()..];
+                        s.metas.insert(format!("{}/{}", to, suffix), meta);
+                    }
+                }
+                Ok(Value::Null)
+            })?
+        }
+        // 新建文件夹：桌面版有 create_folder，鸿蒙版此前漏了，导致「＋ 文件夹」静默失败
+        "create_folder" => {
+            let path = v["folderPath"]
+                .as_str()
+                .or_else(|| v["path"].as_str())
+                .unwrap_or_default()
+                .to_string();
+            session(|s| s.vault.make_dir(&path).map_err(|e| e.to_string()))?;
+            Value::Null
+        }
+        // 删除文件 / 文件夹（文件夹需显式 recursive=true）
+        "delete_entry" => {
+            let path = v["entryPath"]
+                .as_str()
+                .or_else(|| v["path"].as_str())
+                .unwrap_or_default()
+                .to_string();
+            let recursive = v["recursive"].as_bool().unwrap_or(false);
+            session_mut(|s| {
+                s.vault.delete_entry(&path, recursive).map_err(|e| e.to_string())?;
+                // 该路径及其子项从元数据索引里移除
+                let prefix = format!("{}/", path);
+                s.metas.retain(|k, _| k != &path && !k.starts_with(&prefix));
                 Ok(Value::Null)
             })?
         }
@@ -651,6 +693,7 @@ mod tests {
         let paths: Vec<String> = s.tree().unwrap().into_iter().map(|e| e.path).collect();
         assert!(paths.contains(&"notes/alpha.md".to_string()));
         assert!(!paths.iter().any(|p| p.starts_with(".obsidian")));
+        assert!(!paths.iter().any(|p| p.starts_with(".noteforge")), "配置目录不应出现在文件树");
         // 目录节点必须出现：前端按 parent 字段建树，缺目录会丢层级
         assert!(paths.iter().any(|p| p == "notes"));
     }
@@ -699,5 +742,88 @@ mod tests {
     #[test]
     fn unknown_method_reports_error() {
         assert!(dispatch("nope", "").unwrap_err().contains("未知方法"));
+    }
+
+    #[test]
+    fn chinese_folder_and_note_roundtrip_through_dispatch() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("vault");
+        std::fs::create_dir_all(&root).unwrap();
+
+        let open_args = json!({ "path": root.to_string_lossy() }).to_string();
+        dispatch("openVault", &open_args).unwrap();
+
+        dispatch("create_folder", r#"{"folderPath":"阅读/中文文件夹"}"#).unwrap();
+        dispatch(
+            "create_note",
+            r#"{"notePath":"阅读/中文文件夹/《三体》读后感.md"}"#,
+        )
+        .unwrap();
+        dispatch(
+            "write_note",
+            &json!({
+                "notePath": "阅读/中文文件夹/《三体》读后感.md",
+                "content": "# 黑暗森林\n\n叶文洁",
+            })
+            .to_string(),
+        )
+        .unwrap();
+
+        let read: Value = serde_json::from_str(
+            &dispatch(
+                "read_note",
+                r#"{"notePath":"阅读/中文文件夹/《三体》读后感.md"}"#,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert!(read["content"].as_str().unwrap().contains("黑暗森林"));
+
+        let tree: Value = serde_json::from_str(&dispatch("get_file_tree", "{}").unwrap()).unwrap();
+        let paths: Vec<&str> = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["path"].as_str())
+            .collect();
+        assert!(paths.contains(&"阅读"));
+        assert!(paths.contains(&"阅读/中文文件夹"));
+        assert!(paths.contains(&"阅读/中文文件夹/《三体》读后感.md"));
+
+        // 中文目录改名后：文件树与内存索引都不能再指向旧路径
+        dispatch(
+            "rename_entry",
+            r#"{"oldPath":"阅读","newPath":"读书"}"#,
+        )
+        .unwrap();
+        let tree: Value = serde_json::from_str(&dispatch("get_file_tree", "{}").unwrap()).unwrap();
+        let paths: Vec<&str> = tree
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["path"].as_str())
+            .collect();
+        assert!(paths.contains(&"读书/中文文件夹/《三体》读后感.md"));
+        assert!(!paths.iter().any(|p| p.starts_with("阅读/")));
+
+        let hits: Value = serde_json::from_str(
+            &dispatch("search", r#"{"query":"黑暗森林"}"#).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(hits[0]["path"], "读书/中文文件夹/《三体》读后感.md");
+
+        // 递归删除中文目录后，树和索引都清空
+        dispatch("delete_entry", r#"{"entryPath":"读书","recursive":true}"#).unwrap();
+        let tree: Value = serde_json::from_str(&dispatch("get_file_tree", "{}").unwrap()).unwrap();
+        assert!(!tree.as_array().unwrap().iter().any(|e| {
+            e["path"].as_str().is_some_and(|p| p.starts_with("读书"))
+        }));
+        let hits: Value = serde_json::from_str(
+            &dispatch("search", r#"{"query":"黑暗森林"}"#).unwrap(),
+        )
+        .unwrap();
+        assert!(hits.as_array().unwrap().is_empty());
+
+        dispatch("closeVault", "{}").unwrap();
     }
 }

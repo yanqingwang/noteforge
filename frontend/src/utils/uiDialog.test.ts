@@ -47,6 +47,22 @@ describe("uiPrompt", () => {
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await expect(p2).resolves.toBeNull();
   });
+
+  it("中文输入法组合期间的 Enter 不提交，组合结束后才确认", async () => {
+    const p = uiPrompt({ title: "新建文件夹", value: "" });
+    await flush();
+    const inp = document.querySelector<HTMLInputElement>(".nf-dlg-input")!;
+    inp.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    inp.value = "shu ru";
+    inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await flush();
+    expect(document.querySelector(".nf-dlg-overlay")).toBeTruthy();
+
+    inp.value = "输入";
+    inp.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await expect(p).resolves.toBe("输入");
+  });
 });
 
 describe("uiConfirm", () => {

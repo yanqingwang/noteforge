@@ -353,9 +353,11 @@
   font-size: 12px;
   color: var(--nf-text);
   display: flex;
-  justify-content: space-between;
+  /* 默认左对齐：文件名/菜单项紧跟图标，不被推到右侧；
+     只有需要快捷键贴右的菜单项自行加 justify-content: space-between。 */
+  justify-content: flex-start;
   align-items: center;
-  gap: 24px;
+  gap: 8px;
 }
 .nf-popover-item:hover { background: var(--nf-hover); }
 .nf-popover-item[data-disabled="true"] { color: var(--nf-faint); cursor: default; }

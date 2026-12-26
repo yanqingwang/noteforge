@@ -14,12 +14,31 @@ export const IS_TOUCH: boolean =
   IS_HARMONY ||
   (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true);
 
-/** 小屏（手机竖屏 / 小折叠） */
-export const IS_COMPACT: boolean =
-  typeof window !== "undefined" &&
-  (IS_HARMONY
-    ? window.innerWidth < 720
-    : window.matchMedia?.("(max-width: 719px)").matches === true);
+/**
+ * 布局三档 —— 按**展开后的逻辑宽度**判定，折叠屏必须能随折叠/展开/旋转实时切换，
+ * 所以这里只提供「按宽度算」的纯函数；组件用 useLayoutTier() 订阅变化。
+ *
+ *  · compact  <720vp  ：手机、Pocket 2 外屏、X6/X5 合盖态 → 单栏 + 文件抽屉
+ *  · medium   720–1023：Mate X6(≈820) / X5(≈768) 展开 → 两栏（列表常驻 + 正文）
+ *  · expanded ≥1024   ：Mate XT 三折、MatePad Pro(≈1100) → 三栏（细图标栏 + 列表 + 正文）
+ */
+export type LayoutTier = "compact" | "medium" | "expanded";
+
+export const COMPACT_MAX = 720;   // [0, 720)
+export const EXPANDED_MIN = 1024; // [1024, ∞)
+
+export function tierForWidth(w: number): LayoutTier {
+  if (w < COMPACT_MAX) return "compact";
+  if (w < EXPANDED_MIN) return "medium";
+  return "expanded";
+}
+
+/** 启动时的档位（模块级常量，组件首帧用；之后用 hook 跟随变化） */
+export const INITIAL_TIER: LayoutTier =
+  typeof window !== "undefined" ? tierForWidth(window.innerWidth) : "expanded";
+
+/** @deprecated 用 useLayoutTier() —— 常量在折叠/旋转后不会更新 */
+export const IS_COMPACT: boolean = INITIAL_TIER === "compact";
 
 /** 中等屏（平板 / 分屏）：侧栏可并列，但不放右侧 dock */
 export const IS_MEDIUM: boolean =

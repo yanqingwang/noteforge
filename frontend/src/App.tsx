@@ -41,7 +41,9 @@ import Toast from "./components/Toast";
 import { DragHandle, ImageViewer } from "./components/AppHelpers";
 import { clampWidth, clampHeight, findActivePath } from "./utils/layout";
 import { buildMenus } from "./appMenus";
-import { IS_COMPACT, defaultViewMode } from "./utils/platform";
+import { defaultViewMode, IS_TOUCH } from "./utils/platform";
+import { useLayoutTier } from "./hooks/useLayoutTier";
+import { ensureNoteFileName, isValidEntryName, remapVaultPath } from "./utils/vaultPath";
 
 export interface FileEntry { path: string; is_dir: boolean; size: number; modified: number; }
 
@@ -49,6 +51,13 @@ export interface FileEntry { path: string; is_dir: boolean; size: number; modifi
 
 function App() {
   const [state, dispatch] = useReducer(layoutReducer, null, createInitialState);
+  // 布局档位随折叠/展开/旋转实时变化（手机 / 折叠屏两栏 / 三折·平板三栏）
+  const tier = useLayoutTier();
+  const isCompact = tier === "compact";
+  // 触屏（鸿蒙手机/折叠/平板）统一用新的单行顶栏；桌面 PC 保留旧菜单栏。
+  // 细图标栏只在三栏（expanded）出现；两栏（medium）功能进 ⋯ 面板。
+  const newBar = IS_TOUCH;
+  const showRail = !IS_TOUCH || tier === "expanded";
   const [vaultPath, setVaultPath] = useState(() => localStorage.getItem('nf-last-vault') || "");
   const [vaultConfig, setVaultConfig] = useState<any | null>(null);
   const [initialized, setInitialized] = useState(false);
@@ -58,8 +67,8 @@ function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   // 移动端「⋯ 更多」底部动作面板
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  // 手机上默认收起侧栏：内容优先，点图标再拉开
-  const [sidebarVisible, setSidebarVisible] = useState(!IS_COMPACT);
+  // 手机上默认收起侧栏：内容优先，点图标再拉开；宽屏（折叠/平板）列表常驻
+  const [sidebarVisible, setSidebarVisible] = useState(!isCompact);
   // 面板宽度可拖拽并持久化（Zed 式可调面板：拖拽只改宽度，不触发布局重排之外的状态）
   const [sidebarWidth, setSidebarWidth] = useState(() =>
     clampWidth(parseInt(localStorage.getItem("nf-sidebar-w") || "", 10) || 260, 180, 520));
@@ -297,7 +306,7 @@ function App() {
     const vp = vaultPathRef.current;
     if (!vp) { dispatch({ type: 'SET_STATUS', text: '没有打开 Vault' } as any); return; }
     // 手机上打开笔记即收起抽屉，内容优先
-    if (IS_COMPACT) setSidebarVisible(false);
+    if (isCompact) setSidebarVisible(false);
     // 同笔记锚点跳转：[[#标题]] / [[#^block-id]]（无文件目标）
     {
       const parts0 = splitWikilink(notePath);
@@ -389,7 +398,18 @@ function App() {
       const sub = splitWikilink(notePath).subpath;
       if (sub) setPendingAnchor({ path: resolved, anchor: sub, nonce: Date.now() });
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `读取失败: ${e}` } as any); }
-  }, [vaultPath, contentCache, files]);
+  }, [vaultPath, contentCache, files, isCompact]);
+
+  // 折叠屏合上/展开、旋转时同步列表显隐：宽屏让列表常驻，窄屏收回成抽屉。
+  // 只在档位真正变化时动，不覆盖用户手动开关。
+  const prevTierRef = useRef(tier);
+  useEffect(() => {
+    if (prevTierRef.current === tier) return;
+    prevTierRef.current = tier;
+    setSidebarVisible(!isCompact);
+    // 分栏在手机上没法用：切到窄屏时若正处分栏，退回即输即显
+    if (isCompact && viewMode === "split") { setViewMode("live"); localStorage.setItem('nf-view-mode', 'live'); }
+  }, [tier, isCompact, viewMode]);
 
   const handleBrowse = useCallback(async () => {
     try {
@@ -489,12 +509,17 @@ function App() {
       placeholder: '文件名，例如 新笔记.md',
     });
     if (!name) return;
+    if (!isValidEntryName(name)) {
+      dispatch({ type: 'SET_STATUS', text: '⚠ 名称不能为空且不能含路径分隔符' } as any);
+      return;
+    }
+    const fileName = ensureNoteFileName(name);
     try {
-      await invoke("create_note", { notePath: name });
+      await invoke("create_note", { notePath: fileName });
       const tree: any[] = await invoke("get_file_tree", {});
       setFiles(tree as FileEntry[]);
-      dispatch({ type: 'SET_STATUS', text: `已创建: ${name}` } as any);
-      void readNoteRef.current?.(name);
+      dispatch({ type: 'SET_STATUS', text: `已创建: ${fileName}` } as any);
+      void readNoteRef.current?.(fileName);
     } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `创建失败: ${e}` } as any); }
   }, [vaultPath]);
 
@@ -586,6 +611,57 @@ function App() {
       setFiles(tree);
     } catch { /* 下一次轮询会补上 */ }
   }, [vaultPath]);
+
+  // 文件/文件夹改名或移动后，标签页、缓存和各类“当前文件”状态一起换到新路径。
+  // 否则旧标签下一次自动保存会把旧目录重新写出来（中文路径同样会触发）。
+  const handlePathRenamed = useCallback((from: string, to: string, isDir: boolean) => {
+    const activeOld = activeFileRef.current;
+    const activeNew = activeOld ? remapVaultPath(activeOld, from, to, isDir) : "";
+    const activeAffected = !!activeOld && activeNew !== activeOld;
+    const liveDoc = activeAffected && editorBridge.activeFile === activeOld
+      ? editorBridge.latestDoc
+      : null;
+
+    if (activeAffected && renderTimer.current) {
+      clearTimeout(renderTimer.current);
+      renderTimer.current = undefined;
+    }
+
+    dispatch({ type: "RENAME_PATH", from, to, isDir });
+    setContentCache((prev) => {
+      let changed = false;
+      const next: typeof prev = {};
+      for (const [key, value] of Object.entries(prev)) {
+        const mapped = remapVaultPath(key, from, to, isDir);
+        if (mapped !== key) changed = true;
+        next[mapped] = value;
+      }
+      if (liveDoc !== null) {
+        next[activeNew] = { content: liveDoc, html: next[activeNew]?.html ?? "" };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+    setHtmlViewFile((p) => (p ? remapVaultPath(p, from, to, isDir) : p));
+    setBasesFile((p) => (p ? remapVaultPath(p, from, to, isDir) : p));
+    setPluginViewFile((p) => (p ? remapVaultPath(p, from, to, isDir) : p));
+    setPendingAnchor((a) => (a
+      ? { ...a, path: remapVaultPath(a.path, from, to, isDir) }
+      : a));
+
+    if (liveDoc !== null) {
+      invoke<string>("render_markdown", { content: liveDoc })
+        .then((html) => {
+          setContentCache((c) => {
+            const cur = c[activeNew];
+            return cur?.content === liveDoc
+              ? { ...c, [activeNew]: { content: liveDoc, html } }
+              : c;
+          });
+        })
+        .catch(() => { /* 下次编辑会再次触发渲染 */ });
+    }
+  }, []);
 
   const menus = buildMenus({
     theme,
@@ -731,19 +807,21 @@ function App() {
   return (
     <div className="nf-app">
       {/* ── 工具栏（菜单 + 快捷按钮合并一行；macOS 左侧让出红绿灯） ── */}
-      {IS_COMPACT ? (
-        <div className="nf-toolbar">
+      {newBar ? (
+        <div className={isCompact ? "nf-toolbar" : "nf-toolbar nf-wide"}>
           <button className="nf-ib" onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}
-            title="文件"><Icon as={Folder} size={21} /></button>
+            title="文件">{isCompact ? <Icon as={Folder} size={21} /> : <Icon as={PanelLeft} size={21} />}</button>
           <button className="nf-title" onClick={() => setShowQuickSwitcher(true)} title="快速切换">
             <span>{activeFile || "未打开笔记"}</span>
             <Icon as={ChevronDown} size={14} />
           </button>
+          <div className="nf-spacer" />
           <div className="nf-pill">
             <select value={viewMode} onChange={e => handleSetMode(e.target.value as ViewMode)} title="视图模式">
               <option value="live">即输即显</option>
               <option value="source">源码</option>
               <option value="preview">预览</option>
+              {!isCompact && <option value="split">分栏</option>}
             </select>
             <Icon as={ChevronDown} size={13} />
           </div>
@@ -791,7 +869,7 @@ function App() {
       {/* ── 主区域 ── */}
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* 最左侧图标栏：关键操作的快捷方式（鼠标悬停显示文字） */}
-        {!IS_COMPACT && (
+        {showRail && (
         <div className="nf-rail">
           <button className="nf-rail-btn" title="文件 / 大纲（切换侧栏）"
             onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}><Icon as={PanelLeft} size={17} /></button>
@@ -809,9 +887,9 @@ function App() {
         {sidebarVisible && files.length > 0 && (
           <>
           {/* 窄屏侧栏是覆盖式抽屉：加一层遮罩，点空白处收起（桌面上 CSS 隐藏） */}
-          {IS_COMPACT && <div className="nf-sidebar-scrim" onClick={() => setSidebarVisible(false)} />}
+          {isCompact && <div className="nf-sidebar-scrim" onClick={() => setSidebarVisible(false)} />}
           <div className="nf-sidebar" style={{ width: sidebarWidth, minWidth: 180, flexShrink: 0, overflow: "hidden" }}>
-            {IS_COMPACT && (
+            {isCompact && (
               <div className="nf-drawer-head">
                 <span>我的笔记</span>
                 <button className="nf-ib" onClick={() => setSidebarVisible(false)} title="关闭">
@@ -835,13 +913,14 @@ function App() {
             </div>
             {sidebarMode === "files"
               ? <FileTree key={vaultPath} files={files} activeFile={activeFile || ""} onSelect={readNote} vaultPath={vaultPath} extraExts={pluginExts}
-                  focusFiles={IS_COMPACT}
+                  focusFiles={isCompact}
+                  onPathRenamed={handlePathRenamed}
                   onFsChange={() => void refreshTree()} onStatus={(msg) => dispatch({ type: 'SET_STATUS', text: msg } as any)} />
               : sidebarMode === "outline"
               ? <OutlinePanel items={outlineItems} dark={theme === "dark"} />
               : <TagPanel tags={tagIndex} dark={theme === "dark"} activeFile={activeFile || ""}
                   onSelect={readNote} onRefresh={refreshTags} />}
-            {IS_COMPACT && sidebarMode === "files" && (
+            {isCompact && sidebarMode === "files" && (
               <button className="nf-fab" onClick={() => void newNote()} title="新建笔记">
                 <Icon as={Plus} size={26} />
               </button>
@@ -970,7 +1049,7 @@ function App() {
       )}
 
       {/* ── 状态栏 ── */}
-      {!IS_COMPACT && (
+      {!IS_TOUCH && (
       <StatusBar text={(state as any).statusText || "就绪"}
         cursor={cursorInfo}
         mode={viewMode === "live" ? "即输即显" : viewMode === "source" ? "源码" : viewMode === "preview" ? "预览" : "分栏"}
@@ -987,7 +1066,7 @@ function App() {
         } />
       )}
 
-      {IS_COMPACT && (
+      {IS_TOUCH && (
         <>
           <Toast text={(state as any).statusText || ""} nonce={(state as any).statusNonce || 0} />
           <MobileSheet open={mobileSheetOpen} onClose={() => setMobileSheetOpen(false)} groups={[

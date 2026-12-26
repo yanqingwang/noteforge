@@ -17,7 +17,7 @@ import HtmlViewer from "./HtmlViewer";
 import { resolveVaultPath } from "../utils/htmlAssets";
 import { resolveWikilink } from "../editor/wikilink";
 import { findAnchorPos } from "../editor/anchor";
-import { IS_COMPACT } from "../utils/platform";
+import { IS_TOUCH } from "../utils/platform";
 
 type ViewMode = "source" | "preview" | "split" | "live" | "html";
 
@@ -73,7 +73,9 @@ const EditorPane = memo(function EditorPane({
   tags = [], pendingAnchor = null, onAnchorConsumed, focusMode = false, typewriterMode = false,
   onNewNote, onQuickOpen,
 }: EditorPaneProps) {
-  const compact = IS_COMPACT;
+  // 触屏（手机/折叠/平板）统一用新的单行顶栏，标题与视图切换在顶栏里，
+  // 编辑器自身那行 28px 标题条省掉；桌面 PC 保留。
+  const compact = IS_TOUCH;
   const hostRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -244,7 +246,7 @@ const EditorPane = memo(function EditorPane({
     viewRef.current = view;
     editorBridge.view = view;
     // 桥接：App 的保存按钮用最新文档，避免 React 缓存滞后
-    editorBridge.requestSave = () => { doSave(); };
+    editorBridge.requestSave = () => doSave();
     editorBridge.isDirty = () => dirtyRef.current;
     // 注册大纲跳转监听
     const jumpListener = (item: OutlineItem) => {

@@ -14,21 +14,25 @@ const FILES = ["欢迎使用 NoteForge.md", "周报 2026-12.md", "日记", "会�
 export default function Shell() {
   const q = new URLSearchParams(location.search);
   if (q.get("dark") === "1") document.documentElement.setAttribute("data-nf-theme", "dark");
+  const tier = q.get("tier") || "compact";
   const [drawer, setDrawer] = useState(q.get("drawer") === "1");
   const [sheet, setSheet] = useState(q.get("sheet") === "1");
   const [tab, setTab] = useState("files");
   const [mode, setMode] = useState("live");
+  const listVisible = tier === "compact" ? drawer : true;
 
   return (
     <div className="nf-app">
-      <div className="nf-toolbar">
+      <div className={tier === "compact" ? "nf-toolbar" : "nf-toolbar nf-wide"}>
         <button className="nf-ib" onClick={() => setDrawer(true)}><Icon as={Folder} size={21} /></button>
         <button className="nf-title"><span>欢迎使用 NoteForge</span><Icon as={ChevronDown} size={14} /></button>
+        {tier !== "compact" && <div className="nf-spacer" />}
         <div className="nf-pill">
           <select value={mode} onChange={e => setMode(e.target.value)}>
             <option value="live">即输即显</option>
             <option value="source">源码</option>
             <option value="preview">预览</option>
+            {tier !== "compact" && <option value="split">分栏</option>}
           </select>
           <Icon as={ChevronDown} size={13} />
         </div>
@@ -37,13 +41,24 @@ export default function Shell() {
       </div>
 
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-        {drawer && <div className="nf-sidebar-scrim" onClick={() => setDrawer(false)} />}
-        {drawer && (
-          <div className="nf-sidebar" style={{ width: 300 }}>
-            <div className="nf-drawer-head">
-              <span>我的笔记</span>
-              <button className="nf-ib" onClick={() => setDrawer(false)}><Icon as={X} size={20} /></button>
-            </div>
+        {tier === "expanded" && (
+          <div className="nf-rail">
+            <button className="nf-rail-btn" title="文件"><Icon as={Folder} size={18} /></button>
+            <button className="nf-rail-btn" title="快速切换"><Icon as={Search} size={18} /></button>
+            <button className="nf-rail-btn" title="命令面板"><Icon as={Command} size={18} /></button>
+            <div className="nf-spacer" />
+            <button className="nf-rail-btn" title="设置"><Icon as={Settings} size={18} /></button>
+          </div>
+        )}
+        {tier === "compact" && drawer && <div className="nf-sidebar-scrim" onClick={() => setDrawer(false)} />}
+        {listVisible && (
+          <div className="nf-sidebar" style={{ width: tier === "compact" ? 260 : 300 }}>
+            {tier === "compact" && (
+              <div className="nf-drawer-head">
+                <span>我的笔记</span>
+                <button className="nf-ib" onClick={() => setDrawer(false)}><Icon as={X} size={20} /></button>
+              </div>
+            )}
             <div className="nf-sidebar-tabs">
               {[["files", "文件", Folder], ["outline", "大纲", PanelLeft], ["tags", "标签", Puzzle]].map(([k, label, ic]) => (
                 <button key={k as string} className="nf-sidebar-tab" data-active={tab === k} onClick={() => setTab(k as string)}>
@@ -67,7 +82,7 @@ export default function Shell() {
                 ))}
               </div>
             </div>
-            <button className="nf-fab"><Icon as={Plus} size={26} /></button>
+            {tier === "compact" && <button className="nf-fab"><Icon as={Plus} size={26} /></button>}
           </div>
         )}
 

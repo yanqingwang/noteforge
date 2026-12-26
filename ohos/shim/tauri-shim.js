@@ -67,7 +67,10 @@
   function convertFileSrc(p) {
     // 桌面版是 `asset://localhost/<urlencoded>`；ArkWeb 没有自定义协议，
     // 但 fileAccess 打开后能直接加载沙箱里的 file://（vault 就在沙箱里）。
-    return "file://" + encodeURI(p);
+    // encodeURI 不转义 # / ?，文件名带这些字符时 URL 会被截断；
+    // 逐段 encodeURIComponent 保留路径分隔符 /，同时把中文、空格、#、? 编成合法 URL。
+    var abs = p.replace(/\\/g, "/");
+    return "file://" + abs.split("/").map(encodeURIComponent).join("/");
   }
 
   // Tauri 事件系统的最小实现（SettingsDialog 的 sync-progress 等）

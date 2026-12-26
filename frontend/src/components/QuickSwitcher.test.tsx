@@ -54,4 +54,13 @@ describe("QuickSwitcher", () => {
     });
     expect(opened).toEqual(["reports/单文件报告.html"]);
   });
+
+  it("结果行文件名左对齐：图标与文件名相邻，不推到两端", () => {
+    render(<QuickSwitcher files={files} onSelect={() => {}} onClose={() => {}} />);
+    const item = container.querySelector<HTMLElement>(".nf-popover-item")!;
+    expect(item.style.justifyContent).toBe("flex-start");
+    const spans = item.querySelectorAll("span");
+    expect(spans[1].textContent).toBe("首页.md");
+    expect(spans[1].style.textAlign).toBe("left");
+  });
 });

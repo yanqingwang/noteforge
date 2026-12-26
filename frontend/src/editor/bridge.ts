@@ -16,7 +16,8 @@ export interface OutlineItem {
 export const editorBridge: {
   latestDoc: string | null;
   activeFile: string | null;
-  requestSave: (() => void) | null;
+  /** 请求编辑器立即保存；会等待原子写完成，供改名/移动前使用 */
+  requestSave: (() => void | Promise<void>) | null;
   /** 当前文档是否有未保存修改（外部磁盘刷新据此决定是否覆盖） */
   isDirty: (() => boolean) | null;
   jumpListeners: ((item: OutlineItem) => void)[];
