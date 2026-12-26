@@ -282,6 +282,12 @@ html[data-nf-compact="1"] .nf-pill select {
   padding-right: 14px;
   outline: none;
 }
+/* 窄屏（≤360vp）：胶囊只留短标签，把空间让给笔记名 */
+@media (max-width: 360px) {
+  html[data-nf-compact="1"] .nf-pill { padding: 0 4px 0 8px; margin: 0 0; }
+  html[data-nf-compact="1"] .nf-pill select { padding-right: 10px; font-size: 12px; max-width: 62px; }
+  html[data-nf-compact="1"] .nf-title { font-size: 14px; }
+}
 
 /* 文件抽屉：全宽覆盖（无 rail），左侧面板 */
 html[data-nf-compact="1"] .nf-sidebar {
