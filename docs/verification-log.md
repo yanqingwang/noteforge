@@ -522,3 +522,17 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 修法 | 新增 `rowsIndexFromWidgetRow()` 做换算（表头→0，数据行 r→r+1），`tableAt()` 与 `update()` 统一走它 |
 | 验证 | ✅ 首行删行、中间行删行、删第 2 列、`＋行↑`、表头拖拽列宽（464→584）都正确改动源码；拖拽后再编辑其他格宽度不被覆盖 |
 | 回归 | ✅ 新增 2 条测试（按 grid 行号删首行数据、换算函数）；`tableEdit.test.ts` 36 条全过 |
+
+### 长笔记表格/公式不渲染（同日第六轮）
+
+| 检查项 | 结果 |
+|---|---|
+| 问题 | 打开较长笔记（如 `wk/AIReports/ServiceNow_HRSD_学习提纲.md`，8348 字符 / 10 张表）后，首屏以外的表格一直是源码 `\| --- \|`，块级公式同样不渲染；随便敲一下键盘或移动光标后才突然出现 |
+| 根因 | `liveTableField` / `liveMathField` 只在 `tr.docChanged \|\| tr.selection` 时重建。CM6 的解析 worker 在空闲时补齐首屏以外的语法树，完成后只派发一个**不带文档/选区变化**的 `Language.setState` 事务，字段因此一直保持创建时的首屏快照 |
+| 修法 | 两个字段的 `update` 都加上 `tr.effects.some(e => e.is(Language.setState))`，语法树一推进就重建；不引入额外依赖，无事件轮询 |
+| 对照验证（Chromium） | ✅ 撤掉修复：同步 `open` 长笔记后 `fieldCheck().count` 在 3 秒内一直为 0；恢复修复后立即为 10 |
+| 渲染验证（Chromium） | ✅ 滚到表格区出现 3 张表、`innerText` 无管道符、无裸 `**`；事务载入路径同样 `count=10` |
+| 回归 | ✅ 新增 1 条测试：首屏视图（前 200 字符）字段为 0 → 整篇视图 + 派发 `Language.setState` 后字段被重建且 `count=1`；撤掉修复该测试失败 |
+| 全量 | ✅ 478 tests / 35 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过 |
+| 打包安装 | ✅ 提交 `b22d7ee` 已推送；`tauri build` 14.02 MiB，安装到 `/Applications/NoteForge.app`，内嵌 `index-l4jP-MW4.js`；启动截图 `inst-v14.png` 正常（5284 篇笔记，左侧 12 个图标齐全） |
+| 说明 | 安装版仍只做外壳验收：辅助功能权限未授予，无法在应用内点开笔记 |
