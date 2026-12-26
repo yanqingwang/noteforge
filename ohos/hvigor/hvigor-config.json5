@@ -1,0 +1,15 @@
+{
+  "modelVersion": "5.0.0",
+  "dependencies": {},
+  "execution": {
+    // 关闭并行，避免小内存机器上 node 峰值过高（HAP 本身构建只有几秒）
+    "parallel": false,
+    "incremental": true
+  },
+  "logging": {
+    "level": "info"
+  },
+  "nodeOptions": {
+    "maxOldSpaceSize": 4096
+  }
+}

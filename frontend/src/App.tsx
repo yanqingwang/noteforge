@@ -38,6 +38,7 @@ import BottomDock, { type BottomDockTabId } from "./components/BottomDock";
 import { DragHandle, ImageViewer } from "./components/AppHelpers";
 import { clampWidth, clampHeight, findActivePath } from "./utils/layout";
 import { buildMenus } from "./appMenus";
+import { IS_COMPACT, defaultViewMode } from "./utils/platform";
 
 export interface FileEntry { path: string; is_dir: boolean; size: number; modified: number; }
 
@@ -52,7 +53,8 @@ function App() {
   const [contentCache, setContentCache] = useState<Record<string, {content:string;html:string}>>({});
   const [showQuickSwitcher, setShowQuickSwitcher] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [sidebarVisible, setSidebarVisible] = useState(true);
+  // 手机上默认收起侧栏：内容优先，点图标再拉开
+  const [sidebarVisible, setSidebarVisible] = useState(!IS_COMPACT);
   // 面板宽度可拖拽并持久化（Zed 式可调面板：拖拽只改宽度，不触发布局重排之外的状态）
   const [sidebarWidth, setSidebarWidth] = useState(() =>
     clampWidth(parseInt(localStorage.getItem("nf-sidebar-w") || "", 10) || 260, 180, 520));
@@ -69,8 +71,7 @@ function App() {
   // 打开某个插件自己的设置页（插件注册了 PluginSettingTab 时才有内容）
   const [pluginSettingFor, setPluginSettingFor] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    const saved = localStorage.getItem('nf-view-mode');
-    return (saved === "source" || saved === "preview" || saved === "split" || saved === "live") ? saved : "split";
+    return defaultViewMode(localStorage.getItem('nf-view-mode'));
   });
   // 焦点模式 / 打字机模式（全局开关，持久化）
   const [focusMode, setFocusMode] = useState(() => localStorage.getItem('nf-focus-mode') === '1');
@@ -111,6 +112,8 @@ function App() {
   // null = 尚未读取同步配置；watch_on_change_enabled 生效后为 true
   const watchSyncOn = useRef<boolean | null>(null);
   const renderTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // 冷启动自动打开最近笔记：整个会话只做一次，手动切 vault 不抢焦点
+  const didAutoOpenRef = useRef(false);
 
   // 变更即同步（watch）：本地保存后延迟去抖触发一次同步
   const scheduleWatchSync = useCallback(async () => {
@@ -217,6 +220,20 @@ function App() {
       const vaultName = path.split("/").filter(Boolean).pop() ?? path;
       dispatch({ type: 'SET_STATUS', text: `已打开「${vaultName}」 · ${tree.filter(f => !f.is_dir).length} 篇` } as any);
       refreshTags();
+      // 冷启动自动打开上次笔记（或欢迎笔记）：打开即见内容，不必再点文件树。
+      if (!didAutoOpenRef.current) {
+        didAutoOpenRef.current = true;
+        const recent = (() => {
+          try {
+            const arr = JSON.parse(localStorage.getItem("nf-recent-files") || "[]");
+            return Array.isArray(arr) ? arr.find((p: any) => typeof p === "string" && tree.some(f => f.path === p)) : null;
+          } catch { return null; }
+        })();
+        const first = tree.find(f => !f.is_dir && /\.md$/i.test(f.path) && /欢迎|welcome|README/i.test(f.path))
+          ?? tree.find(f => !f.is_dir && /\.md$/i.test(f.path));
+        const target = recent || first;
+        if (target) void readNoteRef.current?.(typeof target === "string" ? target : target.path);
+      }
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `打开失败: ${e}` } as any); }
   }, [refreshTags]);
 
@@ -224,10 +241,18 @@ function App() {
   useEffect(() => {
     if (!initialized) {
       setInitialized(true);
-      const last = localStorage.getItem('nf-last-vault');
       // 让首帧先画出来：冷启动时 open_vault 要扫整个 vault，首次还可能弹系统
       // 目录授权框；先渲染空状态，用户能看到窗口在响应，而不是一片白。
-      if (last) setTimeout(() => void openVault(last), 60);
+      const last = localStorage.getItem('nf-last-vault');
+      if (last) {
+        setTimeout(() => void openVault(last), 60);
+      } else {
+        // 首次启动（鸿蒙等无原生目录选择器的环境）：向宿主要默认 vault。
+        // 桌面版没有这个命令，返回 null，保持空状态引导用户点「打开」。
+        invoke<string | null>("get_default_vault")
+          .then((p) => { if (p) setTimeout(() => void openVault(p), 60); })
+          .catch(() => {});
+      }
     }
   }, [initialized, openVault]);
 
@@ -331,7 +356,13 @@ function App() {
       const { open } = await import("@tauri-apps/plugin-dialog");
       const selected = await open({ directory: true, multiple: false });
       if (selected) openVault(selected as string);
-    } catch { /* 用户取消或对话框不可用：保持当前 vault */ }
+    } catch {
+      // 鸿蒙等无原生目录选择器的环境：回落到宿主提供的默认 vault
+      try {
+        const p = await invoke<string | null>("get_default_vault");
+        if (p) openVault(p);
+      } catch { /* 桌面版没有这个命令，保持当前 vault */ }
+    }
   }, [openVault]);
 
   const activeFile = findActivePath(state.main);
@@ -647,6 +678,9 @@ function App() {
       {/* ── 工具栏（菜单 + 快捷按钮合并一行；macOS 左侧让出红绿灯） ── */}
       <div className="nf-toolbar">
         <span className="nf-brand">NoteForge</span>
+        {/* 窄屏专用的文件抽屉入口：桌面端由 CSS 隐藏 */}
+        <button className="nf-btn nf-compact-only" onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}
+          title="文件"><Icon as={Folder} /></button>
         <DropdownMenu label="文件" items={fileMenu} />
         <DropdownMenu label="编辑" items={editMenu} />
         <DropdownMenu label="视图" items={viewMenu} />
@@ -694,6 +728,8 @@ function App() {
         </div>
         {sidebarVisible && files.length > 0 && (
           <>
+          {/* 窄屏侧栏是覆盖式抽屉：加一层遮罩，点空白处收起（桌面上 CSS 隐藏） */}
+          {IS_COMPACT && <div className="nf-sidebar-scrim" onClick={() => setSidebarVisible(false)} />}
           <div className="nf-sidebar" style={{ width: sidebarWidth, minWidth: 180, flexShrink: 0, overflow: "hidden" }}>
             <div className="nf-sidebar-tabs">
               <button className="nf-sidebar-tab" data-active={sidebarMode === "files"} onClick={() => setSidebarMode("files")}>
@@ -704,6 +740,9 @@ function App() {
               </button>
               <button className="nf-sidebar-tab" data-active={sidebarMode === "tags"} onClick={() => setSidebarMode("tags")}>
                 <Icon as={Hash} size={14} /> 标签
+              </button>
+              <button className="nf-sidebar-tab nf-sidebar-close" onClick={() => setSidebarVisible(false)} title="收起侧栏">
+                <Icon as={X} size={14} />
               </button>
             </div>
             {sidebarMode === "files"

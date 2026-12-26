@@ -32,6 +32,38 @@ import swift from "highlight.js/lib/languages/swift";
 import makefile from "highlight.js/lib/languages/makefile";
 import nginx from "highlight.js/lib/languages/nginx";
 import plaintext from "highlight.js/lib/languages/plaintext";
+// 次级语言：保持同一静态表，单文件打包（HarmonyOS）也能内联；
+// 用 `langs2` 惰性注册，首次命中才真正注册，避免启动期开销。
+import dart from "highlight.js/lib/languages/dart";
+import scala from "highlight.js/lib/languages/scala";
+import groovy from "highlight.js/lib/languages/groovy";
+import perl from "highlight.js/lib/languages/perl";
+import r from "highlight.js/lib/languages/r";
+import objectivec from "highlight.js/lib/languages/objectivec";
+import powershell from "highlight.js/lib/languages/powershell";
+import protobuf from "highlight.js/lib/languages/protobuf";
+import graphql from "highlight.js/lib/languages/graphql";
+import less from "highlight.js/lib/languages/less";
+import scss from "highlight.js/lib/languages/scss";
+import vbnet from "highlight.js/lib/languages/vbnet";
+import wasm from "highlight.js/lib/languages/wasm";
+import elixir from "highlight.js/lib/languages/elixir";
+import erlang from "highlight.js/lib/languages/erlang";
+import haskell from "highlight.js/lib/languages/haskell";
+import clojure from "highlight.js/lib/languages/clojure";
+import fsharp from "highlight.js/lib/languages/fsharp";
+import julia from "highlight.js/lib/languages/julia";
+import nix from "highlight.js/lib/languages/nix";
+import fortran from "highlight.js/lib/languages/fortran";
+import ada from "highlight.js/lib/languages/ada";
+import matlab from "highlight.js/lib/languages/matlab";
+import vim from "highlight.js/lib/languages/vim";
+import dos from "highlight.js/lib/languages/dos";
+import properties from "highlight.js/lib/languages/properties";
+import cmake from "highlight.js/lib/languages/cmake";
+import basic from "highlight.js/lib/languages/basic";
+import latex from "highlight.js/lib/languages/latex";
+import awk from "highlight.js/lib/languages/awk";
 
 const langs: Record<string, any> = {
   javascript, js: javascript, jsx: javascript, typescript, ts: typescript, tsx: typescript,
@@ -46,25 +78,37 @@ for (const [name, def] of Object.entries(langs)) {
   hljs.registerLanguage(name, def);
 }
 
+const extraLangs: Record<string, any> = {
+  dart, scala, groovy, perl, r, objectivec, "objective-c": objectivec, "objc": objectivec,
+  powershell, ps1: powershell, protobuf, proto: protobuf, graphql, gql: graphql,
+  less, scss, vbnet, "vb.net": vbnet, wasm, elixir, ex: elixir, erlang, erl: erlang,
+  haskell, hs: haskell, clojure, clj: clojure, fsharp, "f#": fsharp, julia, jl: julia,
+  nix, fortran, f90: fortran, ada, matlab, vim, dos, bat: dos, batch: dos,
+  properties, cmake, basic, latex, tex: latex, awk,
+};
+
 /** 语言别名归一 */
 function normalize(lang: string): string {
   const l = lang.trim().toLowerCase();
-  return langs[l] ? l : l;
+  return l;
+}
+
+/** 惰性注册次级语言（只注册一次），未知语言返回 false */
+function ensureLanguage(l: string): boolean {
+  if (hljs.getLanguage(l)) return true;
+  const def = extraLangs[l];
+  if (!def) return false;
+  hljs.registerLanguage(l, def);
+  return true;
 }
 
 /** 高亮代码，返回 HTML；未知语言先尝试动态加载，失败则纯文本 */
 export function highlightCode(code: string, lang: string): string {
   const l = normalize(lang);
-  if (l && hljs.getLanguage(l)) {
+  if (l && ensureLanguage(l)) {
     try {
       return hljs.highlight(code, { language: l }).value;
     } catch { /* fallthrough */ }
-  }
-  if (l) {
-    // Kick off dynamic registration for the next render; return plain now.
-    import(/* @vite-ignore */ `highlight.js/lib/languages/${l}`)
-      .then((m: any) => { if (m?.default) hljs.registerLanguage(l, m.default); })
-      .catch(() => {});
   }
   return escapeHtml(code);
 }
@@ -84,7 +128,7 @@ export function escapeHtml(s: string): string {
  */
 export function highlightCodeLines(code: string, lang: string): Array<[number, number, string]> {
   const l = lang.trim().split(/\s+/)[0]?.toLowerCase();
-  if (!l || !(l in langs)) return [];
+  if (!l || !ensureLanguage(l)) return [];
   let tree: unknown;
   try {
     // hljs 的 token 树挂在 `_emitter.rootNode` 上，但类型声明里没有公开它

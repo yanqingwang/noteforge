@@ -1,0 +1,50 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "./signing/noteforge.cer",
+          "storePassword": "00000016929fbc9ead1c493e3cc14c6847d72485ac33cae4969ec08021c9b99871b6a17938dc",
+          "keyAlias": "noteforge-app",
+          "keyPassword": "00000016929fbc9ead1c493e3cc14c6847d72485ac33cae4969ec08021c9b99871b6a17938dc",
+          "profile": "./signing/noteforge.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "./signing/noteforge.p12"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,12 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 
+[features]
+# tree-sitter 增量解析器：带 C 源码，交叉编译到 OHOS 需额外 NDK 配置，
+# 鸿蒙端关闭即可（宿主用行扫描 + pulldown，启动更快）。
+default = ["incremental-parse"]
+incremental-parse = ["dep:tree-sitter", "dep:tree-sitter-markdown"]
+
 [dependencies]
 nf-core = { path = "../nf-core" }
 pulldown-cmark.workspace = true
@@ -12,5 +18,5 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
-tree-sitter.workspace = true
-tree-sitter-markdown = "0.7"
+tree-sitter = { workspace = true, optional = true }
+tree-sitter-markdown = { version = "0.7", optional = true }

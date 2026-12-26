@@ -1,0 +1,20 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "nf_surface",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "nf_text",
+      "value": "#1A1A1A"
+    },
+    {
+      "name": "nf_accent",
+      "value": "#3B6EF6"
+    }
+  ]
+}

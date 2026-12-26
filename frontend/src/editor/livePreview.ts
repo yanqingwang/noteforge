@@ -1055,6 +1055,13 @@ const blockClickFix = EditorView.domEventHandlers({
 /** Live preview 扩展：live 模式下启用，source/split 模式卸载 */
 export function livePreview(opts?: LivePreviewOpts): Extension {
   return [
+    // Typora 式软换行：源码模式保留 pre（精确显示 Markdown 列宽），
+    // 即输即显模式按视口宽度自动折行，手机上段落/标题不再横向溢出。
+    EditorView.theme({
+      "& .cm-line": { whiteSpace: "pre-wrap", wordBreak: "break-word" },
+      "& .cm-content": { minWidth: "0" },
+      "& .cm-gutters": { display: "none" },
+    }),
     liveTableField,
     liveMathField,
     mathBoundsField,

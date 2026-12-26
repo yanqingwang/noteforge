@@ -1,0 +1,2 @@
+# 混淆会改掉 ArkTS 里被 NAPI / javaScriptProxy 反射用到的名字，
+# 收益（体积）远小于风险，故 release 也不开混淆。

@@ -17,6 +17,7 @@ import HtmlViewer from "./HtmlViewer";
 import { resolveVaultPath } from "../utils/htmlAssets";
 import { resolveWikilink } from "../editor/wikilink";
 import { findAnchorPos } from "../editor/anchor";
+import { IS_COMPACT } from "../utils/platform";
 
 type ViewMode = "source" | "preview" | "split" | "live" | "html";
 
@@ -72,6 +73,7 @@ const EditorPane = memo(function EditorPane({
   tags = [], pendingAnchor = null, onAnchorConsumed, focusMode = false, typewriterMode = false,
   onNewNote, onQuickOpen,
 }: EditorPaneProps) {
+  const compact = IS_COMPACT;
   const hostRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -471,16 +473,20 @@ const EditorPane = memo(function EditorPane({
               <div style={{ fontSize: 40, opacity: 0.25, marginBottom: 6 }}>✦</div>
               <div style={{ fontSize: 15, color: "var(--nf-text)", fontWeight: 500, marginBottom: 10 }}>从一个想法开始</div>
               <div style={{ fontSize: 12.5 }}>
-                左侧选一篇笔记，或按
-                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("quick-switcher") ?? "Ctrl+O"}</span>
-                快速打开
+                {compact
+                  ? "点左上角文件图标打开笔记，或直接新建"
+                  : <>左侧选一篇笔记，或按
+                    <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("quick-switcher") ?? "Ctrl+O"}</span>
+                    快速打开</>}
               </div>
-              <div style={{ fontSize: 12.5, marginTop: 4 }}>
-                新建笔记
-                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("new-note") ?? "Ctrl+N"}</span>
-                · 命令面板
-                <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("command-palette") ?? "Ctrl+P"}</span>
-              </div>
+              {!compact && (
+                <div style={{ fontSize: 12.5, marginTop: 4 }}>
+                  新建笔记
+                  <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("new-note") ?? "Ctrl+N"}</span>
+                  · 命令面板
+                  <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("command-palette") ?? "Ctrl+P"}</span>
+                </div>
+              )}
               {(onNewNote || onQuickOpen) && (
                 <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
                   {onNewNote && <button className="nf-btn nf-btn-primary" onClick={onNewNote}>＋ 新建笔记</button>}

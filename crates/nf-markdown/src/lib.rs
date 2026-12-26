@@ -16,13 +16,97 @@ pub struct ParsedDoc {
     pub html: String,
 }
 
+/// 按行提取标题（ATX `# x` 与 Setext `x\n===`）。
+///
+/// 跳过围栏代码块内的内容：代码里的 `# 注释` 不是标题，否则大纲会混进噪音。
+fn extract_headings(content: &str, body_offset: usize) -> Vec<Heading> {
+    let mut out = Vec::new();
+    let mut fence: Option<char> = None;
+    let mut prev: Option<(usize, usize, String)> = None; // (行号, 起始偏移, 文本)
+    let mut offset = 0usize;
+    for (idx, raw) in content.split_inclusive('\n').enumerate() {
+        let line = raw.trim_end_matches(['\n', '\r']);
+        let line_no = idx + 1;
+        let trimmed = line.trim_start();
+        let fence_mark = trimmed.chars().next().filter(|c| *c == '`' || *c == '~');
+        if let Some(mark) = fence_mark {
+            if trimmed.chars().take(3).filter(|c| *c == mark).count() >= 3 {
+                fence = if fence == Some(mark) { None } else if fence.is_none() { Some(mark) } else { fence };
+                prev = None;
+                offset += raw.len();
+                continue;
+            }
+        }
+        if fence.is_some() {
+            prev = None;
+            offset += raw.len();
+            continue;
+        }
+        // Setext：上一行是普通文本，这一行全是 = 或 -
+        if let Some((p_line, p_start, p_text)) = prev.clone() {
+            let t = trimmed.trim_end();
+            let level = if !t.is_empty() && t.chars().all(|c| c == '=') {
+                Some(1)
+            } else if !t.is_empty() && t.chars().all(|c| c == '-') && t.len() >= 2 {
+                Some(2)
+            } else {
+                None
+            };
+            if let Some(lv) = level {
+                out.push(Heading { level: lv, text: clean_heading_text(&p_text), span: Span { start: p_start, end: p_start + p_text.len() }, line: p_line });
+                prev = None;
+                offset += raw.len();
+                continue;
+            }
+        }
+        // ATX：1–6 个 # 后跟空格（或行尾）
+        let hashes = trimmed.chars().take_while(|c| *c == '#').count();
+        let after = &trimmed[hashes.min(trimmed.len())..];
+        if (1..=6).contains(&hashes) && (after.is_empty() || after.starts_with(' ')) {
+            let text = clean_heading_text(after.trim().trim_end_matches('#').trim());
+            if !text.is_empty() {
+                let col = line.len() - trimmed.len();
+                out.push(Heading { level: hashes as u8, text, span: Span { start: body_offset + offset + col, end: body_offset + offset + line.len() }, line: line_no });
+            }
+            prev = None;
+        } else if !trimmed.is_empty() {
+            prev = Some((line_no, body_offset + offset, trimmed.to_string()));
+        } else {
+            prev = None;
+        }
+        offset += raw.len();
+    }
+    out
+}
+
+/// 标题显示文本：去掉行内标记（`**粗**` / `` `代码` `` / `~~删~~` / `[[目标|别名]]`）。
+///
+/// 大纲、搜索、图谱标题都直接展示这个字符串，留着标记会显得脏。
+fn clean_heading_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("[[") {
+        out.push_str(&rest[..i]);
+        let Some(j) = rest[i + 2..].find("]]") else {
+            out.push_str(&rest[i..]);
+            rest = "";
+            break;
+        };
+        let inner = &rest[i + 2..i + 2 + j];
+        out.push_str(inner.rsplit('|').next().unwrap_or(inner));
+        rest = &rest[i + 2 + j + 2..];
+    }
+    out.push_str(rest);
+    let out = out.replace(['*', '`', '~'], "");
+    out.trim().to_string()
+}
+
 /// Parse a Markdown document, extracting all NoteForge-specific structures.
 pub fn parse(content: &str) -> ParsedDoc {
     let frontmatter = extract_frontmatter(content);
     let (body, _frontmatter_len) = strip_frontmatter(content);
     let body_offset = content.len() - body.len();
 
-    let headings = Vec::new();
     let mut raw_links = Vec::new();
     let mut html_buf = String::new();
 
@@ -43,9 +127,6 @@ pub fn parse(content: &str) -> ParsedDoc {
     for event in parser {
         match &event {
             Event::Start(tag) => match tag {
-                Tag::Heading { .. } => {
-                    // Heading will be followed by text events, then End
-                }
                 Tag::Link { dest_url, .. } => {
                     let raw = format!("[{}]({})", &dest_url, &dest_url);
                     let span_start = pos;
@@ -55,9 +136,6 @@ pub fn parse(content: &str) -> ParsedDoc {
                 _ => {}
             },
             Event::End(tag_end) => match tag_end {
-                TagEnd::Heading(_level) => {
-                    // Heading text was collected as inline events
-                }
                 _ => {}
             },
             Event::Text(text) => {
@@ -65,6 +143,7 @@ pub fn parse(content: &str) -> ParsedDoc {
                 pos += text_str.len();
             }
             Event::Code(text) => {
+                // 标题里的行内代码 `## 用 \`foo\`` 也要计入标题文字
                 pos += text.len();
             }
             Event::Html(text) | Event::InlineHtml(text) => {
@@ -80,7 +159,11 @@ pub fn parse(content: &str) -> ParsedDoc {
         let _ = write_html(&event, &mut html_buf);
     }
 
-    // Extract links, tags, headings using regex on the full content
+    // 标题单独按行扫描：pulldown 的事件位置不含标记字符，无法可靠回推行号，
+    // 而行扫描天然带行号，ATX / Setext 两种写法都能覆盖。
+    let headings = extract_headings(content, body_offset);
+
+    // Extract links, tags using regex on the full content
     let links = extract_wikilinks(content, body_offset);
     let inline_tags = extract_tags(content, body_offset);
     let block_ids = extract_block_ids(content, body_offset);
@@ -312,6 +395,7 @@ pub fn parse_to_meta(path: &str, content: &[u8]) -> NoteMeta {
     }
 }
 
+#[cfg(feature = "incremental-parse")]
 pub mod incremental;
 
 #[derive(Debug, thiserror::Error)]
@@ -325,6 +409,27 @@ pub enum MarkdownError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // 回归：此前 headings 恒为空（桌面版靠前端 extractOutline 兜底），
+    // 导致 NoteMeta 的大纲/标题搜索在鸿蒙与索引侧都拿不到数据。
+    #[test]
+    fn test_atx_headings_are_extracted() {
+        let doc = parse("# 一级\n\n正文\n\n## 二级 `代码` 标题\n\n### 三级\n");
+        let got: Vec<(u8, &str, usize)> = doc
+            .headings
+            .iter()
+            .map(|h| (h.level, h.text.as_str(), h.line))
+            .collect();
+        assert_eq!(got, vec![(1, "一级", 1), (2, "二级 代码 标题", 5), (3, "三级", 7)]);
+    }
+
+    #[test]
+    fn test_setext_heading_counts() {
+        let doc = parse("标题\n===\n\n正文\n");
+        assert_eq!(doc.headings.len(), 1);
+        assert_eq!(doc.headings[0].level, 1);
+        assert_eq!(doc.headings[0].text, "标题");
+    }
 
     #[test]
     fn test_empty_content() {

@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "noteforge",
+  "version": "0.5.1",
+  "description": "NoteForge for HarmonyOS NEXT",
+  "dependencies": {},
+  "devDependencies": {}
+}

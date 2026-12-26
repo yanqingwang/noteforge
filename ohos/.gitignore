@@ -1,0 +1,28 @@
+# hvigor / DevEco 生成物
+node_modules/
+oh_modules/
+local.properties
+.hvigor/
+build/
+**/build/
+.preview/
+entry/.preview/
+# 签名材料不入库（本机生成，见 signing/README.md）
+signing/*.p12
+signing/*.cer
+signing/*.p7b
+signing/*.csr
+signing/*.hex
+signing/profile.json
+signing/material/
+# hvigor 加密密码材料（包含本机密码，绝不入库）
+material/
+# CMake 中间产物与预编译 .so（由 build.sh 生成）
+.cxx/
+entry/src/main/cpp/libs/
+# 前端单文件产物（由 build.sh 从 frontend/dist 生成）
+entry/src/main/resources/rawfile/web/
+# 打包产物
+*.hap
+*.app
+dist/

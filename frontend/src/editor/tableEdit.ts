@@ -601,6 +601,7 @@ class TableFloater {
       "position:absolute", "z-index:20", "display:none", "align-items:center", "gap:2px",
       "padding:2px 4px", "background:#f2f3f5", "border:1px solid #e3e5e8", "border-radius:4px",
       "box-shadow:0 1px 3px rgba(0,0,0,0.12)", "font-size:11px", "line-height:1.6", "white-space:nowrap",
+      "max-width:calc(100vw - 16px)", "overflow-x:auto",
     ].join(";"));
     this.el = el;
     // 浮层用 position:absolute 挂在 view.dom 上，确保它是定位父级

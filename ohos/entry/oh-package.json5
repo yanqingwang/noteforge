@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "0.5.1",
+  "description": "NoteForge HarmonyOS entry module",
+  "main": "",
+  "author": "rosswang",
+  "license": "Apache-2.0 OR MIT",
+  "dependencies": {
+    "libnf_ohos.so": "file:./src/main/cpp/types/libnf_ohos"
+  }
+}

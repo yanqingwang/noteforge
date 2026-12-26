@@ -1,0 +1,29 @@
+[package]
+name = "nf-ohos"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "HarmonyOS 宿主核心：把 nf-* 能力以 JSON 契约暴露给 ArkWeb / NAPI"
+
+[lib]
+name = "nf_ohos"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# 只有真正打 HAP 时才编译 NAPI 层（需要鸿蒙 SDK 的 napi/native_api.h）。
+# 默认关闭，macOS/Linux 上照常 `cargo test`。
+default = []
+napi = []
+
+[dependencies]
+nf-core = { path = "../nf-core" }
+nf-vault = { path = "../nf-vault" }
+nf-markdown = { path = "../nf-markdown", default-features = false }
+nf-render = { path = "../nf-render", default-features = false }
+nf-graph = { path = "../nf-graph" }
+serde.workspace = true
+serde_json.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

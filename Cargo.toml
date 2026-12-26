@@ -12,6 +12,7 @@ members = [
     "crates/nf-vault",
     "crates/nf-vaultgen",
     "crates/nf-workspace",
+    "crates/nf-ohos",
     "crates/nf-app",
     "src-tauri",
 ]
@@ -35,7 +36,9 @@ pulldown-cmark = "0.12"
 regex = "1"
 ropey = "1"
 tree-sitter = "0.19"
-comrak = "0.30"
+# 关掉 comrak 的默认特性（cli + syntect→onig）。代码高亮在前端 highlight.ts 完成，
+# 服务端只要 GFM；去掉后还省掉 onig 的 C 依赖，鸿蒙 NDK 才能交叉编译。
+comrak = { version = "0.30", default-features = false }
 tree-sitter-markdown = "0.7"
 tantivy = "0.22"
 redb = "2"

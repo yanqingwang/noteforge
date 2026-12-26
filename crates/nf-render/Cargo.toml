@@ -6,5 +6,5 @@ license.workspace = true
 
 [dependencies]
 nf-core = { path = "../nf-core" }
-nf-markdown = { path = "../nf-markdown" }
+nf-markdown = { path = "../nf-markdown", default-features = false }
 comrak.workspace = true

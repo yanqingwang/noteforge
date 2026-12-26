@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "NoteForge notes"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Markdown notes that open instantly"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "NoteForge"
+    }
+  ]
+}

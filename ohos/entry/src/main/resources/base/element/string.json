@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "NoteForge 笔记"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Markdown 笔记，打开即写"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "NoteForge"
+    }
+  ]
+}

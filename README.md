@@ -210,6 +210,29 @@ AES-256-GCM 对 vault 内容加密后再上传，salt 发布在远端 `nf-sync-m
 | 图算法 | 力导向布局 |
 | 设计令牌 | CSS 变量语义层（`--nf-*`），亮/暗只换一组变量 |
 
+## HarmonyOS NEXT（鸿蒙版）
+
+参考 Joplin 的 ArkWeb + 原生桥思路，同一套 React 前端与 Rust 核心复用到鸿蒙：
+
+| 层 | 实现 |
+|---|---|
+| 宿主 | ArkTS `EntryAbility` + `Web`（`resource://rawfile/web/index.html`） |
+| 桥接 | `javaScriptProxy("nfNative")` → `NativeBridge` → `libnf_ohos.so`（NAPI，JSON in/out） |
+| 核心 | `crates/nf-ohos` 复用 `nf-core/nf-vault/nf-markdown/nf-render/nf-graph`，零 Tauri 依赖 |
+| 前端产物 | `vite-plugin-singlefile` 单文件内联（ArkWeb 的 `resource://` 不支持 fetch 与外部 ES module） |
+| 布局 | `frontend/src/styles/platform.css`：手机抽屉 + 即输即显、平板双栏、2in1 三栏；显式安全区避让 |
+| 数据 | 应用沙箱 `filesDir/vault/`，首次启动自动预置欢迎笔记，无权限弹窗 |
+
+构建与安装（需 DevEco Studio 6 / SDK API 26，先运行 `ohos/scripts/sign-setup.sh` 配置调试签名）：
+
+```bash
+cd ohos
+./scripts/build.sh     # Rust 交叉编译 → 前端单文件 → hvigor 签名 HAP
+./scripts/run.sh       # 安装到已连接设备/模拟器并启动
+```
+
+产物：`ohos/entry/build/default/outputs/default/entry-default-signed.hap`（约 6.2MB）。
+
 ## License
 
 Apache-2.0 OR MIT
