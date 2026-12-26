@@ -612,3 +612,27 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 插件命令数实时化 | ✅ `list()` 按当前注册表刷新命令/视图数，Excalidraw 异步补注册的 80 条命令不再显示为 0 |
 | 回归 | ✅ 485 tests / 36 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过 |
 | 打包安装 | ✅ 重建前端 `index-Crj0ZQJV.js` 并重装 `/Applications/NoteForge.app`，内置 `vault-agent` 三文件齐全，启动截图正常 |
+
+### AI Vault 细节打磨（0.5.1 第四轮）
+
+用户反馈：「打磨一下 AI Vault 的细节吧」。本轮聚焦内置 AI Vault 面板的视觉与交互一致度。
+
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| AI 面板欢迎语、输入框在暗色下无边框/亮度错 | 插件 styles.css 引用 Obsidian core 的 `--background-modifier-border` 等变量，宿主没有提供 | `tokens.css` 桥接 `--background-*`、`--text-*`、`--interactive-*`、`--font-ui-*`、`--radius-*` 等 26 个 Obsidian 变量 |
+| 桥接变量只在亮色生效，暗色下仍是亮色值 | 变量挂在 `:root`，暗色主题块 `[data-nf-theme="dark"]` 未覆盖它们 | 选择器改为 `:root, [data-nf-theme="dark"]`，暗色块只额外覆盖 `--interactive-accent` / `--text-on-accent` |
+| 暗色下「发送」按钮退化为浏览器默认灰底 | 插件依赖 Obsidian core 的 `button.mod-cta` 主按钮样式 | `tokens.css` 补 `button.mod-cta` 品牌色主按钮样式（含 hover / disabled） |
+| 「就当前笔记 / 选中内容问 AI」入口总是按「整篇」处理 | `editorBridge.view` 从未赋值（`EditorPane` 挂载后没写回），App 读不到选区 | `EditorPane` 创建/销毁时同步 `editorBridge.view` |
+| 右侧 AI 面板默认 380px 太窄，欢迎语频繁折行 | 默认宽度偏小 | `nf-rightdock-w` 默认 420px |
+| 插件 Notice 遮住 24px 状态栏 | Notice 容器 `bottom:16px` | 抬到 `bottom:34px` 并加边框 |
+| Excalidraw `active-leaf-change` 抛 `overrideObsidianFontSize` | 插件 async 监听器的 rejection 没被 `Events.trigger` 捕获 | `Events.trigger` 对 thenable 挂 `.then(undefined, …)` 兜底 |
+
+**新增一等入口**
+- 工具栏「…」菜单首项「就当前笔记 / 选中内容问 AI」，命令面板同步新增 `ask-ai-context`。
+- 选中文本 ≤4000 字时带入引用块（`> …`）与 `[[笔记]]`；否则退化为「梳理当前笔记要点」。只预填输入框不自动发送，用户可补一句再回车。
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ 487 tests / 37 files（新增 2 条：`askAi` 预填输入框 / `Events` 异步 rejection 兜底） |
+| `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
+| Chromium 实测（真实 App harness） | ✅ 6 个已启用插件全加载、0 未捕获异常；「…」菜单首项点击后面板打开、输入框值 = `请分析下面这段内容（来自当前笔记 [[HCM跟HRM差别.md]]）：\n\n> 力资本管理（Human Capi\n\n`；暗色下欢迎语 `#b4b4b4`、正文 `#d4d4d4`、`--interactive-accent: #6cb2ff`、发送按钮品牌蓝 `rgb(37,99,235)`、停止按钮警示红 `rgb(239,106,106)` |

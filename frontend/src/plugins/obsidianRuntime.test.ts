@@ -263,6 +263,42 @@ describe("obsidianRuntime 集成", () => {
     obsidianRuntime.dispose();
   });
 
+  it("askAi 打开内置 AI Vault 面板并把上下文预填进输入框（不自动发送）", async () => {
+    mocksBuiltin.dir = "/app/resources/builtin-plugins";
+    mocksBuiltin.files = {
+      "vault-agent/manifest.json": JSON.stringify({
+        id: "vault-agent", name: "AI Vault Agent CN", version: "0.3.9", description: "内置 AI 助手", author: "rosswang",
+      }),
+      "vault-agent/main.js": `
+        var obsidian = require("obsidian");
+        class VA extends obsidian.Plugin {
+          onload() {
+            this.addCommand({ id: "open-agent", name: "打开智能体", callback: () => {
+              const ta = document.createElement("textarea");
+              ta.className = "va-input";
+              document.body.appendChild(ta);
+            } });
+          }
+        }
+        module.exports = VA;
+      `,
+    };
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+    });
+    await obsidianRuntime.askAi("请分析 [[A.md]]：\n> 摘要\n");
+    const ta = document.querySelector<HTMLTextAreaElement>("textarea.va-input");
+    expect(ta?.value).toBe("请分析 [[A.md]]：\n> 摘要\n");
+    expect(document.activeElement).toBe(ta);
+    expect(ta?.selectionStart).toBe(ta?.value.length);
+    ta?.remove();
+    obsidianRuntime.dispose();
+  });
+
   it("加载失败的插件要报告错误而不是整体崩掉", async () => {
     vi.resetModules();
     mocks.files = {

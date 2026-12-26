@@ -11,8 +11,9 @@ import { Component, debounce, escapeHtml, Platform, setIcon } from "./events";
 /* ---------- Notice ---------- */
 
 const NOTICE_CSS = `
-.nf-notice-container{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none}
-.nf-notice{background:var(--background-secondary,#333);color:var(--text-normal,#eee);padding:8px 12px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.28);font-size:13px;max-width:360px;pointer-events:auto}
+/* 抬到 24px 状态栏之上，别把状态栏信息（插件错误徽标/光标位置）盖掉 */
+.nf-notice-container{position:fixed;right:16px;bottom:34px;display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none}
+.nf-notice{background:var(--background-secondary,#333);color:var(--text-normal,#eee);border:1px solid var(--background-modifier-border,transparent);padding:8px 12px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.28);font-size:13px;max-width:360px;pointer-events:auto}
 `;
 
 function noticeRoot(): HTMLElement {

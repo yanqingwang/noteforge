@@ -57,7 +57,7 @@ function App() {
   const [sidebarWidth, setSidebarWidth] = useState(() =>
     clampWidth(parseInt(localStorage.getItem("nf-sidebar-w") || "", 10) || 260, 180, 520));
   const [rightDockWidth, setRightDockWidth] = useState(() =>
-    clampWidth(parseInt(localStorage.getItem("nf-rightdock-w") || "", 10) || 380, 240, 640));
+    clampWidth(parseInt(localStorage.getItem("nf-rightdock-w") || "", 10) || 420, 240, 640));
   // 底部 dock（P2）：搜索 / 大纲 / 标签，高度可拖拽并持久化
   const [bottomDockVisible, setBottomDockVisible] = useState(false);
   const [bottomDockTab, setBottomDockTab] = useState<BottomDockTabId>("search");
@@ -573,12 +573,30 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pluginTick],
   );
+  // 带当前笔记/选区上下文问 AI：预填输入框而不自动发送，用户可先补一句再回车
+  const askAiContext = useCallback(() => {
+    let selected = "";
+    const view = editorBridge.view as { state?: { selection?: { main?: { from: number; to: number } }; doc?: { sliceString?: (a: number, b: number) => string } } } | null;
+    const sel = view?.state?.selection?.main;
+    if (sel && sel.to > sel.from && sel.to - sel.from <= 4000) {
+      selected = view?.state?.doc?.sliceString?.(sel.from, sel.to) ?? "";
+    }
+    const prompt = selected.trim()
+      ? `请分析下面这段内容（来自当前笔记 [[${activeFileRef.current ?? ""}]]）：\n\n> ${selected.trim().replace(/\n/g, "\n> ")}\n\n`
+      : activeFileRef.current
+        ? `请帮我梳理当前笔记 [[${activeFileRef.current}]] 的要点：\n`
+        : "";
+    void obsidianRuntime.askAi(prompt);
+  }, []);
 
   const commands = useMemo(() => {
     const base: { id: string; name: string; shortcut?: string; action: () => void }[] = [
       { id: 'open-vault', name: COMMAND_NAMES['open-vault'], action: () => handleBrowse() },
       ...(obsidianRuntime.list().some((p) => p.id === "vault-agent" && p.loaded)
-        ? [{ id: 'open-ai-agent', name: '问 AI 助手（内置）', action: () => obsidianRuntime.commands().find((c) => c.id === "vault-agent:open-agent")?.run() }]
+        ? [
+            { id: 'open-ai-agent', name: '问 AI 助手（内置）', action: () => obsidianRuntime.commands().find((c) => c.id === "vault-agent:open-agent")?.run() },
+            { id: 'ask-ai-context', name: '就当前笔记 / 选中内容问 AI', action: askAiContext },
+          ]
         : []),
       { id: 'quick-switcher', name: COMMAND_NAMES['quick-switcher'], shortcut: hotkeyLabel('quick-switcher'), action: () => setShowQuickSwitcher(true) },
       { id: 'command-palette', name: COMMAND_NAMES['command-palette'], shortcut: hotkeyLabel('command-palette'), action: () => setShowCommandPalette(true) },
@@ -646,7 +664,9 @@ function App() {
         )}
         <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => setSidebarVisible(s => !s)} title="切换侧栏"><Icon as={PanelLeft} /></button>
-        <DropdownMenu label="..." items={quickActions} />
+        <DropdownMenu label="..." items={aiReady
+          ? [{ label: "就当前笔记 / 选中内容问 AI", action: askAiContext }, { divider: true }, ...quickActions]
+          : quickActions} />
         <div className="nf-spacer" />
         {vaultPath && <span className="nf-muted" style={{ fontSize: 12, marginRight: 8 }}>{noteCount} 篇笔记</span>}
         {activeFile && <span className="nf-muted" style={{ fontSize: 12 }}>{activeFile}</span>}

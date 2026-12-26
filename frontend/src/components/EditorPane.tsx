@@ -240,6 +240,7 @@ const EditorPane = memo(function EditorPane({
       }),
     });
     viewRef.current = view;
+    editorBridge.view = view;
     // 桥接：App 的保存按钮用最新文档，避免 React 缓存滞后
     editorBridge.requestSave = () => { doSave(); };
     editorBridge.isDirty = () => dirtyRef.current;
@@ -260,6 +261,7 @@ const EditorPane = memo(function EditorPane({
     return () => {
       view.destroy();
       viewRef.current = null;
+      if (editorBridge.view === view) editorBridge.view = null;
       editorBridge.requestSave = null;
       editorBridge.isDirty = null;
       editorBridge.jumpListeners = editorBridge.jumpListeners.filter(f => f !== jumpListener);

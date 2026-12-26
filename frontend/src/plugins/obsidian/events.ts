@@ -49,7 +49,15 @@ export class Events {
     if (!set?.size) return;
     for (const cb of [...set]) {
       try {
-        cb(...args);
+        // 插件的监听器可能是 async（如 Excalidraw 在 settings 尚未就绪时收到
+        // active-leaf-change 就抛 "reading 'overrideObsidianFontSize'"）。
+        // 同步 try/catch 接不住返回的 rejected Promise，会变成未捕获异常。
+        const ret = cb(...args) as unknown;
+        if (ret && typeof (ret as PromiseLike<unknown>).then === "function") {
+          (ret as PromiseLike<unknown>).then(undefined, (e) => {
+            console.error(`[obsidian-shim] 事件 "${name}" 的异步回调抛错：`, e);
+          });
+        }
       } catch (e) {
         // 一个坏回调不能拖垮整条事件链（Obsidian 同样是隔离处理）
         console.error(`[obsidian-shim] 事件 "${name}" 的回调抛错：`, e);

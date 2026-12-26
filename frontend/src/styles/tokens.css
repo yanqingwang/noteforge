@@ -431,3 +431,58 @@
 .nf-plugin-view .view-content > * { min-height: 0; }
 /* Obsidian 的 leaf-header：插件用 `.view-header` 时会期望它不参与 flex 分配 */
 .nf-plugin-view .view-header { flex: 0 0 auto; }
+
+/* ── Obsidian CSS 变量桥接 ──────────────────────────────────────
+   Obsidian 插件（含内置的 vault-agent）的 styles.css 大量引用 Obsidian
+   的 --background-* / --text-* / --interactive-* 变量；没有这些变量时
+   输入框无边框、次要文案亮度错误、强调色按钮失去样式。这里把它们映射到
+   NoteForge 的语义令牌，亮/暗随 [data-nf-theme] 自动切换。 */
+:root, [data-nf-theme="dark"] {
+  --background-primary: var(--nf-bg);
+  --background-secondary: var(--nf-surface);
+  --background-secondary-alt: var(--nf-panel);
+  --background-modifier-border: var(--nf-border);
+  --background-modifier-border-hover: var(--nf-border-strong);
+  --background-modifier-hover: var(--nf-hover);
+  --background-modifier-active-hover: var(--nf-selected);
+  --background-modifier-error: var(--nf-error-bg);
+  --background-modifier-warning-border: var(--nf-warn-border);
+  --text-normal: var(--nf-text);
+  --text-muted: var(--nf-muted);
+  --text-faint: var(--nf-faint);
+  --text-on-accent: #ffffff;
+  --text-error: var(--nf-danger);
+  --text-warning: var(--nf-warning);
+  --text-success: var(--nf-success);
+  --interactive-accent: var(--nf-bg);
+  --interactive-accent-hover: var(--nf-hover);
+  --interactive-normal: var(--nf-chrome);
+  --interactive-hover: var(--nf-hover);
+  --font-ui-small: 12px;
+  --font-ui-smaller: 11px;
+  --font-ui-medium: 13px;
+  --font-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --size-4-8: 8px;
+  --safe-area-inset-bottom: 0px;
+}
+[data-nf-theme="dark"] {
+  /* 暗色下按钮用品牌色保证可读，浅色下按钮沿用 Obsidian 的中性灰底 */
+  --interactive-accent: var(--nf-accent);
+  --text-on-accent: #0d1b2a;
+}
+
+/* Obsidian 核心的 mod-cta 主按钮样式：内置 AI Vault 的「发送」按钮依赖它 */
+button.mod-cta {
+  background: var(--nf-brand);
+  color: var(--nf-on-brand);
+  border: 1px solid transparent;
+  border-radius: var(--nf-radius);
+  padding: 5px 12px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+}
+button.mod-cta:hover { filter: brightness(1.08); }
+button.mod-cta:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }

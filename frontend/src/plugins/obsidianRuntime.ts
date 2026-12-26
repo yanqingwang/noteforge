@@ -498,6 +498,26 @@ class ObsidianRuntime {
     }
   }
 
+  /**
+   * 打开内置 AI Vault 面板并把一段追问预填进输入框（不自动发送，用户可先看/改）。
+   * 用于「就当前笔记 / 选中内容问 AI」这类带上下文的一等入口。
+   */
+  async askAi(prompt: string): Promise<void> {
+    const cmd = this.commands().find((c) => c.id === "vault-agent:open-agent");
+    if (!cmd) return;
+    cmd.run();
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const ta = document.querySelector<HTMLTextAreaElement>("textarea.va-input");
+      if (!ta) continue;
+      ta.value = prompt;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      ta.focus();
+      ta.setSelectionRange(prompt.length, prompt.length);
+      return;
+    }
+  }
+
   /** 重新扫描并加载（安装/启用/禁用后调用）。 */
   async reload(): Promise<void> {
     if (this.loading) await this.loading;
