@@ -615,7 +615,7 @@ function App() {
   return (
     <div className="nf-app">
       {/* ── 工具栏（菜单 + 快捷按钮合并一行；macOS 左侧让出红绿灯） ── */}
-      <div className={`nf-toolbar${navigator.userAgent.includes("Mac") ? " nf-toolbar--mac" : ""}`}>
+      <div className="nf-toolbar">
         <span className="nf-brand">NoteForge</span>
         <DropdownMenu label="文件" items={fileMenu} />
         <DropdownMenu label="编辑" items={editMenu} />

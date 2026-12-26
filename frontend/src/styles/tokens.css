@@ -98,8 +98,7 @@
   color: var(--nf-text);
 }
 
-/* 菜单 + 工具栏合并成一行：macOS 红绿灯（约 78px）压在左侧，
-   左侧留白由 nf-toolbar--mac 提供 */
+/* 菜单 + 工具栏合并成一行（macOS 红绿灯在系统标题栏，不占这里） */
 .nf-toolbar {
   display: flex;
   align-items: center;
@@ -112,8 +111,6 @@
   font-size: 12px;
   user-select: none;
 }
-
-.nf-toolbar--mac { padding-left: 84px; }
 
 /* 菜单项：高度由工具栏给，内边距只负责横向 */
 .nf-menu-item {
