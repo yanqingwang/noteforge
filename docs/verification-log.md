@@ -662,3 +662,40 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 前端回归 | ✅ 489 tests / 37 files（新增 HEIC 渲染、解码失败降级 2 条） |
 | Rust 回归 | ✅ 22 tests（新增 MIME 映射 2 条） |
 | `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
+
+### 鸿蒙中文路径 + 原地重命名 + 搜索左对齐 + 三档布局（0.5.1 第六轮）
+
+用户反馈：手机新建/重命名中文文件夹或笔记时有问题；搜索结果文件名看起来不对齐；顶部工具栏占空间；折叠屏/X5/X6 布局需按新设计稿适配。
+
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| 中文文件夹「＋ 文件夹」静默失败 | `create_folder` / `delete_entry` 在桌面 Tauri `main.rs` 有实现，但鸿蒙 `crates/nf-ohos/src/lib.rs` dispatch 完全缺失 | `nf-vault` 新增 `make_dir()` / `delete_entry()`（均经 `resolve_in_vault` 防逃逸），鸿蒙 dispatch 补齐两个分支并清理 `metas` 索引 |
+| 空文件夹建了却“看不见” | `FileTree.buildTree` 原先只从可见文件反推目录，空目录全部被过滤 | 先把后端返回的全部 `is_dir` 节点纳入树，再挂文件；排序与目录优先逻辑统一 |
+| 中文文件名没写 `.md` 被当附件 | 新建笔记直接用输入文本当路径，未补扩展名 | `utils/vaultPath.ts` 新增 `ensureNoteFileName` / `isValidEntryName` / `remapVaultPath`，纯中文标题自动补 `.md` |
+| 中文目录改名后旧标签自动保存重建旧目录 | 改名只改了磁盘，标签页/缓存/索引仍指向旧路径 | `LayoutState` 新增 `RENAME_PATH`，App 同步重映射标签、`contentCache`、html/base/plugin 视图与待跳转锚点；鸿蒙 dispatch 同步迁移 `metas` 子路径；改名/移动前先 `flushActiveSave` |
+| 中文输入法回车误提交文件名 | `uiPrompt` 与原地编辑只检查 `isComposing` | 同时检查 `compositionstart/end` 标记与 `keyCode === 229` |
+| 重命名弹窗在手机上难用 | 原实现是 `uiPrompt` 弹窗，中文输入与焦点体验差 | 改为文件树内原地编辑 `InlineRename`：双击 / 长按 / F2 / 右键「重命名」进入，自动隐藏 `.md` 只露标题，回车或键盘「完成」保存，Esc 或失焦取消；中文输入法组合期间不提交 |
+| `.noteforge` 配置目录显示在手机文件树 | 鸿蒙 `Session::tree()` 未过滤 `.noteforge` | `is_ignored` 显式排除 `.noteforge`（并保留 `.nf-trash` 精确匹配，不放宽成前缀以免误伤正常目录） |
+| 搜索结果文件名右对齐 | `.nf-popover-item` 全局 `justify-content: space-between` 把图标和文字推到两端；`SearchPanel` 摘要又排在文件名右侧 | `tokens.css` 默认改 `flex-start`（快捷键菜单项单独保留 `space-between`）；`QuickSwitcher` 文件名紧跟图标；`SearchPanel` 文件名独占一行左对齐、摘要分行 |
+| 折叠屏展开/旋转掉回旧桌面 UI | `IS_COMPACT` 是模块加载时计算一次的常量 | `utils/platform.ts` 新增 `tierForWidth` 三档（`<720` compact / `720–1023` medium / `≥1024` expanded），`useLayoutTier` 实时监听 resize/方向变化并写 `<html data-nf-tier>`；X5≈768、X6≈820 两栏，Mate XT≈1024、MatePad≈1100 三栏 |
+| 安全区硬编码 50px 在折叠屏/横屏不对 | ArkWeb `env(safe-area-inset-*)` 返回 0 | `Index.ets` 用 `window.getLastWindow(...).getWindowAvoidArea()` + `display.getDefaultDisplaySync().densityPixels` 动态写 `--nf-safe-t/b`（注：当前 SDK 无 `getLastWindowSync`，ArkTS 严格模式不允许 `any`） |
+| 手机抽屉过宽 | 86vw | `clamp(240px, 66vw, 360px)`（60–70% 区间） |
+| 附件 URL 中文/#/? 截断 | `convertFileSrc` 用 `encodeURI` | 逐段 `encodeURIComponent` 后拼接 `/` |
+
+**真伪机验证（HUAWEI LMR-AL00，1276×2848，density≈3.25）**：
+- 单行顶栏、66vw 抽屉、Joplin 青绿 FAB、⋯ 面板、动态安全区避让截图确认；
+- 原地重命名：右键「重命名」→ 行内输入框只显示「你好呀」→ 输入 `Renamed` → 点键盘「完成」→ 列表与顶部标题同步变为 `Renamed.md`，Toast 显示 `已重命名: 你好呀.md → Renamed.md`；
+- 失焦取消：进入原地编辑后点抽屉外空白，抽屉收起、键盘收起，文件名保持不变；
+- 快速切换与全局搜索：中文文件名 `侧卧.md`、`新目录/测试改名字.md` 全部紧跟图标左对齐；
+- 抽屉不再显示 `.noteforge`；欢迎笔记的即输即显表格与代码块渲染正常。
+
+**hdc 坐标换算备忘**：截图 1276×2848 与 `uinput -M -m x y` 使用同一物理坐标系；屏幕查看器缩放显示时会造成误点，务必按 1276×2848 计算（例如抽屉文件行 y≈958，右键菜单「重命名」≈(460,1075)，软键盘「完成」≈(1150,2470)）。
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ 517 tests / 43 files（新增 vaultPath 4、LayoutState 2、platform 4、FileTree 原地重命名 5、SearchPanel 1、QuickSwitcher 1、uiDialog 中文 IME 1） |
+| Rust 回归 | ✅ 22 tests（nf-vault 15 + nf-ohos 7，含中文目录/笔记全链路 dispatch 端到端测试） |
+| `tsc --noEmit -p tsconfig.app.json` | ✅ 0 错误 |
+| HAP 构建与安装 | ✅ 6.2M，已安装到手机并逐项截图验证 |
+| GitHub Actions | 已触发 `Release` workflow（run `51958105667`，三平台打包进行中，用户要求不等待） |
+| 文档与版本 | 中英文 README 同步至 `0.5.1`；`src-tauri/tauri.conf.json`、`ohos/AppScope/app.json5`、`ohos/entry/oh-package.json5` 均为 `0.5.1` |
