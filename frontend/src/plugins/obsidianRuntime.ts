@@ -102,6 +102,18 @@ class ObsidianRuntime {
   }
 
   list(): PluginSummary[] {
+    const api = this.api;
+    // 命令/视图是插件 onload 里注册的；Excalidraw 这类还会异步补注册（首帧 0 条、
+    // 就绪后 80 条）。summary 里存的是加载那一刻的快照，直接读会让插件管理显示
+    // 「命令 0」像坏了 —— 这里按当前注册表刷新，UI 读到的永远是真实数量。
+    for (const p of this.plugins.values()) {
+      if (!p.loaded) continue;
+      const plugin = api?.registry.get(p.id);
+      if (!plugin) continue;
+      p.commands = plugin.getCommands().map((c) => c.name ?? c.id);
+      const own = new Set(plugin.getRegisteredViews?.() ?? []);
+      p.views = api?.workspace.registeredViewTypes().filter((t) => own.has(t)) ?? p.views;
+    }
     return [...this.plugins.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
