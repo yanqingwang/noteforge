@@ -67,6 +67,22 @@ describe("livePreview 图片渲染", () => {
     view.destroy();
   });
 
+  // iPhone 默认拍照格式：WKWebView 原生可解码，必须按图片渲染（此前退化成纯文本）
+  it("![[IMG_xxx.heic]] 与 ![x](x.HEIF) 都按图片内联渲染", () => {
+    const view = makeView("![[attachments/IMG_20261117_102354.heic]]\n\n![x](attachments/b.HEIF)\n\n");
+    expect(countImages(view)).toBe(2);
+    view.destroy();
+  });
+
+  it("图片解码失败时不留破图标：收起 img，改显示附件提示条", async () => {
+    const view = makeView("![[attachments/a.heic]]\n\n");
+    const img = view.dom.querySelector<HTMLImageElement>(".lp-embed-image img")!;
+    img.dispatchEvent(new Event("error"));
+    expect(view.dom.querySelector(".lp-embed-image img")).toBeNull();
+    expect(view.dom.querySelector(".lp-attachment-chip")?.textContent).toContain("a.heic");
+    view.destroy();
+  });
+
   it("外链 http(s) 图片直接内联渲染", () => {
     const view = makeView("![x](https://example.com/a.png)\n\n");
     expect(countImages(view)).toBe(1);

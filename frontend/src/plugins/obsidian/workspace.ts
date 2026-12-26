@@ -622,7 +622,8 @@ export class ImageView extends EditableFileView {
     return "image";
   }
   override canAcceptExtension(ext: string): boolean {
-    return ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp"].includes(ext.toLowerCase());
+    return ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp", "heic", "heif", "tif", "tiff"]
+      .includes(ext.toLowerCase());
   }
 }
 

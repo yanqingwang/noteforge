@@ -13,6 +13,7 @@ import { StateField, type EditorState, type Extension } from "@codemirror/state"
 import { highlightCodeLines } from "./highlight";
 import { splitWikilink } from "./wikilink";
 import { LiveTableWidget, cellAtPos, firstCellAt, parseTable } from "./liveTable";
+import { isImagePath } from "../utils/renderable";
 
 // ── Widgets ─────────────────────────────────────────────────────────
 
@@ -106,14 +107,17 @@ function defaultImageSrc(rel: string): Promise<string> {
 /** `![[img.png]]` / `![alt](img.png)` → 内联图片预览 */
 class EmbedImageWidget extends WidgetType {
   target: string;
+  /** 源码起点：引擎无法解码时点击可把光标放回这一行，展开源码 */
+  from?: number;
   private resolve: ImageSrcResolver;
-  constructor(target: string, resolve?: ImageSrcResolver) {
+  constructor(target: string, resolve?: ImageSrcResolver, from?: number) {
     super();
     this.target = target;
     this.resolve = resolve ?? defaultImageSrc;
+    this.from = from;
   }
-  eq(other: EmbedImageWidget) { return other.target === this.target; }
-  toDOM(_view: EditorView) {
+  eq(other: EmbedImageWidget) { return other.target === this.target && other.from === this.from; }
+  toDOM(view: EditorView) {
     const wrap = document.createElement("span");
     wrap.className = "lp-embed-image";
     const img = document.createElement("img");
@@ -121,6 +125,24 @@ class EmbedImageWidget extends WidgetType {
     img.style.maxHeight = "220px";
     img.style.borderRadius = "6px";
     img.alt = this.target;
+    // 引擎不支持该格式（如 Chromium 不解 HEIC）时不要留破图标：收成附件提示条
+    img.addEventListener("error", () => {
+      if (!img.isConnected) return;
+      img.remove();
+      const chip = document.createElement("span");
+      chip.className = "lp-attachment-chip";
+      chip.textContent = `📎 ${this.target.split("/").pop()}`;
+      chip.title = "此格式无法在当前引擎预览，点击查看源码路径";
+      chip.addEventListener("mousedown", (e) => e.preventDefault());
+      chip.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.from === undefined) return;
+        view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true });
+        view.focus();
+      });
+      wrap.appendChild(chip);
+    });
     this.resolve(this.target)
       .then((url) => { img.src = url; })
       .catch(() => { wrap.textContent = `⚠ 未找到附件: ${this.target}`; });
@@ -185,7 +207,6 @@ class TaskCheckboxWidget extends WidgetType {
 const wikilinkRe = /\[\[([^\]\n]+?)(?:\|([^\]\n]+))?\]\]/g;
 const embedImageRe = /!\[\[([^\]\n]+?)\]\]/g;
 const mdImageRe = /!\[([^\]\n]*)\]\(\s*([^)\s]+?)(?:\s+"[^"]*")?\s*\)/g;
-const IMAGE_EXT_RE = /\.(png|jpe?g|gif|svg|webp|bmp|ico)$/i;
 
 /** 行内数学 `$…$`（不跨行；不把 `\$`、`$5`、`$ x` 当公式） */
 const mathInlineRe = /(?<!\\)(?<!\$)\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<!\s)(?<!\\)\$(?!\$)/g;
@@ -890,10 +911,11 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
             add(start, end, Decoration.replace({
               widget: new EmbedImageWidget(src[1], () => Promise.resolve(src[1])),
             }));
-          } else if (src) {
+          } else if (src && isImagePath(src[1])) {
+            // 只把图片扩展名换成图片；`<img src="x.pdf">` 之类保留原标签
             const rel = src[1].replace(/^\.\//, "");
             add(start, end, Decoration.replace({
-              widget: new EmbedImageWidget(rel, opts?.resolveImageSrc),
+              widget: new EmbedImageWidget(rel, opts?.resolveImageSrc, start),
             }));
           } else {
             add(start, end, Decoration.replace({}));
@@ -951,9 +973,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
       for (const m of line.text.matchAll(embedImageRe)) {
         const target = m[1].split("|")[0];
         const start = line.from + (m.index ?? 0);
-        if (IMAGE_EXT_RE.test(target) && !reveal(start, start + m[0].length)) {
+        if (isImagePath(target) && !reveal(start, start + m[0].length)) {
           add(start, start + m[0].length,
-            Decoration.replace({ widget: new EmbedImageWidget(target, opts?.resolveImageSrc) }));
+            Decoration.replace({ widget: new EmbedImageWidget(target, opts?.resolveImageSrc, start) }));
         }
       }
       for (const m of line.text.matchAll(mdImageRe)) {
@@ -969,9 +991,9 @@ function buildDecorations(view: EditorView, opts?: LivePreviewOpts): DecorationS
         }
         if (/^(?:[a-z][a-z0-9+.-]*:)/i.test(target) || target.startsWith("#")) continue;
         const rel = target.replace(/^\.\//, "");
-        if (IMAGE_EXT_RE.test(rel)) {
+        if (isImagePath(rel)) {
           add(start, end,
-            Decoration.replace({ widget: new EmbedImageWidget(rel, opts?.resolveImageSrc) }));
+            Decoration.replace({ widget: new EmbedImageWidget(rel, opts?.resolveImageSrc, start) }));
         }
       }
       for (const m of line.text.matchAll(wikilinkRe)) {

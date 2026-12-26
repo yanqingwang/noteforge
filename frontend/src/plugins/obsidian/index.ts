@@ -842,7 +842,7 @@ function createEmbedRegistry() {
         el.textContent = text;
       });
   }
-  for (const ext of ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif"]) {
+  for (const ext of ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp", "heic", "heif", "tif", "tiff"]) {
     byExt[ext] = (el) =>
       makeEmbed(el, () => {
         const src = el.dataset.src ?? el.getAttribute("src") ?? "";

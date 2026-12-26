@@ -8,7 +8,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 const SKIP_URL = /^(?:[a-z][a-z0-9+.-]*:|#)/i; // http(s)/data/asset/app/mailto/锚点等一律不动
-const IMAGE_RE = /\.(?:png|jpe?g|gif|svg|webp|ico|bmp|avif)$/i;
+const IMAGE_RE = /\.(?:png|jpe?g|gif|svg|webp|ico|bmp|avif|heic|heif|tiff?)$/i;
 const FONT_RE = /\.(?:woff2?|ttf|otf|eot)$/i;
 const CSS_RE = /\.css$/i;
 const JS_RE = /\.m?js$/i;

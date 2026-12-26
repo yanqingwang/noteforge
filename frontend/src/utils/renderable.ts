@@ -20,3 +20,22 @@ export function isRenderableFile(path: string, extraExts: readonly string[] = []
   const ext = path.slice(dot + 1).toLowerCase();
   return extraExts.some((e) => String(e).replace(/^\./, "").toLowerCase() === ext);
 }
+
+/**
+ * 可作为图片内联渲染的扩展名（单一来源）。
+ *
+ * heic/heif 是 iPhone 默认拍照格式：WKWebView 原生可解码，Chromium 不行。
+ * 用户 vault 里大量 `![[IMG_xxx.heic]]`，漏掉它们时嵌入会退化成纯文本。
+ */
+export const IMAGE_EXTS = [
+  "png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif", "heic", "heif", "tif", "tiff",
+] as const;
+
+/** `x.heic` / `x.HEIF` → true（不看 query/hash 之后的片段） */
+export function isImagePath(path: string): boolean {
+  const clean = path.split(/[?#]/)[0];
+  const dot = clean.lastIndexOf(".");
+  if (dot < 0) return false;
+  const ext = clean.slice(dot + 1).toLowerCase();
+  return (IMAGE_EXTS as readonly string[]).includes(ext);
+}

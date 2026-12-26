@@ -494,15 +494,30 @@ async fn read_file_data(path: String, app: tauri::AppHandle) -> Result<String, S
         let state = app.state::<AppState>();
         state.with_vault(|vault| {
             let data = vault.read_note(&path).map_err(|e| e.to_string())?;
-            let mime = if path.ends_with(".png") { "image/png" }
-                else if path.ends_with(".jpg") || path.ends_with(".jpeg") { "image/jpeg" }
-                else if path.ends_with(".gif") { "image/gif" }
-                else if path.ends_with(".svg") { "image/svg+xml" }
-                else if path.ends_with(".webp") { "image/webp" }
-                else { "application/octet-stream" };
+            let mime = image_mime(&path);
             Ok(format!("data:{};base64,{}", mime, base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &data)))
         })
     }).await.map_err(|e| format!("任务执行失败: {e}"))?
+}
+
+/// 按扩展名给出 data URL 的 MIME。HEIC/HEIF 是 iPhone 默认格式，WKWebView 能解码；
+/// 给成 `application/octet-stream` 时 `<img>` 会直接失败。
+fn image_mime(path: &str) -> &'static str {
+    let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "svg" => "image/svg+xml",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "ico" => "image/x-icon",
+        "avif" => "image/avif",
+        "heic" => "image/heic",
+        "heif" => "image/heif",
+        "tif" | "tiff" => "image/tiff",
+        _ => "application/octet-stream",
+    }
 }
 
 /// Write arbitrary binary data (e.g. pasted images) inside the vault.
@@ -617,4 +632,27 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod image_mime_tests {
+    use super::image_mime;
+
+    #[test]
+    fn heic_and_heif_map_to_image_mime() {
+        // iPhone 默认格式：WKWebView 能解码，但必须是 image/* 才会被 <img> 接受
+        assert_eq!(image_mime("attachments/IMG_20261117_102354.heic"), "image/heic");
+        assert_eq!(image_mime("x.HEIF"), "image/heif");
+        assert_eq!(image_mime("a.Avif"), "image/avif");
+        assert_eq!(image_mime("a.tiff"), "image/tiff");
+    }
+
+    #[test]
+    fn common_and_unknown_extensions() {
+        assert_eq!(image_mime("a.png"), "image/png");
+        assert_eq!(image_mime("a.JPG"), "image/jpeg");
+        assert_eq!(image_mime("a.webp"), "image/webp");
+        assert_eq!(image_mime("a.md"), "application/octet-stream");
+        assert_eq!(image_mime("noext"), "application/octet-stream");
+    }
 }

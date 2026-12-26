@@ -609,6 +609,13 @@ export const lpThemeStyles = (dark: boolean) => {
     // 行内显示：段落里单独一行的图片（`![](x.png)`）不会额外撑出一个空行盒
     ".lp-embed-image": { display: "inline-block", verticalAlign: "bottom" },
     ".lp-embed-image img": { display: "block" },
+    // 引擎解码不了的格式（Chromium 不解 HEIC）：显示为可点击的附件条，不留破图标
+    ".lp-attachment-chip": {
+      display: "inline-flex", alignItems: "center", gap: "6px",
+      padding: "4px 10px", margin: "4px 0",
+      border: `1px solid ${p.quoteBorder}`, borderRadius: "6px",
+      background: p.codeBg, color: p.quoteFg, fontSize: "12px", cursor: "pointer",
+    },
     ".lp-task-checkbox": { marginRight: "4px", cursor: "pointer" },
     ".lp-bullet": { color: p.bullet, fontWeight: 700 },
     ".lp-hr": {
