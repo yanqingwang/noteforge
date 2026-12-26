@@ -87,7 +87,6 @@
   color: var(--nf-text);
 }
 
-.nf-menu-bar,
 .nf-toolbar,
 .nf-status,
 .nf-rail,
@@ -99,28 +98,36 @@
   color: var(--nf-text);
 }
 
-.nf-menu-bar {
+/* 菜单 + 工具栏合并成一行：macOS 红绿灯（约 78px）压在左侧，
+   左侧留白由 nf-toolbar--mac 提供 */
+.nf-toolbar {
   display: flex;
   align-items: center;
-  height: 30px;
+  height: 32px;
   flex-shrink: 0;
   background: var(--nf-chrome);
   border-bottom: 1px solid var(--nf-border);
-  padding: 0 8px;
+  padding: 0 6px;
   gap: 2px;
   font-size: 12px;
   user-select: none;
 }
 
-.nf-toolbar {
-  display: flex;
+.nf-toolbar--mac { padding-left: 84px; }
+
+/* 菜单项：高度由工具栏给，内边距只负责横向 */
+.nf-menu-item {
+  padding: 3px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--nf-text);
+  font-size: 12px;
+  display: inline-flex;
   align-items: center;
-  height: 34px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--nf-border);
-  padding: 0 8px;
-  gap: 2px;
+  line-height: 18px;
+  white-space: nowrap;
 }
+.nf-menu-item:hover { background: var(--nf-hover); }
 
 .nf-rail {
   width: 38px;
@@ -170,13 +177,13 @@
 }
 
 /* 品牌字 / 次要文字 */
-.nf-brand { font-weight: 700; color: var(--nf-text); margin-right: 12px; font-size: 13px; }
+.nf-brand { font-weight: 700; color: var(--nf-text); margin-right: 8px; font-size: 12px; }
 .nf-muted { color: var(--nf-muted); }
 .nf-faint { color: var(--nf-faint); }
 
 /* chrome 按钮：默认低对比、hover 才显形（Zed 交互） */
 .nf-btn {
-  padding: 4px 8px;
+  padding: 3px 6px;
   border: none;
   border-radius: var(--nf-radius);
   cursor: pointer;

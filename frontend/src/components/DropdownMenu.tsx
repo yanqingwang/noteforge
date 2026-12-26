@@ -28,7 +28,7 @@ export default function DropdownMenu({ label, items }: DropdownMenuProps) {
 
   return (
     <div ref={ref} style={{ position: "relative", display: "inline-block" }}>
-      <span style={{ padding: "4px 8px", cursor: "pointer", borderRadius: 4, color: "var(--nf-text)", fontSize: 13, display: "inline-flex", alignItems: "center" }}
+      <span className="nf-menu-item"
         onClick={() => setOpen(!open)}
         onMouseEnter={e => (e.currentTarget.style.background = "var(--nf-hover)")}
         onMouseLeave={e => (e.currentTarget.style.background = "")}>

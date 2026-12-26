@@ -614,21 +614,15 @@ function App() {
 
   return (
     <div className="nf-app">
-      {/* ── 菜单栏 ── */}
-      <div className="nf-menu-bar">
+      {/* ── 工具栏（菜单 + 快捷按钮合并一行；macOS 左侧让出红绿灯） ── */}
+      <div className={`nf-toolbar${navigator.userAgent.includes("Mac") ? " nf-toolbar--mac" : ""}`}>
         <span className="nf-brand">NoteForge</span>
         <DropdownMenu label="文件" items={fileMenu} />
         <DropdownMenu label="编辑" items={editMenu} />
         <DropdownMenu label="视图" items={viewMenu} />
         <DropdownMenu label="工具" items={[...toolsMenu, ...pluginToolsMenu]} />
         <DropdownMenu label="帮助" items={helpMenu} />
-        <div className="nf-spacer" />
-        <span className="nf-muted" style={{ fontSize: 11, cursor: "pointer", display: "inline-flex" }}
-          onClick={() => { void appVersion().then(v => dispatch({ type: 'SET_STATUS', text: `NoteForge v${v}` } as any)); }}><Icon as={Info} size={13} /></span>
-      </div>
-
-      {/* ── 工具栏 ── */}
-      <div className="nf-toolbar">
+        <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => handleBrowse()} title="打开 Vault"><Icon as={FolderOpen} /></button>
         <button className="nf-btn" onClick={newNote} title="新建笔记"><Icon as={FilePlus2} /></button>
         <button className="nf-btn" onClick={saveNote} title="保存 (Ctrl+S)"><Icon as={Save} /></button>
@@ -650,6 +644,8 @@ function App() {
         <div className="nf-spacer" />
         {vaultPath && <span className="nf-muted" style={{ fontSize: 12, marginRight: 8 }}>{noteCount} 篇笔记</span>}
         {activeFile && <span className="nf-muted" style={{ fontSize: 12 }}>{activeFile}</span>}
+        <span className="nf-muted" style={{ fontSize: 11, cursor: "pointer", display: "inline-flex", marginLeft: 6 }}
+          onClick={() => { void appVersion().then(v => dispatch({ type: 'SET_STATUS', text: `NoteForge v${v}` } as any)); }}><Icon as={Info} size={13} /></span>
       </div>
 
       {/* ── 主区域 ── */}

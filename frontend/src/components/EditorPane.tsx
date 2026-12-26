@@ -425,21 +425,21 @@ const EditorPane = memo(function EditorPane({
     // 不成滚动容器 → 外层 overflow:hidden 只裁不滚（表现：滚轮滚不动编辑区）。
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
       {/* Tab bar */}
-      <div style={{ display: "flex", alignItems: "center", padding: "4px 8px", background: "var(--nf-surface)", borderBottom: "1px solid var(--nf-border)", gap: 4 }}>
-        <span style={{ flex: 1, fontSize: 13, color: "var(--nf-muted)", display: "flex", alignItems: "center", gap: 5 }}>
-          <Icon as={FileText} size={14} /> {activeFile || "未打开笔记"}
+      <div style={{ display: "flex", alignItems: "center", padding: "0 8px", height: 28, flexShrink: 0, background: "var(--nf-surface)", borderBottom: "1px solid var(--nf-border)", gap: 4 }}>
+        <span style={{ flex: 1, fontSize: 12, color: "var(--nf-muted)", display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+          <Icon as={FileText} size={13} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeFile || "未打开笔记"}</span>
         </span>
         <div className="view-mode-bar" style={{ display: "flex", gap: 2, background: "var(--nf-panel)", borderRadius: 4, padding: 2 }}>
           {/* HTML 文件：只给「源码 / HTML」两种并列格式 */}
           {isHtmlFile ? (["source", "html"] as ViewMode[]).map(m => (
             <button key={m} onClick={() => setMode(m)}
-              style={{ padding: "4px 10px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12,
+              style={{ padding: "1px 8px", lineHeight: "18px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 11,
                 background: mode === m ? "var(--nf-bg)" : "transparent", boxShadow: mode === m ? "0 1px 2px var(--nf-overlay)" : "none" }}>
               {m === "html" ? "HTML" : "源码"}
             </button>
           )) : (["source", "split", "live", "preview"] as ViewMode[]).map(m => (
             <button key={m} onClick={() => setMode(m)}
-              style={{ padding: "4px 10px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 12,
+              style={{ padding: "1px 8px", lineHeight: "18px", border: "none", borderRadius: 3, cursor: "pointer", fontSize: 11,
                 background: mode === m ? "var(--nf-bg)" : "transparent", boxShadow: mode === m ? "0 1px 2px var(--nf-overlay)" : "none" }}>
               {m === "source" ? "源码" : m === "preview" ? "预览" : m === "live" ? "即输即显" : "分栏"}
             </button>
