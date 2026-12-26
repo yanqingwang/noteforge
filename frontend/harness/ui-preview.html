@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>NoteForge UI 预览（浏览器）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    #root { height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="probe" style="position:fixed;left:0;top:0;z-index:99999;background:#ff0;font:12px monospace;padding:2px 4px">boot</div>
+  <script>
+    // 渲染循环探针：每帧计数，若计数暴涨说明主线程被 React 循环占满。
+    (function () {
+      var n = 0;
+      window.__raf = 0;
+      function tick() { window.__raf = ++n; requestAnimationFrame(tick); }
+      requestAnimationFrame(tick);
+      setInterval(function () {
+        var el = document.getElementById("probe");
+        if (el) el.setAttribute("data-raf", String(window.__raf));
+      }, 250);
+    })();
+  </script>
+  <script>
+    // 预览壳的 IPC 桩：必须在应用 bundle 之前就位（@tauri-apps/api/core 在模块
+    // 顶层读 window.__TAURI_INTERNALS__）。
+    (function () {
+      var VAULT = "/vault";
+      var FILES = [
+        { path: "欢迎使用 NoteForge.md", is_dir: false, size: 2048, modified: 1766000000 },
+        { path: "周报 2026-12.md", is_dir: false, size: 1200, modified: 1765900000 },
+        { path: "日记", is_dir: true, size: 0, modified: 1765800000 },
+        { path: "日记/2026-12-26.md", is_dir: false, size: 800, modified: 1765800000 }
+      ];
+      var NOTE = "# 欢迎使用 NoteForge\n\n这是你的第一本笔记库，所有内容都保存在应用本地沙箱里，离线、秒开、纯 Markdown。\n\n## 试试即输即显\n\n下面这张表不需要点「编辑」，直接点进单元格就能打字：\n\n| 星期 | 计划 | 状态 |\n| --- | --- | --- |\n| 周一 | 整理上周会议记录 | ✅ |\n| 周二 | 写产品方案 v2 | 🚧 |\n\n## 其他语法\n\n- [x] 任务列表\n- [ ] 再写一篇笔记\n";
+      var HTML = "<h1>欢迎使用 NoteForge</h1><p>这是你的第一本笔记库，所有内容都保存在应用本地沙箱里，离线、秒开、纯 Markdown。</p><h2>试试即输即显</h2><p>下面这张表不需要点「编辑」，直接点进单元格就能打字：</p><table><tr><th>星期</th><th>计划</th><th>状态</th></tr><tr><td>周一</td><td>整理上周会议记录</td><td>✅</td></tr><tr><td>周二</td><td>写产品方案 v2</td><td>🚧</td></tr></table>";
+      localStorage.setItem("nf-last-vault", VAULT);
+      if (location.search.indexOf("dark=1") >= 0) document.documentElement.setAttribute("data-nf-theme", "dark");
+      function answer(cmd) {
+        switch (cmd) {
+          case "get_config":
+          case "get_default_vault": return VAULT;
+          case "get_file_tree":
+          case "list_dir":
+          case "open_vault": return FILES;
+          case "read_note": return { content: NOTE, html: HTML, modified: 1766000000 };
+          case "read_file": return NOTE;
+          case "render_markdown": return HTML;
+          case "list_tags": return [{ tag: "note", count: 2 }, { tag: "todo", count: 1 }];
+          case "list_plugins": return [];
+          case "index_metadata":
+          case "stat_note": return { size: 2048, modified: 1766000000 };
+          case "host_os": return "ohos";
+          case "vault_stats": return { notes: 2, words: 120, tags: 2 };
+          default:
+            if (String(cmd).indexOf("sync_") === 0) return null;
+            return null;
+        }
+      }
+      var cbId = 1;
+      window.__TAURI_INTERNALS__ = {
+        invoke: function (cmd, args) {
+          var r = answer(cmd);
+          return Promise.resolve(r);
+        },
+        transformCallback: function (cb) {
+          var id = cbId++;
+          window["_" + id] = cb;
+          return id;
+        },
+        unregisterCallback: function (id) { delete window["_" + id]; },
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+        plugins: {},
+        convertFileSrc: function (p) { return p; }
+      };
+    })();
+  </script>
+  <script type="module" src="./ui-preview.tsx"></script>
+</body>
+</html>

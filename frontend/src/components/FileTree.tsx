@@ -4,6 +4,7 @@ import type { FileEntry } from "../App";
 import { Icon } from "./Icon";
 import { Folder, FileText, Globe, Home } from "lucide-react";
 import { isRenderableFile } from "../utils/renderable";
+import { uiPrompt, uiConfirm } from "../utils/uiDialog";
 
 type SortMode = "name-asc" | "name-desc" | "modified-desc" | "modified-asc" | "size-desc" | "size-asc";
 
@@ -19,6 +20,8 @@ interface FileTreeProps {
   onFsChange?: () => void;
   /** 操作结果提示（走宿主状态栏） */
   onStatus?: (msg: string) => void;
+  /** 移动端：只保留笔记列表，工具区（排序/展开/新建）收进「⋯」面板 */
+  focusFiles?: boolean;
 }
 
 /** 收集一个文件路径的全部祖先目录（vault 相对路径） */
@@ -45,7 +48,7 @@ function validSegment(name: string): boolean {
 /** 文件树右键菜单的目标 */
 interface CtxTarget { path: string; name: string; isDir: boolean; }
 
-const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath, extraExts, onFsChange, onStatus }: FileTreeProps) {
+const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath, extraExts, onFsChange, onStatus, focusFiles = false }: FileTreeProps) {
   const [sortMode, setSortMode] = useState<SortMode>("modified-desc");
   const [dirsFirst, setDirsFirst] = useState(true);
   // 展开状态取反义（默认空集 = 全部折叠，类 Obsidian）；按 vault 持久化
@@ -101,7 +104,12 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
 
   const newNote = async (dir?: string) => {
     const where = dir ? `${dir}/` : "";
-    const name = prompt(`新建笔记（${where || "vault 根目录"}）:`, "新笔记.md");
+    const name = await uiPrompt({
+      title: "新建笔记",
+      message: where || "vault 根目录",
+      value: "新笔记.md",
+      placeholder: "文件名，例如 新笔记.md",
+    });
     if (!name) return;
     if (!validSegment(name)) { say("⚠ 名称不能为空且不能含路径分隔符"); return; }
     const rel = `${where}${name.trim()}`;
@@ -116,7 +124,12 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
 
   const newFolder = async (dir?: string) => {
     const where = dir ? `${dir}/` : "";
-    const name = prompt(`新建文件夹（${where || "vault 根目录"}）:`, "新文件夹");
+    const name = await uiPrompt({
+      title: "新建文件夹",
+      message: where || "vault 根目录",
+      value: "新文件夹",
+      placeholder: "文件夹名",
+    });
     if (!name) return;
     if (!validSegment(name)) { say("⚠ 名称不能为空且不能含路径分隔符"); return; }
     const rel = `${where}${name.trim()}`;
@@ -129,7 +142,11 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
   };
 
   const rename = async (t: CtxTarget) => {
-    const name = prompt(`重命名「${t.name}」为:`, t.name);
+    const name = await uiPrompt({
+      title: `重命名「${t.name}」`,
+      value: t.name,
+      placeholder: "新名称",
+    });
     if (!name || name.trim() === t.name) return;
     if (!validSegment(name)) { say("⚠ 名称不能为空且不能含路径分隔符"); return; }
     const slash = t.path.lastIndexOf("/");
@@ -143,7 +160,13 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
 
   const remove = async (t: CtxTarget) => {
     const what = t.isDir ? `文件夹「${t.name}」及其全部内容` : `文件「${t.name}」`;
-    if (!confirm(`确定删除${what}？\n路径: ${t.path}\n（不可恢复）`)) return;
+    const ok = await uiConfirm({
+      title: "确认删除",
+      message: `确定删除${what}？\n路径: ${t.path}\n（不可恢复）`,
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await invoke("delete_entry", { entryPath: t.path, recursive: t.isDir });
       say(`已删除: ${t.path}`);
@@ -200,8 +223,10 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
   };
 
   return (
-    <div style={{ width: 260, minWidth: 200, background: "var(--nf-surface)", borderRight: "1px solid var(--nf-border)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      {/* Sort controls */}
+    <div className={focusFiles ? "nf-ft nf-ft-focus" : "nf-ft"}
+      style={{ width: 260, minWidth: 200, background: "var(--nf-surface)", borderRight: "1px solid var(--nf-border)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      {/* Sort controls —— 移动端收进「⋯」，列表直接铺满 */}
+      {!focusFiles && (
       <div style={{ padding: "6px 10px", borderBottom: "1px solid var(--nf-border)", display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontWeight: 600, fontSize: 13, color: "var(--nf-text)", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={Folder} size={13} /> {noteCount}</span>
@@ -229,6 +254,12 @@ const FileTree = memo(function FileTree({ files, activeFile, onSelect, vaultPath
           <button style={smallBtn} onClick={() => void newFolder()}>＋ 文件夹</button>
         </div>
       </div>
+      )}
+      {focusFiles && (
+        <div style={{ display: "flex", gap: 8, padding: "8px 10px", borderBottom: "1px solid var(--nf-border)" }}>
+          <button className="nf-ft-act" onClick={() => void newFolder()}>＋ 文件夹</button>
+        </div>
+      )}
 
       {/* Tree（空白处 = 根目录放置区） */}
       <div style={{ flex: 1, overflowY: "auto", padding: "4px 0",

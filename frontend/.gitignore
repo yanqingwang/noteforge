@@ -25,3 +25,5 @@ scripts/compat/.cache
 *.njsproj
 *.sln
 *.sw?
+
+harness-dist

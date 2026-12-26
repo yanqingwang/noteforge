@@ -7,7 +7,15 @@ build/
 **/build/
 .preview/
 entry/.preview/
-# 签名材料不入库（本机生成，见 signing/README.md）
+# 签名材料一律不入库（本机生成，见 signing/README.md）—— 递归匹配子目录，
+# 私钥 / 证书 / profile / 密码文件绝不进版本库
+signing/**/*.p12
+signing/**/*.cer
+signing/**/*.p7b
+signing/**/*.csr
+signing/**/*.hex
+signing/**/pwd.hex
+signing/**/profile.json
 signing/*.p12
 signing/*.cer
 signing/*.p7b
@@ -15,6 +23,8 @@ signing/*.csr
 signing/*.hex
 signing/profile.json
 signing/material/
+signing/debug/
+signing/release/
 # hvigor 加密密码材料（包含本机密码，绝不入库）
 material/
 # CMake 中间产物与预编译 .so（由 build.sh 生成）

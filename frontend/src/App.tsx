@@ -19,6 +19,7 @@ import QuickSwitcher from "./components/QuickSwitcher";
 import CommandPalette from "./components/CommandPalette";
 import TagPanel, { type TagInfo } from "./components/TagPanel";
 import { pushRecent } from "./utils/recent";
+import { uiPrompt } from "./utils/uiDialog";
 import DropdownMenu, { type MenuItem } from "./components/DropdownMenu";
 import { editorBridge } from "./editor/bridge";
 import type { EditorView } from "@codemirror/view";
@@ -28,13 +29,15 @@ import { Icon } from "./components/Icon";
 import {
   FolderOpen, FilePlus2, Save, Search, Command, PanelLeft,
   Puzzle, Blocks, Settings, Info, Database, Image as ImageIcon, Pin, X, Folder, List, Hash,
-  Sparkles,
+  Sparkles, Plus, MoreHorizontal, ChevronDown, SaveAll,
 } from "lucide-react";
 import {
   GLOBAL_HOTKEY_IDS, hotkeyLabel, matchHotkey, COMMAND_NAMES, type CommandId,
 } from "./commands";
 import { useEditorCursor } from "./hooks/useEditorCursor";
 import BottomDock, { type BottomDockTabId } from "./components/BottomDock";
+import MobileSheet from "./components/MobileSheet";
+import Toast from "./components/Toast";
 import { DragHandle, ImageViewer } from "./components/AppHelpers";
 import { clampWidth, clampHeight, findActivePath } from "./utils/layout";
 import { buildMenus } from "./appMenus";
@@ -53,6 +56,8 @@ function App() {
   const [contentCache, setContentCache] = useState<Record<string, {content:string;html:string}>>({});
   const [showQuickSwitcher, setShowQuickSwitcher] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  // 移动端「⋯ 更多」底部动作面板
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   // 手机上默认收起侧栏：内容优先，点图标再拉开
   const [sidebarVisible, setSidebarVisible] = useState(!IS_COMPACT);
   // 面板宽度可拖拽并持久化（Zed 式可调面板：拖拽只改宽度，不触发布局重排之外的状态）
@@ -114,6 +119,13 @@ function App() {
   const renderTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 冷启动自动打开最近笔记：整个会话只做一次，手动切 vault 不抢焦点
   const didAutoOpenRef = useRef(false);
+  // vaultPath 的同步副本：openVault 里 setVaultPath 之后立刻读 readNote 时，
+  // 闭包里的 state 还没更新，读这个 ref 才拿得到新库路径。
+  const vaultPathRef = useRef(vaultPath);
+  vaultPathRef.current = vaultPath;
+  // 冷启动时 openVault 可能早于 readNoteRef 赋值（第 ~500 行），先存下目标笔记，
+  // 等 readNoteRef 就绪后再消费。
+  const pendingAutoOpenRef = useRef<string | null>(null);
 
   // 变更即同步（watch）：本地保存后延迟去抖触发一次同步
   const scheduleWatchSync = useCallback(async () => {
@@ -191,6 +203,9 @@ function App() {
     try {
       dispatch({ type: 'SET_STATUS', text: '正在打开...' } as any);
       const tree: FileEntry[] = await invoke("open_vault", { path });
+      // ref 必须先于 setState 写：下面的自动打开会立刻调用 readNote，
+      // 它读的是 ref（state 此时还没重渲染）。
+      vaultPathRef.current = path;
       setVaultPath(path); setFiles(tree);
       localStorage.setItem('nf-last-vault', path);
       invoke<any>("get_config").then(setVaultConfig).catch(() => {});
@@ -232,12 +247,30 @@ function App() {
         const first = tree.find(f => !f.is_dir && /\.md$/i.test(f.path) && /欢迎|welcome|README/i.test(f.path))
           ?? tree.find(f => !f.is_dir && /\.md$/i.test(f.path));
         const target = recent || first;
-        if (target) void readNoteRef.current?.(typeof target === "string" ? target : target.path);
+        if (target) {
+          const tp = typeof target === "string" ? target : target.path;
+          if (readNoteRef.current) {
+            void readNoteRef.current(tp);
+          } else {
+            pendingAutoOpenRef.current = tp;
+          }
+        }
       }
     } catch (e: any) { dispatch({ type: 'SET_STATUS', text: `打开失败: ${e}` } as any); }
   }, [refreshTags]);
 
   // Auto-open last vault on startup
+  // 默认库：宿主的 setBaseDir 可能在 UI 起来后才落地，null 时短暂重试几次。
+  const openDefaultVault = useCallback(async () => {
+    for (let i = 0; i < 4; i++) {
+      try {
+        const p = await invoke<string | null>("get_default_vault");
+        if (p) { await openVault(p); return; }
+      } catch { /* 宿主未就绪，继续重试 */ }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }, [openVault]);
+
   useEffect(() => {
     if (!initialized) {
       setInitialized(true);
@@ -245,19 +278,26 @@ function App() {
       // 目录授权框；先渲染空状态，用户能看到窗口在响应，而不是一片白。
       const last = localStorage.getItem('nf-last-vault');
       if (last) {
-        setTimeout(() => void openVault(last), 60);
+        // 上次的 vault 已被清掉（重装 / 换设备）时不要卡在空状态，回落到默认库
+        openVault(last).catch(() => {
+          localStorage.removeItem('nf-last-vault');
+          void openDefaultVault();
+        });
       } else {
         // 首次启动（鸿蒙等无原生目录选择器的环境）：向宿主要默认 vault。
         // 桌面版没有这个命令，返回 null，保持空状态引导用户点「打开」。
-        invoke<string | null>("get_default_vault")
-          .then((p) => { if (p) setTimeout(() => void openVault(p), 60); })
-          .catch(() => {});
+        void openDefaultVault();
       }
     }
   }, [initialized, openVault]);
 
   const readNote = useCallback(async (notePath: string) => {
-    if (!vaultPath) { dispatch({ type: 'SET_STATUS', text: '没有打开 Vault' } as any); return; }
+    // 用 ref 读 vault：openVault 里 setVaultPath 之后立刻调用本函数时，
+    // React 还没重渲染，闭包里的 vaultPath 仍是旧值（冷启动为 ""）。
+    const vp = vaultPathRef.current;
+    if (!vp) { dispatch({ type: 'SET_STATUS', text: '没有打开 Vault' } as any); return; }
+    // 手机上打开笔记即收起抽屉，内容优先
+    if (IS_COMPACT) setSidebarVisible(false);
     // 同笔记锚点跳转：[[#标题]] / [[#^block-id]]（无文件目标）
     {
       const parts0 = splitWikilink(notePath);
@@ -443,13 +483,18 @@ function App() {
   // ── Menu actions (stable references) ──────────────────────────────
   const newNote = useCallback(async () => {
     if (!vaultPath) { dispatch({ type: 'SET_STATUS', text: '请先打开 Vault' } as any); return; }
-    const name = prompt('笔记名称:', 'new-note.md');
+    const name = await uiPrompt({
+      title: '新建笔记',
+      value: 'new-note.md',
+      placeholder: '文件名，例如 新笔记.md',
+    });
     if (!name) return;
     try {
       await invoke("create_note", { notePath: name });
       const tree: any[] = await invoke("get_file_tree", {});
       setFiles(tree as FileEntry[]);
       dispatch({ type: 'SET_STATUS', text: `已创建: ${name}` } as any);
+      void readNoteRef.current?.(name);
     } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `创建失败: ${e}` } as any); }
   }, [vaultPath]);
 
@@ -482,6 +527,13 @@ function App() {
   // 必须在这里赋值：只在「打开 Vault」对话框路径里赋值，会让自动恢复的 vault
   // 一直没有打开文件的能力（插件 openFile / 跳转静默失效）
   readNoteRef.current = readNote;
+  // 冷启动时 openVault 抢在 ref 赋值之前跑完的情况：这里补开待打开的笔记
+  if (pendingAutoOpenRef.current) {
+    const tp = pendingAutoOpenRef.current;
+    pendingAutoOpenRef.current = null;
+    // 推下一帧再打开：避免在 render 体里调用 setState 触发的副作用
+    setTimeout(() => void readNote(tp), 0);
+  }
   // 动作表放在 ref 里，keydown 只注册一次，不受闭包过期影响
   const hotkeyActionRef = useRef<Partial<Record<CommandId, () => void>>>({});
   hotkeyActionRef.current = {
@@ -554,19 +606,22 @@ function App() {
     },
     generateTestVault: () => {
       if (!vaultPath) { dispatch({ type: 'SET_STATUS', text: '请先打开 Vault' } as any); return; }
-      const profile = prompt('测试库 profile (smoke/stress/crosslink/topo-complex):', 'smoke');
-      if (profile) {
-        (async () => {
-          try {
-            const seed = Date.now();
-            const out = prompt('输出路径:', `${vaultPath}_test`);
-            if (out) {
-              const result: any = await invoke("generate_vault", { profile, seed, out });
-              dispatch({ type: 'SET_STATUS', text: result } as any);
-            }
-          } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `生成失败: ${e}` } as any); }
-        })();
-      }
+      (async () => {
+        const profile = await uiPrompt({
+          title: '生成测试库',
+          message: '可选：smoke / stress / crosslink / topo-complex',
+          value: 'smoke',
+        });
+        if (!profile) return;
+        try {
+          const seed = Date.now();
+          const out = await uiPrompt({ title: '输出路径', value: `${vaultPath}_test` });
+          if (out) {
+            const result: any = await invoke("generate_vault", { profile, seed, out });
+            dispatch({ type: 'SET_STATUS', text: result } as any);
+          }
+        } catch(e: any) { dispatch({ type: 'SET_STATUS', text: `生成失败: ${e}` } as any); }
+      })();
     },
     setMode: handleSetMode,
     toggleSidebar: () => setSidebarVisible(s => !s),
@@ -676,6 +731,28 @@ function App() {
   return (
     <div className="nf-app">
       {/* ── 工具栏（菜单 + 快捷按钮合并一行；macOS 左侧让出红绿灯） ── */}
+      {IS_COMPACT ? (
+        <div className="nf-toolbar">
+          <button className="nf-ib" onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}
+            title="文件"><Icon as={Folder} size={21} /></button>
+          <button className="nf-title" onClick={() => setShowQuickSwitcher(true)} title="快速切换">
+            <span>{activeFile || "未打开笔记"}</span>
+            <Icon as={ChevronDown} size={14} />
+          </button>
+          <div className="nf-pill">
+            <select value={viewMode} onChange={e => handleSetMode(e.target.value as ViewMode)} title="视图模式">
+              <option value="live">即输即显</option>
+              <option value="source">源码</option>
+              <option value="preview">预览</option>
+            </select>
+            <Icon as={ChevronDown} size={13} />
+          </div>
+          <button className="nf-ib" onClick={() => void newNote()} title="新建笔记"><Icon as={Plus} size={21} /></button>
+          <button className="nf-ib" onClick={() => setMobileSheetOpen(true)} title="更多">
+            <Icon as={MoreHorizontal} size={21} />
+          </button>
+        </div>
+      ) : (
       <div className="nf-toolbar">
         <span className="nf-brand">NoteForge</span>
         {/* 窄屏专用的文件抽屉入口：桌面端由 CSS 隐藏 */}
@@ -709,10 +786,12 @@ function App() {
         <span className="nf-muted" style={{ fontSize: 11, cursor: "pointer", display: "inline-flex", marginLeft: 6 }}
           onClick={() => { void appVersion().then(v => dispatch({ type: 'SET_STATUS', text: `NoteForge v${v}` } as any)); }}><Icon as={Info} size={13} /></span>
       </div>
+      )}
 
       {/* ── 主区域 ── */}
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* 最左侧图标栏：关键操作的快捷方式（鼠标悬停显示文字） */}
+        {!IS_COMPACT && (
         <div className="nf-rail">
           <button className="nf-rail-btn" title="文件 / 大纲（切换侧栏）"
             onClick={() => { setSidebarVisible(v => !v); setSidebarMode("files"); }}><Icon as={PanelLeft} size={17} /></button>
@@ -726,11 +805,20 @@ function App() {
           <button className="nf-rail-btn" title="插件管理 / 市场…" onClick={() => setPluginSettingsOpen(true)}><Icon as={Blocks} size={17} /></button>
           <button className="nf-rail-btn" title="设置" onClick={() => setSettingsOpen(true)}><Icon as={Settings} size={17} /></button>
         </div>
+        )}
         {sidebarVisible && files.length > 0 && (
           <>
           {/* 窄屏侧栏是覆盖式抽屉：加一层遮罩，点空白处收起（桌面上 CSS 隐藏） */}
           {IS_COMPACT && <div className="nf-sidebar-scrim" onClick={() => setSidebarVisible(false)} />}
           <div className="nf-sidebar" style={{ width: sidebarWidth, minWidth: 180, flexShrink: 0, overflow: "hidden" }}>
+            {IS_COMPACT && (
+              <div className="nf-drawer-head">
+                <span>我的笔记</span>
+                <button className="nf-ib" onClick={() => setSidebarVisible(false)} title="关闭">
+                  <Icon as={X} size={20} />
+                </button>
+              </div>
+            )}
             <div className="nf-sidebar-tabs">
               <button className="nf-sidebar-tab" data-active={sidebarMode === "files"} onClick={() => setSidebarMode("files")}>
                 <Icon as={Folder} size={14} /> 文件
@@ -747,11 +835,17 @@ function App() {
             </div>
             {sidebarMode === "files"
               ? <FileTree key={vaultPath} files={files} activeFile={activeFile || ""} onSelect={readNote} vaultPath={vaultPath} extraExts={pluginExts}
+                  focusFiles={IS_COMPACT}
                   onFsChange={() => void refreshTree()} onStatus={(msg) => dispatch({ type: 'SET_STATUS', text: msg } as any)} />
               : sidebarMode === "outline"
               ? <OutlinePanel items={outlineItems} dark={theme === "dark"} />
               : <TagPanel tags={tagIndex} dark={theme === "dark"} activeFile={activeFile || ""}
                   onSelect={readNote} onRefresh={refreshTags} />}
+            {IS_COMPACT && sidebarMode === "files" && (
+              <button className="nf-fab" onClick={() => void newNote()} title="新建笔记">
+                <Icon as={Plus} size={26} />
+              </button>
+            )}
           </div>
           <DragHandle side="left"
             onResize={(dx) => setSidebarWidth(w => clampWidth(w + dx, 180, 520))}
@@ -876,6 +970,7 @@ function App() {
       )}
 
       {/* ── 状态栏 ── */}
+      {!IS_COMPACT && (
       <StatusBar text={(state as any).statusText || "就绪"}
         cursor={cursorInfo}
         mode={viewMode === "live" ? "即输即显" : viewMode === "source" ? "源码" : viewMode === "preview" ? "预览" : "分栏"}
@@ -890,6 +985,31 @@ function App() {
               onClick={() => setTypewriterMode(v => !v)} title={`打字机模式 (Ctrl+Shift+Y)：光标行垂直居中${typewriterMode ? "（已开启）" : ""}`}>打字机模式</button>
           </>
         } />
+      )}
+
+      {IS_COMPACT && (
+        <>
+          <Toast text={(state as any).statusText || ""} nonce={(state as any).statusNonce || 0} />
+          <MobileSheet open={mobileSheetOpen} onClose={() => setMobileSheetOpen(false)} groups={[
+            { items: [
+              { label: "快速切换", hint: "搜索笔记", icon: <Icon as={Search} size={20} />, action: () => setShowQuickSwitcher(true) },
+              { label: "命令面板", icon: <Icon as={Command} size={20} />, action: () => setShowCommandPalette(true) },
+            ] },
+            { title: "菜单", items: [
+              { label: "文件", icon: <Icon as={Folder} size={20} />, action: () => {}, submenu: fileMenu },
+              { label: "编辑", icon: <Icon as={Save} size={20} />, action: () => {}, submenu: editMenu },
+              { label: "视图", icon: <Icon as={PanelLeft} size={20} />, action: () => {}, submenu: viewMenu },
+              { label: "工具", icon: <Icon as={Puzzle} size={20} />, action: () => {}, submenu: [...toolsMenu, ...pluginToolsMenu] },
+              { label: "帮助", icon: <Icon as={Info} size={20} />, action: () => {}, submenu: helpMenu },
+              { label: "保存", icon: <Icon as={SaveAll} size={20} />, action: saveNote },
+            ] },
+            { title: "插件与设置", items: [
+              { label: "插件管理 / 市场…", icon: <Icon as={Blocks} size={20} />, action: () => setPluginSettingsOpen(true) },
+              { label: "设置", icon: <Icon as={Settings} size={20} />, action: () => setSettingsOpen(true) },
+            ] },
+          ]} />
+        </>
+      )}
 
       {showQuickSwitcher && files.length > 0 && (
         <QuickSwitcher extraExts={pluginExts} files={files} onSelect={(p) => readNote(p)}

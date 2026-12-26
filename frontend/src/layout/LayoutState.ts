@@ -34,6 +34,8 @@ export interface LayoutState {
   main: LayoutNode;
   sidebar: { collapsed: boolean; width: number; panel: string };
   statusText: string;
+  /** 每次 SET_STATUS 递增：同一条文案重复出现时也能触发 toast */
+  statusNonce: number;
 }
 
 export type LayoutAction =
@@ -75,6 +77,7 @@ export function createInitialState(): LayoutState {
     main: createTabGroup(),
     sidebar: { collapsed: false, width: 280, panel: 'files' },
     statusText: '就绪',
+    statusNonce: 0,
   };
 }
 
@@ -139,7 +142,7 @@ export function layoutReducer(state: LayoutState, action: LayoutAction): LayoutS
     case 'SET_PANEL':
       return { ...state, sidebar: { ...state.sidebar, panel: action.panel } };
     case 'SET_STATUS':
-      return { ...state, statusText: action.text };
+      return { ...state, statusText: action.text, statusNonce: state.statusNonce + 1 };
     case 'SET_LOADING':
       return { ...state, statusText: action.loading ? '加载中...' : state.statusText };
     default:

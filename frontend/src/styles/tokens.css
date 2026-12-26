@@ -18,10 +18,11 @@
   --nf-muted: #8a8a8a;
   --nf-faint: #aaaaaa;
   --nf-hover: #eaeaea;
-  --nf-selected: #e8f0fe;
-  --nf-accent: #0969da;
-  --nf-accent-bg: #ddf4ff;
-  --nf-link: #0066cc;
+  /* 品牌色对齐 Joplin 鸿蒙版：深青绿 + 橙点缀 */
+  --nf-selected: #e2f0ed;
+  --nf-accent: #0a584f;
+  --nf-accent-bg: #e2f0ed;
+  --nf-link: #0a584f;
   --nf-code-bg: #f0f0f0;
   --nf-code-text: #b03030;
   --nf-error-bg: #fff5f5;
@@ -31,7 +32,8 @@
   --nf-danger: #c33;
   --nf-warning: #8a6100;
   --nf-success: #1f7a4d;
-  --nf-brand: #2563eb;
+  --nf-brand: #0a584f;
+  --nf-brand-2: #f6ab4f;
   --nf-on-brand: #ffffff;
   --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   --nf-overlay: rgba(0, 0, 0, 0.3);
@@ -60,10 +62,10 @@
   --nf-muted: #b4b4b4;
   --nf-faint: #929292;
   --nf-hover: #333333;
-  --nf-selected: #2a5d8f;
-  --nf-accent: #6cb2ff;
-  --nf-accent-bg: #1c3a5e;
-  --nf-link: #6cb2ff;
+  --nf-selected: #1f4a45;
+  --nf-accent: #5fbfae;
+  --nf-accent-bg: #1b3a36;
+  --nf-link: #5fbfae;
   --nf-code-bg: #2d2d30;
   --nf-code-text: #f0a5a5;
   --nf-error-bg: #2a1f1f;
@@ -72,7 +74,8 @@
   --nf-danger: #ef6a6a;
   --nf-warning: #e0a33e;
   --nf-success: #4ec98a;
-  --nf-brand: #2563eb;
+  --nf-brand: #17766a;
+  --nf-brand-2: #f6ab4f;
   --nf-on-brand: #ffffff;
   --nf-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
   --nf-overlay: rgba(0, 0, 0, 0.55);

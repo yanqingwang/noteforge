@@ -5,11 +5,11 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "./signing/noteforge.cer",
-          "storePassword": "00000016929fbc9ead1c493e3cc14c6847d72485ac33cae4969ec08021c9b99871b6a17938dc",
-          "keyAlias": "noteforge-app",
-          "keyPassword": "00000016929fbc9ead1c493e3cc14c6847d72485ac33cae4969ec08021c9b99871b6a17938dc",
-          "profile": "./signing/noteforge.p7b",
+          "certpath": "./signing/NoteForge_debug.cer",
+          "storePassword": "0000001607153202db293d39ad3c9a1e0be2b296a4b6505fb9e42cd22a92c72e2bef84c60e6e",
+          "keyAlias": "noteforge-debug",
+          "keyPassword": "0000001607153202db293d39ad3c9a1e0be2b296a4b6505fb9e42cd22a92c72e2bef84c60e6e",
+          "profile": "./signing/noteforge_debug.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "./signing/noteforge.p12"
         }

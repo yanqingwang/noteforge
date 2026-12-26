@@ -434,6 +434,7 @@ const EditorPane = memo(function EditorPane({
     // 不成滚动容器 → 外层 overflow:hidden 只裁不滚（表现：滚轮滚不动编辑区）。
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
       {/* Tab bar */}
+      {!compact && (
       <div style={{ display: "flex", alignItems: "center", padding: "0 8px", height: 28, flexShrink: 0, background: "var(--nf-surface)", borderBottom: "1px solid var(--nf-border)", gap: 4 }}>
         <span style={{ flex: 1, fontSize: 12, color: "var(--nf-muted)", display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
           <Icon as={FileText} size={13} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{activeFile || "未打开笔记"}</span>
@@ -455,6 +456,7 @@ const EditorPane = memo(function EditorPane({
           ))}
         </div>
       </div>
+      )}
 
       {/* Editor area —— minHeight: 0：列向 flex 子项必须能被压到视口高度，
           否则它的内容（CM6 整篇文档）会把这条链整体撑高，滚轮永远滚不动 */}

@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { obsidianRuntime, type PluginSummary } from "../plugins/obsidianRuntime";
+import { uiConfirm } from "../utils/uiDialog";
 import { categorizePlugin, categoryLabel, categoryOrder } from "../plugins/categorize";
 import {
   compatBadge,
@@ -233,7 +234,13 @@ export default function PluginSettings({ vaultPath, onChanged, onClose, onOpenPl
   };
 
   const uninstall = async (p: InstalledPlugin) => {
-    if (!confirm(`删除插件 ${p.name}？\n目录：.obsidian/plugins/${p.id}`)) return;
+    const ok = await uiConfirm({
+      title: "删除插件",
+      message: `删除插件 ${p.name}？\n目录：.obsidian/plugins/${p.id}`,
+      confirmText: "删除",
+      danger: true,
+    });
+    if (!ok) return;
     const builtinDir = await getBuiltinDir();
     try {
       await invoke("uninstall_plugin", { vaultRoot: vaultPath, id: p.id, builtinDir });

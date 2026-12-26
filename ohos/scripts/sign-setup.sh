@@ -52,6 +52,13 @@ cp "$SDK_P12" "$OUT/noteforge.p12"
   -outForm certChain -rootCaCertFile /tmp/nf-root.cer -subCaCertFile /tmp/nf-ca.cer \
   -outFile "$OUT/noteforge.cer" 2>&1 | grep -E "success|error" | tail -1
 
+# 3b) 把签发出的证书链写回 p12 的 noteforge-app 条目（替换自签名占位证书，私钥不动）。
+#     generate-keypair 只建自签名占位证书；不覆盖的话 keystore 里签名用的证书
+#     与下面 profile 绑定的 leaf 不一致，真机会报 "fail to verify pkcs7 file"。
+"$KEYTOOL" -importcert -noprompt -alias noteforge-app \
+  -keystore "$OUT/noteforge.p12" -storepass "$PASS" -storetype PKCS12 \
+  -file "$OUT/noteforge.cer" 2>&1 | tail -1
+
 # 4) 提取 leaf（链的第一个证书）用于 profile 的 development-certificate
 python3 - "$OUT/noteforge.cer" "$OUT/noteforge-leaf.cer" <<'PY'
 import sys

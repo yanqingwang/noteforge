@@ -31,6 +31,10 @@ function gcm(key, pt) {
 }
 
 const mat = path.join(outDir, "material");
+// 重签（如换设备 UDID）会重新生成材料：先清空整个目录。
+// hvigor 解析 fd 时要求恰好 3 个组件子目录；累积旧的会让签名报
+// "signing materials .../fd is illegal"。
+fs.rmSync(mat, { recursive: true, force: true });
 for (const d of ["fd", "ac", "ce"]) fs.mkdirSync(path.join(mat, d), { recursive: true });
 
 function writeNested(dir, bytes) {

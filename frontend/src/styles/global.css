@@ -29,3 +29,69 @@ body {
 .markdown-body img { max-width: 100%; }
 .markdown-body .tag:hover, .markdown-body .wikilink:hover { text-decoration: underline; }
 .markdown-body .callout { padding: 10px 14px; margin: 12px 0; border-radius: var(--nf-radius); border-left: 4px solid; }
+
+/* ── 应用内对话框（替代 window.prompt / confirm；ArkWeb 不支持原生 prompt） ── */
+.nf-dlg-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: var(--nf-overlay);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  animation: nf-dlg-fade 0.12s ease-out;
+}
+.nf-dlg {
+  background: var(--nf-bg); color: var(--nf-text);
+  border: 1px solid var(--nf-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.nf-dlg-title {
+  padding: 14px 16px 8px;
+  font-weight: 600; font-size: 15px;
+}
+.nf-dlg-body { padding: 4px 16px 8px; overflow: auto; }
+.nf-dlg-msg {
+  color: var(--nf-muted); font-size: 13px; line-height: 1.55;
+  white-space: pre-wrap; word-break: break-word;
+  margin-bottom: 10px;
+}
+.nf-dlg-input {
+  width: 100%; box-sizing: border-box;
+  font: inherit; font-size: 15px; /* ≥16px 防 iOS/鸿蒙自动缩放，15 在 ArkWeb 无缩放 */
+  color: var(--nf-text); background: var(--nf-surface);
+  border: 1px solid var(--nf-border-strong); border-radius: 6px;
+  padding: 9px 11px; outline: none;
+  resize: none;
+}
+.nf-dlg-input:focus { border-color: var(--nf-accent); box-shadow: 0 0 0 3px var(--nf-accent-bg); }
+.nf-dlg-foot {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 10px 16px 14px;
+}
+.nf-dlg-btn {
+  min-width: 72px; min-height: 36px;
+  font: inherit; font-size: 14px;
+  padding: 6px 16px; border-radius: 6px;
+  border: 1px solid var(--nf-border-strong);
+  background: var(--nf-bg); color: var(--nf-text);
+  cursor: pointer;
+}
+.nf-dlg-btn:hover { background: var(--nf-hover); }
+.nf-dlg-primary {
+  background: var(--nf-brand); color: var(--nf-on-brand);
+  border-color: var(--nf-brand);
+}
+.nf-dlg-primary:hover { filter: brightness(1.08); background: var(--nf-brand); }
+.nf-dlg-danger {
+  background: var(--nf-danger); border-color: var(--nf-danger); color: #fff;
+}
+.nf-dlg-danger:hover { filter: brightness(1.08); background: var(--nf-danger); }
+/* 触控环境（鸿蒙手机/平板）：按钮放大到 ≥44px */
+[data-nf-touch="1"] .nf-dlg-btn,
+[data-nf-harmony="1"] .nf-dlg-btn { min-height: 44px; min-width: 88px; }
+[data-nf-touch="1"] .nf-dlg-input,
+[data-nf-harmony="1"] .nf-dlg-input { font-size: 16px; }
+@keyframes nf-dlg-fade { from { opacity: 0; } to { opacity: 1; } }

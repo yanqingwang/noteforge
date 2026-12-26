@@ -76,6 +76,28 @@ fi
 
 echo "==> [3/3] hvigor assembleHap ($MODE)"
 cd "$ROOT"
+
+# 调试签名材料每次重签（如换设备 UDID）都会生成新的 pwd.hex，
+# 但 build-profile.json5 里存的是上一次的密文。这里打包前把它同步成当前值，
+# 否则 SignHap 会报 "signing materials .../fd is illegal"。
+if [ -f signing/pwd.hex ] && [ "$MODE" = "debug" ]; then
+  cp build-profile.json5 /tmp/nf-build-profile.json5.bak
+  PWDHEX=$(tr -d '\n' < signing/pwd.hex)
+  python3 - "$PWDHEX" <<'PY'
+import json, sys
+pwdhex = sys.argv[1]
+p = "build-profile.json5"
+d = json.load(open(p))
+for c in d["app"]["signingConfigs"]:
+    if c.get("name") == "default":
+        c["material"]["storePassword"] = pwdhex
+        c["material"]["keyPassword"] = pwdhex
+json.dump(d, open(p, "w"), indent=2)
+open(p, "a").write("\n")
+PY
+  trap 'cp /tmp/nf-build-profile.json5.bak build-profile.json5' EXIT
+fi
+
 HVIGOR_ARGS=(--mode module -p product=default -p buildMode=$MODE --no-daemon assembleHap)
 "$DEVECO/Contents/tools/hvigor/bin/hvigorw" "${HVIGOR_ARGS[@]}"
 

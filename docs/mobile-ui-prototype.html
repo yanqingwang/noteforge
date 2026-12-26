@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>NoteForge 手机端 UI 原型（设计稿）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#fff; --surface:#fafafa; --chrome:#f5f5f5; --panel:#f0f0f0;
+    --border:#e6e6e6; --border2:#d8d8d8; --text:#1f2328; --muted:#7a828c;
+    --hover:#f0f1f3; --sel:#e2f0ed; --brand:#0A584F; --brand2:#F6AB4F; --onbrand:#fff;
+    --code:#f6f7f9; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:28px 24px 48px;background:#eceef1;
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);
+  }
+  h1{font-size:18px;margin:0 0 4px}
+  .hint{color:var(--muted);font-size:12.5px;margin:0 0 22px;line-height:1.7}
+  .hint b{color:var(--text)}
+  .row{display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cap{font-size:12.5px;color:#555;text-align:center;max-width:340px;line-height:1.6}
+  .cap b{display:block;font-size:13.5px;color:#111;margin-bottom:2px}
+
+  /* 手机外框 393x852（≈ iPhone 15 逻辑尺寸，与鸿蒙 1276/3.25 接近） */
+  .phone{
+    width:393px;height:780px;background:#000;border-radius:40px;padding:7px;
+    box-shadow:0 18px 44px rgba(0,0,0,.22);position:relative;flex:none;
+  }
+  .screen{
+    position:relative;width:100%;height:100%;border-radius:33px;overflow:hidden;
+    background:var(--bg);display:flex;flex-direction:column;
+  }
+  .statusbar{
+    height:26px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;font-size:11px;font-weight:600;flex:none;background:var(--bg);
+  }
+  .statusbar .r{letter-spacing:1px}
+
+  /* 顶部一行 44px */
+  .topbar{
+    height:44px;flex:none;display:flex;align-items:center;gap:2px;
+    padding:0 4px;background:var(--bg);border-bottom:1px solid var(--border);
+  }
+  .ib{
+    width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+    border:0;background:none;color:var(--text);border-radius:10px;cursor:pointer;flex:none;
+  }
+  .ib:active{background:var(--hover)}
+  .ib svg{width:21px;height:21px;stroke-width:1.7}
+  .title{
+    flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+    height:36px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:600;
+    color:var(--text);cursor:pointer;padding:0 4px;border-radius:9px;
+  }
+  .title:active{background:var(--hover)}
+  .title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .title .chev{width:14px;height:14px;flex:none;color:var(--muted)}
+  .pill{
+    height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--border2);
+    background:var(--surface);font:inherit;font-size:12.5px;color:var(--text);
+    display:flex;align-items:center;gap:5px;cursor:pointer;flex:none;margin-right:4px;
+  }
+  .pill:active{background:var(--hover)}
+  .pill.on{border-color:var(--brand);color:var(--brand);background:var(--sel)}
+  .pill svg{width:14px;height:14px;color:var(--muted)}
+
+  /* 正文 */
+  .doc{flex:1;overflow:hidden;padding:18px 20px 10px;position:relative}
+  .doc.fade::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:56px;
+    background:linear-gradient(transparent,var(--bg));
+  }
+  .doc h1{font-size:25px;margin:0 0 4px;line-height:1.3}
+  .doc h2{color:var(--brand)}
+  .doc p{font-size:16px;line-height:1.75;margin:14px 0;color:#2b3036}
+  .doc h2{font-size:19px;margin:22px 0 2px}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+  th,td{border:1px solid var(--border2);padding:10px 11px;text-align:left}
+  th{background:var(--surface);font-weight:600}
+  pre{
+    background:var(--code);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px 14px;font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;
+    overflow:hidden;margin:12px 0;color:#24292f;
+  }
+  .task{display:flex;align-items:center;gap:10px;font-size:16px;padding:6px 0}
+  .box{width:19px;height:19px;border:1.6px solid #9aa2ac;border-radius:4px;flex:none}
+  .box.on{background:var(--brand);border-color:var(--brand);position:relative}
+  .box.on::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;
+    border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg)}
+
+  /* 抽屉 */
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;
+    transition:opacity .18s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{
+    position:absolute;top:0;bottom:0;left:0;width:84%;background:var(--bg);
+    transform:translateX(-100%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
+    display:flex;flex-direction:column;border-right:1px solid var(--border);
+    border-radius:0 18px 18px 0;box-shadow:8px 0 24px rgba(0,0,0,.12);
+  }
+  .drawer.on{transform:none}
+  .dhead{display:flex;align-items:center;gap:4px;height:52px;padding:0 8px;flex:none;
+    border-bottom:1px solid var(--border)}
+  .dhead .t{flex:1;font-weight:600;font-size:16px}
+  .seg{display:flex;background:var(--panel);border-radius:9px;padding:3px;margin:10px 10px 0;flex:none}
+  .seg button{flex:1;height:32px;border:0;background:none;border-radius:7px;font:inherit;
+    font-size:13px;color:#5a626b;cursor:pointer}
+  .seg button[aria-selected=true]{background:var(--bg);color:var(--text);font-weight:600;
+    box-shadow:0 1px 3px rgba(0,0,0,.10)}
+  .dact{display:flex;gap:8px;padding:10px}
+  .dact button{
+    flex:1;height:38px;border-radius:9px;border:1px solid var(--border2);background:var(--surface);
+    font:inherit;font-size:13px;color:var(--text);cursor:pointer
+  }
+  .dact button:active{background:var(--hover)}
+  .flist{flex:1;overflow:hidden;padding:2px 0 78px}
+  .frow{
+    display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;font-size:15px;cursor:pointer;
+  }
+  .frow svg{width:19px;height:19px;color:var(--muted);flex:none}
+  .frow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow time{font-size:12px;color:var(--muted)}
+  .frow.sel{background:var(--sel)}
+  .frow.sel span{font-weight:600}
+
+  /* 底部动作面板 */
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;background:var(--bg);
+    border-radius:18px 18px 0 0;padding:8px 8px 12px;
+    transform:translateY(105%);transition:transform .2s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 -8px 28px rgba(0,0,0,.14);
+  }
+  .sheet.on{transform:none}
+  .grab{width:36px;height:4px;border-radius:2px;background:#d3d7dc;margin:2px auto 8px}
+  .gtitle{font-size:12px;color:var(--muted);padding:8px 14px 4px}
+  .srow{
+    display:flex;align-items:center;gap:14px;height:50px;padding:0 14px;font-size:16px;
+    border-radius:12px;cursor:pointer
+  }
+  .srow:active{background:var(--hover)}
+  .srow svg{width:20px;height:20px;color:#4b5560}
+  .srow .k{margin-left:auto;font-size:12px;color:var(--muted)}
+
+  .toast{
+    position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
+    background:rgba(30,32,36,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:18px;
+    white-space:nowrap;opacity:0;transition:opacity .2s
+  }
+  .toast.on{opacity:1}
+
+  /* 说明块 */
+  .spec{margin-top:34px;background:#fff;border-radius:14px;padding:18px 22px;max-width:1080px}
+  .spec h2{font-size:15px;margin:0 0 10px}
+  .spec table{font-size:13px;width:100%}
+  .spec td,.spec th{padding:8px 10px}
+
+  /* NF 应用图标（与 Joplin 鸿蒙版同款：深青绿底 + 白卡 + 折角 + NF + 橙线） */
+  .appicon{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:10px 14px;
+    background:#fff;border-radius:12px;width:fit-content;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .appicon img{width:56px;height:56px;border-radius:14px}
+  .appicon .t{font-size:13px;color:#444;line-height:1.5}
+  .appicon .t b{color:#0A584F}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+  .swatches i{width:34px;height:34px;border-radius:8px;display:inline-block}
+
+  /* 右下角悬浮新建按钮（FAB） */
+  .fab{
+    position:absolute;right:14px;bottom:16px;width:52px;height:52px;border-radius:50%;
+    border:0;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(10,88,79,.34);cursor:pointer;z-index:5;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .fab:hover{box-shadow:0 8px 22px rgba(10,88,79,.42)}
+  .fab:active{transform:scale(.94)}
+  .fab svg{width:26px;height:26px;stroke-width:2.1}
+  .fab .tip{
+    position:absolute;right:62px;white-space:nowrap;font-size:12.5px;color:#fff;
+    background:rgba(10,88,79,.92);padding:5px 10px;border-radius:7px;opacity:0;pointer-events:none;
+    transition:opacity .15s ease;
+  }
+  .fab:hover .tip{opacity:1}
+  .spec code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>NoteForge 手机端 UI 原型（可点击）</h1>
+<p class="hint">
+  这是<b>设计稿</b>，不是最终实现。每屏都可交互：<b>点 ☰ 打开文件抽屉</b>、<b>点笔记名进快速切换</b>、
+  <b>点 ⋯ 打开动作面板</b>、<b>点右上角胶囊切换视图</b>。桌面端和平板保持现有布局不变。
+</p>
+
+<div class="appicon">
+  <img alt="NoteForge" src="data:image/png;base64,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">
+  <div class="t"><b>NoteForge</b> 新图标 · 对齐 Joplin 鸿蒙版标准色<br>  深青绿 <code>#0A584F</code> · 橙 <code>#F6AB4F</code> · 卡片 <code>#F7FBF9</code></div>
+</div>
+
+<div class="row">
+
+  <!-- ① 阅读/编辑主屏 -->
+  <div class="stage">
+    <div class="cap"><b>① 主屏（极简顶部 44px）</b>一行搞定：文件、当前笔记、新建、更多；正文满宽沉浸。</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>08:16</span><span class="r">▮▮▮ ⌁ 100</span></div>
+      <div class="topbar">
+        <button class="ib" onclick="drawer(true)" title="文件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <button class="title" onclick="toast('打开快速切换…')">
+          <span>欢迎使用 NoteForge</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="pill" onclick="toast('视图：源码 / 即输即显 / 预览')">
+          <span id="vmode">即输即显</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button class="ib" onclick="toast('新建笔记')" title="新建笔记">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="ib" onclick="sheet(true)" title="更多">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
+      </div>
+      <div class="doc fade">
+        <h1>欢迎使用 NoteForge</h1>
+        <p>这是你的第一本笔记库，所有内容都保存在应用本地沙箱里，离线、秒开、纯 Markdown。</p>
+        <h2>试试即输即显</h2>
+        <p>下面这张表不需要点「编辑」，直接点进单元格就能打字：</p>
+        <table>
+          <tr><th>星期</th><th>计划</th><th>状态</th></tr>
+          <tr><td>周一</td><td>整理上周会议记录</td><td>✅</td></tr>
+          <tr><td>周二</td><td>写产品方案 v2</td><td>🚧</td></tr>
+        </table>
+        <h2>代码块也直接编辑</h2>
+        <pre>fn main() {
+    println!("Hello, HarmonyOS!");
+}</pre>
+        <h2>其他语法</h2>
+        <div class="task"><i class="box on"></i>任务列表</div>
+        <div class="task"><i class="box"></i>再写一篇笔记</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ② 文件抽屉 -->
+  <div class="stage">
+    <div class="cap"><b>② 文件抽屉（全屏 84%，带遮罩）</b>行高 48px，顶部固定「笔记 / 文件夹」，点空白关闭。</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>08:16</span><span class="r">▮▮▮ ⌁ 100</span></div>
+      <div class="topbar">
+        <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button class="title"><span>欢迎使用 NoteForge</span></button>
+        <button class="pill"><span>即输即显</span></button>
+        <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+      </div>
+      <div class="doc" style="filter:blur(.3px);opacity:.55">
+        <h1>欢迎使用 NoteForge</h1><p>这是你的第一本笔记库……</p>
+        <table><tr><th>星期</th><th>计划</th><th>状态</th></tr><tr><td>周一</td><td>整理记录</td><td>✅</td></tr></table>
+      </div>
+      <div class="scrim on"></div>
+      <div class="drawer on">
+        <div class="dhead">
+          <div class="t">我的笔记</div>
+          <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="seg">
+          <button aria-selected="true">文件</button>
+          <button>大纲</button>
+          <button>标签</button>
+        </div>
+        <div class="dact">
+          <button>＋ 文件夹</button>
+          <button>＋ 标签</button>
+        </div>
+        <div class="flist">
+          <div class="frow sel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            <span>欢迎使用 NoteForge.md</span><time>20:09</time>
+          </div>
+          <div class="frow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            <span>周报 2026-12.md</span><time>昨天</time>
+          </div>
+          <div class="frow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>日记</span><time></time>
+          </div>
+        </div>
+        <button class="fab" onclick="toast('新建笔记')" title="新建笔记">
+          <span class="tip">新建笔记</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ③ 更多菜单 -->
+  <div class="stage">
+    <div class="cap"><b>③ 更多（底部动作面板）</b>原工具栏全部收进来：菜单、快速切换、命令、插件、设置；触控行高 50px。</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>08:16</span><span class="r">▮▮▮ ⌁ 100</span></div>
+      <div class="topbar">
+        <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button class="title"><span>欢迎使用 NoteForge</span></button>
+        <button class="pill"><span>即输即显</span></button>
+        <button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ib" style="background:var(--hover)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+      </div>
+      <div class="doc" style="opacity:.5">
+        <h1>欢迎使用 NoteForge</h1><p>这是你的第一本笔记库……</p>
+      </div>
+      <div class="scrim on"></div>
+      <div class="sheet on">
+        <div class="grab"></div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>快速切换<span class="k">搜索笔记</span></div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 10 3 3-3 3M14 16h3"/></svg>命令面板</div>
+        <div class="gtitle">菜单</div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>文件 / 编辑 / 视图 / 工具 / 帮助</div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2 4 6v6c0 5 3.4 9.2 8 10 4.6-.8 8-5 8-10V6z"/></svg>保存</div>
+        <div class="gtitle">插件与设置</div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 3h4v3h3v4h3v4h-3v4h-3v3h-4v-3H7v-4H4v-4h3V6h3z"/></svg>插件管理 / 市场…</div>
+        <div class="srow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14"/></svg>设置</div>
+      </div>
+      <div class="toast on" style="bottom:12px">点 ⋯ 展开全部功能</div>
+    </div></div>
+  </div>
+
+</div>
+
+<div class="spec">
+  <h2>设计要点（请确认）</h2>
+  <table>
+    <tr><th style="width:26%">项目</th><th>方案</th></tr>
+    <tr><td>顶部栏</td><td>单行 <code>44px</code>：☰ 文件 · 笔记名（点击→快速切换）· 视图胶囊 · ＋新建 · ⋯更多。原「品牌名 + 5 个文字菜单 + 10 个图标」全部收起。</td></tr>
+    <tr><td>视图切换</td><td>右上角小胶囊（源码 / 即输即显 / 预览），默认「即输即显」；手机端隐藏「分栏」。</td></tr>
+    <tr><td>左侧图标栏</td><td>手机端删除；其功能（快速切换/命令/插件/设置）进 ⋯ 面板。</td></tr>
+    <tr><td>文件列表</td><td>84% 宽抽屉 + 遮罩，行高 <code>48px</code>，顶部「文件/大纲/标签」分段 + 「＋笔记 / ＋文件夹」。</td></tr>
+    <tr><td>状态栏</td><td>不再常驻；有提示时以底部 toast 浮出 2 秒。右下齿轮移入 ⋯。</td></tr>
+    <tr><td>新建笔记</td><td>只在<b>文件抽屉（笔记列表）</b>右下角出现悬浮「＋」FAB（52px 圆形，主色青绿），点击新建笔记；主屏与 ⋯ 面板不显示，避免遮挡正文。</td></tr>
+    <tr><td>触控规范</td><td>可点区域 ≥44vp，图标 20–21px，正文 16px（防缩放），表格单元格 10px 内边距。</td></tr>
+    <tr><td>平板 / PC</td><td>保持现有布局（多栏 + 图标栏 + 常驻状态栏），零改动。</td></tr>
+  </table>
+  <h2 style="margin-top:18px">配色（对齐 Joplin 鸿蒙版）</h2>
+  <div class="swatches">
+    <i style="background:#0A584F" title="主色 #0A584F"></i>
+    <i style="background:#0C4A4A" title="深底 #0C4A4A"></i>
+    <i style="background:#F6AB4F" title="强调橙 #F6AB4F"></i>
+    <i style="background:#F7FBF9;border:1px solid #e2e2e2" title="卡片 #F7FBF9"></i>
+    <i style="background:#E2F0ED;border:1px solid #e2e2e2" title="选中 #E2F0ED"></i>
+  </div>
+  <p style="font-size:12.5px;color:#666;margin:8px 0 0">主色 <code>#0A584F</code> · 强调橙 <code>#F6AB4F</code> · 卡片 <code>#F7FBF9</code> · 选中 <code>#E2F0ED</code>。图标沿用 Joplin 的「深青绿底 + 白卡 + 折角 + 橙线」，字母为 NF。</p>
+</div>
+
+<script>
+  function drawer(on){
+    document.querySelectorAll(".stage")[0].querySelectorAll(".scrim,.drawer").forEach(function(n){
+      n.classList.toggle("on", on);
+    });
+  }
+  function sheet(on){
+    document.querySelectorAll(".stage")[2].querySelectorAll(".scrim,.sheet").forEach(function(n){
+      n.classList.toggle("on", on);
+    });
+  }
+  var t;
+  function toast(msg){
+    var el=document.querySelectorAll(".stage")[0].querySelector(".toast");
+    if(!el){el=document.createElement("div");el.className="toast";document.querySelectorAll(".stage")[0].querySelector(".screen").appendChild(el);}
+    el.textContent=msg;el.classList.add("on");
+    clearTimeout(t);t=setTimeout(function(){el.classList.remove("on")},1600);
+  }
+  // 主屏：点遮罩关闭抽屉
+  document.querySelectorAll(".stage")[0].querySelector(".scrim").addEventListener("click",function(){drawer(false)});
+</script>
+</body>
+</html>
