@@ -220,7 +220,11 @@ class ObsidianRuntime {
    */
   private ensureDock(type: string): HTMLElement {
     const host = this.opts?.rightDockContainer?.();
-    if (host) {
+    if (!host) {
+      // 宿主已注册右侧栏，只是这一刻还没挂载（React 下一帧才渲染）：
+      // 不能落到下面的浮层，否则会盖住内容；返回 null 让容器在挂载后再建。
+      if (this.opts?.rightDockContainer) return null;
+    } else {
       // 宿主右侧栏模式：从已有结构里拿/建 body
       let body = host.querySelector<HTMLElement>(".nf-dock-body");
       let titleEl = host.querySelector<HTMLElement>(".nf-dock-title");
@@ -513,8 +517,31 @@ class ObsidianRuntime {
           activeFile: opts.activeFile,
           openFile: opts.openFile,
           ribbonContainer: opts.ribbonContainer,
-          // 插件自己 setViewState 时，WorkspaceLeaf 会来这里要已挂载的容器
-          getLeafContainer: (type) => this.containers.get(type)?.isConnected ? this.containers.get(type)! : null,
+          // 插件自己 setViewState 时，WorkspaceLeaf 会来这里要已挂载的容器。
+          // 命令打开视图（vault-agent、日历类插件）走的是 getRightLeaf().setViewState()，
+          // 主区容器不适用 —— 按需建出右侧停靠面板，否则视图渲染在游离节点上看不见。
+          getLeafContainer: (type) => {
+            const existing = this.containers.get(type);
+            if (existing?.isConnected) return existing;
+            // 只有插件注册过的视图类型才需要停靠容器。
+            // getRightLeaf() 会先造一个 type="empty" 的占位 leaf 并 reveal，
+            // 给它建容器会在停靠区留下一层空壳，真正的内容再叠一层。
+            if (!this.api?.workspace.getViewFactory(type)) return null;
+            // 宿主右侧栏此刻还没挂载：先让它显形（React 下一帧渲染），
+            // 再把视图交给它 —— 否则视图会挂在游离节点上、屏幕上什么都没有。
+            if (this.opts?.rightDockContainer) {
+              this.opts.setRightDockVisible?.(true);
+            }
+            const el = this.ensureDock(type);
+            if (el) this.registerContainer(type, el, "dock");
+            return el;
+          },
+          viewOpened: (type, label) => {
+            this.currentView = type;
+            if (label) this.viewTitles.set(type, label);
+            if (this.dockTitle) this.dockTitle.textContent = this.viewTitles.get(type) ?? viewTitle(type);
+            this.viewChange?.(type);
+          },
           editor: () => createEditorAdapter((editorBridge.view as never) ?? null),
           editorFile: () => null,
         },
@@ -584,7 +611,10 @@ class ObsidianRuntime {
         const plugin = api.registry.get(meta.id);
         if (plugin) {
           summary.commands = plugin.getCommands().map((c) => c.name ?? c.id);
-          summary.views = api.workspace.registeredViewTypes();
+          // 只算本插件注册的视图：注册表是全插件共享的，取全局会把别的插件的视图
+          // 也算到每个插件头上（界面上每行都显示同一串视图类型）。
+          const own = new Set(plugin.getRegisteredViews?.() ?? []);
+          summary.views = api.workspace.registeredViewTypes().filter((t) => own.has(t));
           summary.hasSettings = plugin.getSettingTabs().length > 0;
         }
       } catch (e) {
@@ -621,6 +651,8 @@ class ObsidianRuntime {
     const instance = new PluginClass(api.app, manifest);
     // 用目录名登记：Obsidian 的插件 id 就是目录名，manifest.id 未必一致
     api.registry.add(instance as never, id);
+    // Obsidian 的时序：先把组件标为 loaded，再调插件自己的 onload
+    (instance as { onload?: () => void; _loaded?: boolean })._loaded = true;
     await instance.onload?.();
     return true;
   }

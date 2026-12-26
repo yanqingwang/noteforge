@@ -115,6 +115,44 @@ export function installNodeGlobals(): void {
 }
 
 /** 把插件 main.js 当 CJS 执行一遍。 */
+/**
+ * Obsidian 注入到插件作用域的全局小工具（插件直接调用，不 require）。
+ *
+ * 顺序必须和 `new Function` 的参数列表一致。DOM 工厂沿用 Obsidian 的
+ * `createEl(tag, { cls, text, attr })` 签名，`cls` 同时接受字符串与数组。
+ */
+let globalsCache: unknown[] | null = null;
+function obsidianGlobals(): unknown[] {
+  if (globalsCache) return globalsCache;
+  const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const doc = () => (typeof document !== "undefined" ? document : undefined);
+  const create = (parent: HTMLElement | DocumentFragment | null, tag: string, o?: {
+    cls?: string | string[]; text?: string; attr?: Record<string, string>; title?: string; type?: string;
+  }) => {
+    const el = (doc() ?? (parent as Document)).createElement(tag);
+    if (o?.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
+    if (o?.text !== undefined) el.textContent = o.text;
+    if (o?.title !== undefined) el.title = o.title;
+    if (o?.type !== undefined) el.setAttribute("type", o.type);
+    if (o?.attr) for (const [k, v] of Object.entries(o.attr)) el.setAttribute(k, v);
+    parent?.appendChild(el);
+    return el;
+  };
+  const createEl = (tag: string, o?: Parameters<typeof create>[2], parent?: HTMLElement) =>
+    create(parent ?? null, tag, o);
+  const createDiv = (o?: Parameters<typeof create>[2]) => create(null, "div", o);
+  const createSpan = (o?: Parameters<typeof create>[2]) => create(null, "span", o);
+  const createFragment = (cb?: (f: DocumentFragment) => void) => {
+    const f = (doc() ?? document).createDocumentFragment();
+    cb?.(f);
+    return f;
+  };
+  const activeDocument = typeof document !== "undefined" ? document : undefined;
+  const activeWindow = typeof window !== "undefined" ? window : undefined;
+  globalsCache = [sleep, createEl, createDiv, createSpan, createFragment, activeDocument, activeWindow];
+  return globalsCache;
+}
+
 export function evaluatePlugin(code: string, opts: EvaluateOptions): EvaluateResult {
   installNodeGlobals();
   // window.require 与插件内的 require 用同一张表（否则插件拿到的模块集合不一样）
@@ -157,6 +195,16 @@ export function evaluatePlugin(code: string, opts: EvaluateOptions): EvaluateRes
       "exports",
       "__filename",
       "__dirname",
+      // Obsidian 把几个小工具挂在全局作用域上，插件直接调用、不做任何 require：
+      // Excalidraw 的 awaitSettings() 就是 `await sleep(20)` 轮询设置是否加载完。
+      // 缺了它只抛一个没人接的 ReferenceError，插件静默停在「未就绪」。
+      "sleep",
+      "createEl",
+      "createDiv",
+      "createSpan",
+      "createFragment",
+      "activeDocument",
+      "activeWindow",
       `${code}\n//# sourceURL=nf-plugin://${opts.filename}`,
     ) as (
       r: unknown,
@@ -164,8 +212,9 @@ export function evaluatePlugin(code: string, opts: EvaluateOptions): EvaluateRes
       e: unknown,
       f: string,
       d: string,
+      ...globals: unknown[]
     ) => void;
-    factory(requireFn, moduleObj, moduleObj.exports, opts.filename, dirname);
+    factory(requireFn, moduleObj, moduleObj.exports, opts.filename, dirname, ...obsidianGlobals());
   } catch (err) {
     result = {
       exports: moduleObj.exports,

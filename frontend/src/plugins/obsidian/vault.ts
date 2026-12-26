@@ -430,9 +430,11 @@ export class MetadataCache extends Events {
   /**
    * 元数据已缓存的文件列表（Obsidian 的 MetadataCache.getCachedFiles）。
    * tag-wrangler 在 onLayoutReady 里遍历它来建标签页，缺了这个直接抛错。
+   * Obsidian 返回的是**路径字符串数组**，插件直接拿去做 `path.match(/\.excalidraw$/)`；
+   * 返回 TFile 会让这类调用抛 "t.match is not a function"，插件停在初始化中途。
    */
-  getCachedFiles(): TFile[] {
-    return this.vault.getFiles();
+  getCachedFiles(): string[] {
+    return this.vault.getFiles().map((f) => f.path);
   }
   unresolvedLinks: Record<string, Record<string, number>> = {};
   private caches = new Map<string, CachedMetadataLike>();

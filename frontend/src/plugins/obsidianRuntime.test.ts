@@ -81,6 +81,33 @@ vi.mock("@tauri-apps/api/core", () => ({
         if (!(p in files)) throw new Error(`文件不存在: ${p}`);
         return files[p];
       }
+      case "get_file_tree": {
+        // 与 Rust 端 FileEntry 一致：vault 相对路径 + is_dir/size/modified
+        return Object.entries(files)
+          .filter(([p]) => !p.startsWith(".obsidian/"))
+          .map(([p, c]) => ({ path: p, is_dir: false, size: c.length, modified: 1 }));
+      }
+      case "list_dir": {
+        // Vault 索引走 host.fs.list（与 Rust 端 list_dir 同形）
+        const dir = String(args.path ?? "").replace(/\/+$/, "");
+        const seen = new Map<string, { path: string; is_dir: boolean; size: number; modified: number }>();
+        for (const [p, c] of Object.entries(files)) {
+          if (p.startsWith(".obsidian/")) continue;
+          if (dir && !p.startsWith(dir + "/")) continue;
+          const rest = dir ? p.slice(dir.length + 1) : p;
+          const head = rest.split("/")[0];
+          const path = dir ? `${dir}/${head}` : head;
+          const isDir = rest.includes("/");
+          const prev = seen.get(path);
+          seen.set(path, {
+            path,
+            is_dir: isDir || !!prev?.is_dir,
+            size: isDir ? 0 : c.length,
+            modified: 1,
+          });
+        }
+        return [...seen.values()];
+      }
       default:
         throw new Error(`未 mock 的命令: ${cmd}`);
     }
@@ -269,5 +296,116 @@ describe("obsidianRuntime 集成", () => {
     obsidianRuntime.dispose();
     dockHost.remove();
     mainHost.remove();
+  });
+
+  it("插件 onload 里 addChild 的子组件会真正加载（Excalidraw 的 ribbon 图标依赖它）", async () => {
+    mocks.files = {
+      ...FILES,
+      ".obsidian/plugins/demo/main.js": `
+var obsidian = require("obsidian");
+class Demo extends obsidian.Plugin {
+  onload() {
+    const plugin = this;
+    class Child extends obsidian.Component {
+      onload() { plugin.addRibbonIcon("star", "子组件图标", () => {}); }
+    }
+    this.child = this.addChild(new Child());
+  }
+}
+module.exports = Demo;
+`,
+    };
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    const ribbon = document.createElement("div");
+    document.body.appendChild(ribbon);
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+      ribbonContainer: () => ribbon,
+    });
+    expect(ribbon.querySelectorAll(".nf-plugin-ribbon-icon").length).toBe(1);
+    obsidianRuntime.dispose();
+    ribbon.remove();
+  });
+
+  it("插件自己走 getRightLeaf().setViewState() 时视图出现在停靠区，且不会多挂一层空壳", async () => {
+    mocks.files = {
+      ...FILES,
+      ".obsidian/plugins/demo/main.js": `
+var obsidian = require("obsidian");
+class V extends obsidian.ItemView {
+  constructor(l) { super(l); this.contentEl.textContent = "leaf view body"; }
+  getViewType() { return "demo-view"; }
+  getDisplayText() { return "Leaf 视图"; }
+}
+class Demo extends obsidian.Plugin {
+  onload() {
+    this.registerView("demo-view", (leaf) => new V(leaf));
+    this.addCommand({ id: "open", name: "打开", callback: async () => {
+      const leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf(true);
+      await leaf.setViewState({ type: "demo-view", active: true });
+      await this.app.workspace.revealLeaf(leaf);
+    } });
+  }
+}
+module.exports = Demo;
+`,
+    };
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    const dockHost = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "nf-dock-title";
+    dockHost.appendChild(title);
+    document.body.appendChild(dockHost);
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+      rightDockContainer: () => dockHost,
+      setRightDockVisible: () => {},
+    });
+    const cmd = obsidianRuntime.api!.app.commands.commands["demo:open"];
+    await cmd.callback?.();
+    expect(dockHost.querySelectorAll(".view-content").length).toBe(1);
+    expect(dockHost.textContent).toContain("leaf view body");
+    expect(title.textContent).toBe("Leaf 视图");
+    obsidianRuntime.dispose();
+    dockHost.remove();
+  });
+
+  it("metadataCache.getCachedFiles 返回路径字符串（Excalidraw 直接 path.match）", async () => {
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+    });
+    const files = obsidianRuntime.api!.app.metadataCache.getCachedFiles();
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.every((f) => typeof f === "string")).toBe(true);
+    obsidianRuntime.dispose();
+  });
+
+  it("app.hotkeyManager.addDefaultHotkeys 可用（Excalidraw 注册命令的第一步）", async () => {
+    const { obsidianRuntime } = await import("./obsidianRuntime");
+    await obsidianRuntime.init({
+      vaultPath: () => VAULT,
+      activeFile: () => null,
+      openFile: async () => undefined,
+      ensureViewContainer: async () => null,
+    });
+    const app = obsidianRuntime.api!.app as unknown as {
+      hotkeyManager: { addDefaultHotkeys(id: string, hk: unknown[]): void };
+      commands: { commands: Record<string, { hotkeys?: unknown[] }> };
+    };
+    expect(typeof app.hotkeyManager.addDefaultHotkeys).toBe("function");
+    app.commands.commands["demo:hello"] = { hotkeys: [] };
+    app.hotkeyManager.addDefaultHotkeys("demo:hello", [{ modifiers: ["Ctrl"], key: "s" }]);
+    expect(app.commands.commands["demo:hello"].hotkeys).toEqual([{ modifiers: ["Ctrl"], key: "s" }]);
+    obsidianRuntime.dispose();
   });
 });

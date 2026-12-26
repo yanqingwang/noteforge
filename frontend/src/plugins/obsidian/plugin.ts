@@ -67,6 +67,7 @@ export abstract class PluginBase extends Component {
    * 之后 getCommands() 展开它就抛 "this.commands is not iterable"。
    */
   private nfCommands: Command[] = [];
+  private nfViews: string[] = [];
   private settingTabs: unknown[] = [];
   private ribbonEls: HTMLElement[] = [];
   private ribbonFallback: HTMLElement | null = null;
@@ -92,7 +93,17 @@ export abstract class PluginBase extends Component {
 
   /* ---------- 生命周期 ---------- */
 
-  onload(): void {}
+  /**
+   * 插件 onload 阶段先标记「已加载」，子组件才会真正跑 onload。
+   *
+   * Obsidian 在调用插件 onload 之前就把组件置为 loaded；这里若留空，
+   * 插件 onload 里的 `this.addChild(child)` 会把 child 当成「父组件还没加载」
+   * 静默跳过 —— Excalidraw 的 ribbon 图标就挂在这种子组件上，图标永远不出现。
+   * 运行时在插件 onload 之后仍会调用一次 super.onload()，重复置位无副作用。
+   */
+  onload(): void {
+    this._loaded = true;
+  }
 
   onunload(): void {
     for (const d of this.disposers) {
@@ -122,10 +133,16 @@ export abstract class PluginBase extends Component {
     factory: (leaf: never) => unknown,
     opts?: { name?: string; icon?: string; ext?: string },
   ): void {
+    this.nfViews.push(type);
     (this.ws()?.registerView as ((t: string, f: unknown, o?: unknown) => void) | undefined)?.(type, factory, opts);
     // 同步登记到 app.viewRegistry，插件才会认为这个视图「已安装」
     const vr = (this.app as { viewRegistry?: { registerView?: (...a: unknown[]) => void } })?.viewRegistry;
     vr?.registerView?.(type, factory, opts);
+  }
+
+  /** 本插件注册过的视图类型（运行时用它把插件视图和全局注册表分开）。 */
+  getRegisteredViews(): string[] {
+    return [...this.nfViews];
   }
 
   registerEphemeralView(type: string, factory: (leaf: never) => unknown): void {

@@ -36,6 +36,8 @@ export interface WorkspaceHooks {
   openFile(path: string, newLeaf?: boolean): Promise<void>;
   /** 取得某个 view type 的挂载容器；返回 null 表示该视图没有宿主位置。 */
   getLeafContainer(type: string): HTMLElement | null;
+  /** 插件通过 leaf.setViewState 打开了视图（宿主据此更新停靠面板标题/当前视图）。 */
+  viewOpened?: (type: string, label: string | null) => void;
   /** 宿主当前是否提供 MarkdownView（源码编辑器） */
   editor(): EditorLike | null;
   editorFile(): TFile | null;
@@ -165,7 +167,15 @@ export class WorkspaceLeaf {
     if (!factory) return;
     // 视图类型此时才确定，向宿主要一个已挂载的容器：
     // 插件通常自己走 getRightLeaf().setViewState()，容器必须来自宿主才有意义。
-    const hostEl = this.workspace.hooks.getLeafContainer(this.type);
+    // 宿主的右侧栏可能还在下一帧才挂载：先同步要一次（顺带让它显形），
+    // 拿不到就等挂载完成 —— 否则视图会挂在游离节点上，屏幕上什么都没有。
+    let hostEl = this.workspace.hooks.getLeafContainer(this.type);
+    for (let i = 0; !hostEl && i < 60; i++) {
+      await new Promise<void>((r) => (typeof requestAnimationFrame === "function"
+        ? requestAnimationFrame(() => r())
+        : setTimeout(r, 16)));
+      hostEl = this.workspace.hooks.getLeafContainer(this.type);
+    }
     if (hostEl && hostEl !== this.containerEl) {
       this.containerEl = hostEl;
       hostEl.replaceChildren();
@@ -190,6 +200,10 @@ export class WorkspaceLeaf {
     if (this.containerEl && !view.containerEl.isConnected) {
       this.containerEl.appendChild(view.containerEl);
     }
+    // 插件自己走 getRightLeaf().setViewState() 打开停靠视图时不经过 openView：
+    // 面板标题和「当前视图」状态要在这里补上，否则标题一直是默认文案。
+    this.workspace.hooks.viewOpened?.(this.type, view.getDisplayText?.() ?? null);
+    this.workspace.revealLeaf(this);
   }
 
   getDisplayText(): string {
@@ -397,7 +411,10 @@ export class Workspace extends Events {
         host.appendChild(leaf.view.containerEl);
       }
     }
-    this.trigger("active-leaf-change" as never, leaf as never);
+    // 只有真正带视图的 leaf 才算「激活的叶子」：插件（Excalidraw）会直接读
+    // leaf.view.file，拿到没有 view 的占位 leaf 就抛 "reading 'file'"。
+    // Obsidian 的 revealLeaf 语义也是「把已打开的 leaf 显出来」。
+    if (leaf.view) this.trigger("active-leaf-change" as never, leaf as never);
   }
 
   setActiveLeaf(leaf: WorkspaceLeaf, _params?: unknown): void {

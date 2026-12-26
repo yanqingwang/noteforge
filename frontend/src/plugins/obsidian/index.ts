@@ -383,6 +383,31 @@ export function createObsidianApi(host: Host, opts: CreateApiOptions = {}): Obsi
       if (typeof localStorage !== "undefined") localStorage.removeItem(`nf-plugin-ls:${k}`);
     },
     commands: buildCommandRegistry(),
+    /**
+     * 快捷键管理器（Obsidian 1.8+ 把 HotkeyManager 挂到 app 上）。
+     * Excalidraw 注册命令时第一句就是 `app.hotkeyManager.addDefaultHotkeys(...)`，
+     * 缺了它整个 registerCommands 进 catch，40 多个命令一条都进不了命令面板。
+     */
+    hotkeyManager: {
+      addDefaultHotkeys(commandId: string, hotkeys: unknown[]): void {
+        const cmd = app.commands.commands[commandId];
+        if (cmd && !cmd.hotkeys?.length) cmd.hotkeys = hotkeys as never;
+      },
+      removeDefaultHotkeys(commandId: string): void {
+        const cmd = app.commands.commands[commandId];
+        if (cmd) cmd.hotkeys = [];
+      },
+      getHotkeys(commandId: string): unknown[] {
+        return app.commands.commands[commandId]?.hotkeys ?? [];
+      },
+      setHotkeys(commandId: string, hotkeys: unknown[]): void {
+        const cmd = app.commands.commands[commandId];
+        if (cmd) cmd.hotkeys = hotkeys as never;
+      },
+      getDefaultHotkeys(commandId: string): unknown[] {
+        return app.commands.commands[commandId]?.hotkeys ?? [];
+      },
+    },
     plugins: {
       plugins: proxyPlugins(registry),
       enabledPlugins: new Set<string>(),
