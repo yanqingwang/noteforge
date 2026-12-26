@@ -138,16 +138,24 @@ struct GraphEdge {
 
 // ── Tauri Commands ──────────────────────────────────────────────────
 
+/// 打开 vault。**必须 async + spawn_blocking**：同步命令跑在主线程上，
+/// 首次访问 ~/Documents 会弹 macOS 授权框，授权未点前主线程被 IPC 调用卡住，
+/// 整个窗口停在首帧之前（白屏）。放到线程池后窗口照常渲染。
 #[tauri::command]
-fn open_vault(path: &str, state: tauri::State<'_, AppState>, app: tauri::AppHandle) -> Result<Vec<FileEntry>, String> {
-    state.ensure_open(path, &app)?;
-    let vault = state.vault.lock().map_err(|e| e.to_string())?;
-    let v = vault.as_ref().unwrap();
-    let tree = v.file_tree().map_err(|e| e.to_string())?;
-    // Cache it
-    let mut tc = state.tree_cache.lock().map_err(|e| e.to_string())?;
-    *tc = tree.clone();
-    Ok(tree)
+async fn open_vault(path: String, app: tauri::AppHandle) -> Result<Vec<FileEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        state.ensure_open(&path, &app)?;
+        let vault = state.vault.lock().map_err(|e| e.to_string())?;
+        let v = vault.as_ref().unwrap();
+        let tree = v.file_tree().map_err(|e| e.to_string())?;
+        // Cache it
+        let mut tc = state.tree_cache.lock().map_err(|e| e.to_string())?;
+        *tc = tree.clone();
+        Ok(tree)
+    })
+    .await
+    .map_err(|e| format!("任务执行失败: {e}"))?
 }
 
 #[tauri::command]

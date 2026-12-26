@@ -225,7 +225,9 @@ function App() {
     if (!initialized) {
       setInitialized(true);
       const last = localStorage.getItem('nf-last-vault');
-      if (last) openVault(last);
+      // 让首帧先画出来：冷启动时 open_vault 要扫整个 vault，首次还可能弹系统
+      // 目录授权框；先渲染空状态，用户能看到窗口在响应，而不是一片白。
+      if (last) setTimeout(() => void openVault(last), 60);
     }
   }, [initialized, openVault]);
 
