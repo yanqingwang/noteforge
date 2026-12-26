@@ -5,10 +5,7 @@
   "build": {
     "frontendDist": "../frontend/dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev",
-    "windows": {
-      "staticVCRuntime": true
-    }
+    "beforeDevCommand": "npm run dev"
   },
   "app": {
     "windows": [

@@ -8,12 +8,19 @@
 import { ViewPlugin, Decoration, WidgetType, EditorView } from "@codemirror/view";
 import { Language, syntaxTree } from "@codemirror/language";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
-import { RangeSet } from "@codemirror/state";
+import { RangeSet, type StateEffectType } from "@codemirror/state";
 import { StateField, type EditorState, type Extension } from "@codemirror/state";
+
 import { highlightCodeLines } from "./highlight";
 import { splitWikilink } from "./wikilink";
 import { LiveTableWidget, cellAtPos, firstCellAt, parseTable } from "./liveTable";
 import { isImagePath } from "../utils/renderable";
+
+/**
+ * @codemirror/language@6.12.4 的 d.ts 漏了 `Language.setState` 静态声明
+ * （运行时 dist/index.js 里存在），这里补一层类型映射，运行时行为不变。
+ */
+const langStatics = Language as unknown as { setState: StateEffectType<unknown> };
 
 // ── Widgets ─────────────────────────────────────────────────────────
 
@@ -323,7 +330,7 @@ function buildTableBlocks(state: EditorState): DecorationSet {
 export const liveTableField = StateField.define<DecorationSet>({
   create: (state) => buildTableBlocks(state),
   update(value, tr) {
-    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(Language.setState)))
+    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(langStatics.setState)))
       return buildTableBlocks(tr.state);
     return value;
   },
@@ -340,7 +347,7 @@ export const liveTableField = StateField.define<DecorationSet>({
 export const liveMathField = StateField.define<DecorationSet>({
   create: (state) => buildMathBlocks(state),
   update(value, tr) {
-    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(Language.setState)))
+    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(langStatics.setState)))
       return buildMathBlocks(tr.state);
     return value;
   },
@@ -1034,7 +1041,8 @@ const blockClickFix = EditorView.domEventHandlers({
       // CM6 的 mousedown 会在我们之后再次把选区设到块外，延迟一帧覆盖
       const target = contentPos(view.state, b.bodyFrom, b.to);
       requestAnimationFrame(() => {
-        if (view.destroyed) return;
+        const viewAlive = view as unknown as { destroyed: boolean };
+        if (viewAlive.destroyed) return;
         view.dispatch({ selection: { anchor: target } });
       });
       event.preventDefault();

@@ -129,7 +129,8 @@ function obsidianGlobals(): unknown[] {
   const create = (parent: HTMLElement | DocumentFragment | null, tag: string, o?: {
     cls?: string | string[]; text?: string; attr?: Record<string, string>; title?: string; type?: string;
   }) => {
-    const el = (doc() ?? (parent as Document)).createElement(tag);
+    const target = doc() ?? (parent as unknown as Document);
+    const el = target.createElement(tag);
     if (o?.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
     if (o?.text !== undefined) el.textContent = o.text;
     if (o?.title !== undefined) el.title = o.title;

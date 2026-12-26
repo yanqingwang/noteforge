@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
+import { EditorState, type StateEffectType, type StateField } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { Language } from "@codemirror/language";
 import { GFM } from "@lezer/markdown";
@@ -538,8 +538,12 @@ describe("live 表格/公式字段跟随语法树更新", () => {
     const before = view.state.field(liveTableField);
     expect(countBlocks(before)).toBe(1);
     // 解析 worker 补完时只派发 Language.setState（带上新 LanguageState）：字段必须被重建
-    const lang = view.state.field(Language.state);
-    view.dispatch({ effects: Language.setState.of(lang) });
+    const langStatics = Language as unknown as {
+      state: StateField<unknown>;
+      setState: StateEffectType<unknown>;
+    };
+    const lang = view.state.field(langStatics.state);
+    view.dispatch({ effects: langStatics.setState.of(lang) });
     const after = view.state.field(liveTableField);
     expect(after).not.toBe(before);
     expect(countBlocks(after)).toBe(1);

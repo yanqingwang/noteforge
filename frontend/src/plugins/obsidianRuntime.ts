@@ -237,7 +237,7 @@ class ObsidianRuntime {
    * 主区域 flex 布局，中间主区自动伸缩，不会以浮层形式盖住内容。
    * 宿主没提供时回退到 position:fixed 浮层（独立运行 / 测试环境用）。
    */
-  private ensureDock(type: string): HTMLElement {
+  private ensureDock(type: string): HTMLElement | null {
     const host = this.opts?.rightDockContainer?.();
     if (!host) {
       // 宿主已注册右侧栏，只是这一刻还没挂载（React 下一帧才渲染）：

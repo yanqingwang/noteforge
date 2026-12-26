@@ -479,7 +479,7 @@ module.exports = Demo;
       rightDockContainer: () => dockHost,
       setRightDockVisible: () => {},
     });
-    const cmd = obsidianRuntime.api!.app.commands.commands["demo:open"];
+    const cmd = obsidianRuntime.getApi()!.app.commands.commands["demo:open"];
     await cmd.callback?.();
     expect(dockHost.querySelectorAll(".view-content").length).toBe(1);
     expect(dockHost.textContent).toContain("leaf view body");
@@ -496,7 +496,7 @@ module.exports = Demo;
       openFile: async () => undefined,
       ensureViewContainer: async () => null,
     });
-    const files = obsidianRuntime.api!.app.metadataCache.getCachedFiles();
+    const files = obsidianRuntime.getApi()!.app.metadataCache.getCachedFiles();
     expect(files.length).toBeGreaterThan(0);
     expect(files.every((f) => typeof f === "string")).toBe(true);
     obsidianRuntime.dispose();
@@ -510,7 +510,7 @@ module.exports = Demo;
       openFile: async () => undefined,
       ensureViewContainer: async () => null,
     });
-    const app = obsidianRuntime.api!.app as unknown as {
+    const app = obsidianRuntime.getApi()!.app as unknown as {
       hotkeyManager: { addDefaultHotkeys(id: string, hk: unknown[]): void };
       commands: { commands: Record<string, { hotkeys?: unknown[] }> };
     };

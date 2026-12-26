@@ -3,7 +3,7 @@
 # PKGBUILD for NoteForge - local-first knowledge management application
 
 pkgname=noteforge
-pkgver=0.4.1
+pkgver=0.5.1
 pkgrel=1
 pkgdesc="NoteForge - local-first Markdown knowledge management application (Rust)"
 arch=('x86_64' 'aarch64')
@@ -32,11 +32,10 @@ build() {
 
     # 复用项目 target 缓存（干净克隆时自然全量编译）；可用环境变量覆盖
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${_project_root}/target}"
-    # Use cargo tauri build for proper asset embedding; fallback to cargo build
-    cargo tauri build --no-bundle 2>/dev/null || \
-    cargo build --release --workspace
-    # CLI 工具（tauri build 只产出桌面二进制）
+    # CLI 工具先编；cargo tauri build 放最后，确保带 custom-protocol（内嵌前端）的
+    # 桌面二进制不会被裸 cargo build 的产物覆盖，且配置错误不再被静默吞掉。
     cargo build --release --workspace --bins
+    cargo tauri build --no-bundle
 }
 
 check() {
