@@ -593,3 +593,10 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
 | `vite build` | ✅ 通过（警告为既有的 chunk 体积 / 动态导入，非本轮引入） |
 | Chromium 实测（内置路径） | ✅ 隐藏用户目录的 vault-agent 后仍从内置目录加载、AI 面板撑满右侧栏、欢迎语正常、0 未捕获异常；工具栏按钮与直接 openView 都能打开；插件管理显示「内置」徽标；Excalidraw 恢复 `isReady` + 80 命令 |
+
+**打包安装（0.5.1）**
+- `tauri build --bundles app` → 14.23 MiB（较 0.5.0 的 14.02 增 +0.21 MiB，即内置插件 3 文件 176KB）。
+- `/Applications/NoteForge.app` 内 `Contents/Resources/builtin-plugins/vault-agent/{main.js,styles.css,manifest.json}` 三文件齐全；前端 `index-Cw7yTsX7.js`。
+- 启动截图 `installed-051.png`：新空状态「从一个想法开始」+ ⌘O/⌘N/⌘P、状态栏「已打开「wk」·5286 篇」、工具栏蓝色 Sparkles「AI 助手」按钮均在。
+- 左侧图标条出现 `bot-message-square`（vault-agent ribbon）——证明内置插件在真实打包 App 里已从 `Contents/Resources/builtin-plugins` 成功加载。
+- 安装版仍只做外壳验收：辅助功能权限未授予（`-25211`），无法脚本化点击应用内；面板打开行为由 harness（同一份前端构建 + 真实内置目录）验收。
