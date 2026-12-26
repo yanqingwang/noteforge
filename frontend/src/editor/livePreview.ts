@@ -6,7 +6,7 @@
  * 语义渲染仍以 comrak 为准绳（preview/split pane），本插件只负责视觉。
  */
 import { ViewPlugin, Decoration, WidgetType, EditorView } from "@codemirror/view";
-import { syntaxTree } from "@codemirror/language";
+import { Language, syntaxTree } from "@codemirror/language";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { RangeSet } from "@codemirror/state";
 import { StateField, type EditorState, type Extension } from "@codemirror/state";
@@ -295,11 +295,15 @@ function buildTableBlocks(state: EditorState): DecorationSet {
 /**
  * 块级表格装饰的稳定字段：文档/光标变化时重建，widget 的 eq/updateDOM
  * 负责复用旧 DOM —— 光标与输入法组合不会被重建打断。
+ *
+ * 语法树也参与判断：后台解析补齐后面几屏的 Table 节点时只会派发一个
+ * Language.setState 事务（文档与选区都没变），漏掉它就永远拿不到表。
  */
 export const liveTableField = StateField.define<DecorationSet>({
   create: (state) => buildTableBlocks(state),
   update(value, tr) {
-    if (tr.docChanged || tr.selection) return buildTableBlocks(tr.state);
+    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(Language.setState)))
+      return buildTableBlocks(tr.state);
     return value;
   },
   provide: (field) => EditorView.decorations.from(field),
@@ -315,7 +319,8 @@ export const liveTableField = StateField.define<DecorationSet>({
 export const liveMathField = StateField.define<DecorationSet>({
   create: (state) => buildMathBlocks(state),
   update(value, tr) {
-    if (tr.docChanged || tr.selection) return buildMathBlocks(tr.state);
+    if (tr.docChanged || tr.selection || tr.effects.some(e => e.is(Language.setState)))
+      return buildMathBlocks(tr.state);
     return value;
   },
   provide: (field) => EditorView.decorations.from(field),

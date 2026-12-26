@@ -3,12 +3,13 @@
  * 与「触及即展开」粒度，以及块内空白点击的重定向（contentPos / hiddenSourcePos）。
  */
 import { describe, it, expect } from "vitest";
-import { Decoration, EditorView } from "@codemirror/view";
+import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import { EditorState } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
+import { Language } from "@codemirror/language";
 import { GFM } from "@lezer/markdown";
 import { nfExtensions } from "./extensions";
-import { buildLiveDecorationsForTest, shouldReveal, contentPos, hiddenSourcePos } from "./livePreview";
+import { buildLiveDecorationsForTest, shouldReveal, contentPos, hiddenSourcePos, liveTableField } from "./livePreview";
 import { mdLanguage } from "./markdownLang";
 
 /** 光标落在指定位置（用于「触及才展开」的粒度测试）。 */
@@ -491,5 +492,41 @@ describe("contentPos / hiddenSourcePos（块内空白点击）", () => {
     const bounds = { from: 0, to: 10, bodyFrom: 0, bodyTo: 10, whole: true };
     expect(hiddenSourcePos(5, bounds)).toBe(true);
     expect(hiddenSourcePos(0, bounds)).toBe(true);
+  });
+});
+
+describe("live 表格/公式字段跟随语法树更新", () => {
+  const countBlocks = (field: DecorationSet) => {
+    let n = 0;
+    field.between(0, 1 << 30, () => { n++; });
+    return n;
+  };
+
+  it("后台解析补完语法树后（只有 Language.setState 事务）表格装饰随之出现", () => {
+    const table = "| 指标 | 数据 |\n|------|------|\n| 全球岗位 | 31,000+ |\n";
+    const filler = Array.from({ length: 60 }, (_, i) => `## 段落 ${i}\n\n这是第 ${i} 段正文。\n`).join("\n");
+    const doc = `${filler}\n${table}\n## 结尾\n\n尾段。\n`;
+    const makeView = (d: string) => new EditorView({
+      parent: document.body,
+      state: EditorState.create({
+        doc: d,
+        selection: { anchor: 0 },
+        extensions: [mdLanguage(), ...nfExtensions({ live: true, lineNumbers: false, getFiles: () => [] })],
+      }),
+    });
+    // 首屏（只有前 200 字符）：表格还没解析出来，字段为空
+    const head = makeView(doc.slice(0, 200));
+    expect(countBlocks(head.state.field(liveTableField))).toBe(0);
+    head.destroy();
+    const view = makeView(doc);
+    const before = view.state.field(liveTableField);
+    expect(countBlocks(before)).toBe(1);
+    // 解析 worker 补完时只派发 Language.setState（带上新 LanguageState）：字段必须被重建
+    const lang = view.state.field(Language.state);
+    view.dispatch({ effects: Language.setState.of(lang) });
+    const after = view.state.field(liveTableField);
+    expect(after).not.toBe(before);
+    expect(countBlocks(after)).toBe(1);
+    view.destroy();
   });
 });
