@@ -56,8 +56,9 @@
   --nf-border: #333333;
   --nf-border-strong: #3c3c3c;
   --nf-text: #d4d4d4;
-  --nf-muted: #9a9a9a;
-  --nf-faint: #777777;
+  /* 暗色下把次级文字提亮：#9a/#77 在 #1e/#25 上对比度偏低，长文阅读吃力 */
+  --nf-muted: #b4b4b4;
+  --nf-faint: #929292;
   --nf-hover: #333333;
   --nf-selected: #2a5d8f;
   --nf-accent: #6cb2ff;
@@ -177,6 +178,18 @@
 .nf-brand { font-weight: 700; color: var(--nf-text); margin-right: 8px; font-size: 12px; }
 .nf-muted { color: var(--nf-muted); }
 .nf-faint { color: var(--nf-faint); }
+/* 状态栏插件错误徽标：常驻可点开插件管理，不再被下一条「就绪」冲掉 */
+.nf-status-error {
+  flex-shrink: 0;
+  border: 1px solid var(--nf-error-border);
+  background: var(--nf-error-bg);
+  color: var(--nf-danger);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.nf-status-error:hover { filter: brightness(0.96); }
 
 /* chrome 按钮：默认低对比、hover 才显形（Zed 交互） */
 .nf-btn {
@@ -197,6 +210,14 @@
 /* AI 助手按钮：轻微着色，让它在一排灰色图标里一眼可辨 */
 .nf-btn.nf-btn-ai { color: var(--nf-accent); }
 .nf-btn.nf-btn-ai:hover { background: var(--nf-accent-bg); color: var(--nf-accent); }
+/* 主操作按钮（空状态引导等）：强调色底，让第一次打开就知道点哪里 */
+.nf-btn.nf-btn-primary {
+  background: var(--nf-brand);
+  color: var(--nf-on-brand);
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+.nf-btn.nf-btn-primary:hover { background: var(--nf-brand); color: var(--nf-on-brand); filter: brightness(1.1); }
 
 .nf-rail-btn {
   width: 30px;

@@ -600,3 +600,15 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 - 启动截图 `installed-051.png`：新空状态「从一个想法开始」+ ⌘O/⌘N/⌘P、状态栏「已打开「wk」·5286 篇」、工具栏蓝色 Sparkles「AI 助手」按钮均在。
 - 左侧图标条出现 `bot-message-square`（vault-agent ribbon）——证明内置插件在真实打包 App 里已从 `Contents/Resources/builtin-plugins` 成功加载。
 - 安装版仍只做外壳验收：辅助功能权限未授予（`-25211`），无法脚本化点击应用内；面板打开行为由 harness（同一份前端构建 + 真实内置目录）验收。
+
+### 体验审计 P1/P2 第二轮（0.5.1）
+
+| 检查项 | 结果 |
+|---|---|
+| 工具栏瘦身 | ✅ 由 10 个图标减到 7 个（移除「返回上一页」「底部面板」，后者收进「…」菜单）；移除未使用的 `activeGroup` |
+| 空状态可行动 | ✅ 从纯文字改为「＋ 新建笔记」（品牌色主按钮）+「快速打开…」两个可点击入口，快捷键仍按平台显示 |
+| 暗色主题对比度 | ✅ `--nf-muted` `#9a9a9a`→`#b4b4b4`、`--nf-faint` `#777777`→`#929292`；Chromium 暗色截图确认次级文案清晰 |
+| 插件错误常驻 | ✅ 状态栏新增 ⚠ 徽标（显示失败插件数，点击进插件管理），不再被下一条「就绪」冲掉；新增 2 条 `StatusBar.test.tsx` 测试 |
+| 插件命令数实时化 | ✅ `list()` 按当前注册表刷新命令/视图数，Excalidraw 异步补注册的 80 条命令不再显示为 0 |
+| 回归 | ✅ 485 tests / 36 files；`tsc --noEmit` 0 错误；`oxlint src` 0 告警；`vite build` 通过 |
+| 打包安装 | ✅ 重建前端 `index-Crj0ZQJV.js` 并重装 `/Applications/NoteForge.app`，内置 `vault-agent` 三文件齐全，启动截图正常 |

@@ -58,6 +58,9 @@ interface EditorPaneProps {
   focusMode?: boolean;
   /** 打字机模式：光标行垂直居中 */
   typewriterMode?: boolean;
+  /** 空状态快捷入口（未打开笔记时显示） */
+  onNewNote?: () => void;
+  onQuickOpen?: () => void;
 }
 
 export type { ViewMode };
@@ -67,6 +70,7 @@ const AUTO_SAVE_MS = 2000;
 const EditorPane = memo(function EditorPane({
   content, previewHtml, activeFile, files = [], onNavigate, mode: externalMode, onSetMode, onContentChange, onStatus, onOutline, theme = "light", htmlFile = null, vaultConfig = null, vaultPath = "",
   tags = [], pendingAnchor = null, onAnchorConsumed, focusMode = false, typewriterMode = false,
+  onNewNote, onQuickOpen,
 }: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -460,7 +464,7 @@ const EditorPane = memo(function EditorPane({
         }} />
         {!activeFile && effectiveMode !== "preview" && !showHtml && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
-            justifyContent: "center", color: "var(--nf-muted)", pointerEvents: "none", background: "var(--nf-bg)" }}>
+            justifyContent: "center", color: "var(--nf-muted)", background: "var(--nf-bg)" }}>
             <div style={{ textAlign: "center", maxWidth: 360, lineHeight: 1.7 }}>
               <div style={{ fontSize: 40, opacity: 0.25, marginBottom: 6 }}>✦</div>
               <div style={{ fontSize: 15, color: "var(--nf-text)", fontWeight: 500, marginBottom: 10 }}>从一个想法开始</div>
@@ -475,6 +479,12 @@ const EditorPane = memo(function EditorPane({
                 · 命令面板
                 <span className="nf-shortcut" style={{ margin: "0 3px" }}>{hotkeyLabel("command-palette") ?? "Ctrl+P"}</span>
               </div>
+              {(onNewNote || onQuickOpen) && (
+                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
+                  {onNewNote && <button className="nf-btn nf-btn-primary" onClick={onNewNote}>＋ 新建笔记</button>}
+                  {onQuickOpen && <button className="nf-btn" onClick={onQuickOpen}>快速打开…</button>}
+                </div>
+              )}
             </div>
           </div>
         )}

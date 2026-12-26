@@ -26,7 +26,7 @@ import { appVersion } from "./version";
 import type { OutlineItem } from "./editor/bridge";
 import { Icon } from "./components/Icon";
 import {
-  FolderOpen, FilePlus2, Save, ArrowLeft, Search, Command, PanelLeft,
+  FolderOpen, FilePlus2, Save, Search, Command, PanelLeft,
   Puzzle, Blocks, Settings, Info, Database, Image as ImageIcon, Pin, X, Folder, List, Hash,
   Sparkles,
 } from "lucide-react";
@@ -348,14 +348,6 @@ function App() {
     }
   };
   handleSetViewModeRef.current = (m) => handleSetMode(m);
-  const activeGroup = (() => {
-    const find = (n: any): any => {
-      if (n?.tabs?.length > 0) return n;
-      if (n?.children) for (const c of n.children) { const r = find(c); if (r) return r; }
-      return null;
-    };
-    return find(state.main);
-  })();
   const cache = activeFile ? contentCache[activeFile] : null;
 
   // ── 外部文件变更：本地磁盘改动后自动刷新显示内容 ──────────────────
@@ -575,6 +567,12 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pluginTick],
   );
+  // 插件错误常驻状态栏：错误只在瞬时状态提示里一闪而过，用户很难注意到
+  const pluginErrors = useMemo(
+    () => obsidianRuntime.list().filter((p) => p.enabled && p.error).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pluginTick],
+  );
 
   const commands = useMemo(() => {
     const base: { id: string; name: string; shortcut?: string; action: () => void }[] = [
@@ -638,14 +636,6 @@ function App() {
         <button className="nf-btn" onClick={() => handleBrowse()} title="打开 Vault"><Icon as={FolderOpen} /></button>
         <button className="nf-btn" onClick={newNote} title="新建笔记"><Icon as={FilePlus2} /></button>
         <button className="nf-btn" onClick={saveNote} title="保存 (Ctrl+S)"><Icon as={Save} /></button>
-        <button className="nf-btn" onClick={() => {
-          if (activeGroup && activeGroup.tabs.length > 1) {
-            const prev = activeGroup.activeIndex > 0 ? activeGroup.activeIndex - 1 : 0;
-            if (prev !== activeGroup.activeIndex) {
-              dispatch({ type: 'SELECT_TAB', groupId: activeGroup.id, tabId: activeGroup.tabs[prev].id } as any);
-            }
-          }
-        }} title="返回上一页"><Icon as={ArrowLeft} /></button>
         <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => setShowQuickSwitcher(true)} title="快速切换 (Ctrl+O)"><Icon as={Search} /></button>
         <button className="nf-btn" onClick={() => setShowCommandPalette(true)} title="命令面板 (Ctrl+P)"><Icon as={Command} /></button>
@@ -656,7 +646,6 @@ function App() {
         )}
         <div className="nf-divider-v" />
         <button className="nf-btn" onClick={() => setSidebarVisible(s => !s)} title="切换侧栏"><Icon as={PanelLeft} /></button>
-        <button className="nf-btn" onClick={() => setBottomDockVisible(v => !v)} title="底部面板 (Ctrl+J)"><Icon as={Database} /></button>
         <DropdownMenu label="..." items={quickActions} />
         <div className="nf-spacer" />
         {vaultPath && <span className="nf-muted" style={{ fontSize: 12, marginRight: 8 }}>{noteCount} 篇笔记</span>}
@@ -752,6 +741,8 @@ function App() {
             typewriterMode={typewriterMode}
             pendingAnchor={pendingAnchor}
             onAnchorConsumed={consumeAnchor}
+            onNewNote={newNote}
+            onQuickOpen={() => setShowQuickSwitcher(true)}
             onStatus={(msg) => {
               dispatch({ type: 'SET_STATUS', text: msg } as any);
               // 编辑器自动保存/桥接保存成功后，防抖重建标签索引
@@ -828,6 +819,8 @@ function App() {
         cursor={cursorInfo}
         mode={viewMode === "live" ? "即输即显" : viewMode === "source" ? "源码" : viewMode === "preview" ? "预览" : "分栏"}
         wordCount={cursorInfo?.words}
+        pluginErrors={pluginErrors}
+        onPluginErrorsClick={() => setPluginSettingsOpen(true)}
         right={
           <>
             <button className="nf-toggle" data-on={focusMode}

@@ -132,6 +132,7 @@ export function buildMenus(ctx: MenuContext): AppMenus {
     { label: "保存", shortcut: hotkeyLabel("save"), action: ctx.saveNote },
     { divider: true },
     { label: "切换侧栏", action: ctx.toggleSidebar },
+    { label: "底部面板", shortcut: hotkeyLabel("toggle-bottom-dock"), action: ctx.toggleBottomDock },
     { label: "快速切换", shortcut: hotkeyLabel("quick-switcher"), action: ctx.openQuickSwitcher },
     { label: "命令面板", shortcut: hotkeyLabel("command-palette"), action: ctx.openCommandPalette },
     { divider: true },
