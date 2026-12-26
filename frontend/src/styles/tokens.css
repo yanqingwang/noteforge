@@ -454,10 +454,23 @@
   --text-error: var(--nf-danger);
   --text-warning: var(--nf-warning);
   --text-success: var(--nf-success);
-  --interactive-accent: var(--nf-bg);
-  --interactive-accent-hover: var(--nf-hover);
+  /* 强调色在明暗两套下都必须是可见的品牌色：此前浅色映射到 --nf-bg（白），
+     插件里的选中态/进度条/开关在浅色下等于不可见 */
+  --interactive-accent: var(--nf-brand);
+  --interactive-accent-hover: var(--nf-brand);
   --interactive-normal: var(--nf-chrome);
   --interactive-hover: var(--nf-hover);
+  --background-modifier-success: var(--nf-success);
+  --background-modifier-success-hover: var(--nf-success);
+  --icon-color: var(--nf-muted);
+  --icon-color-hover: var(--nf-text);
+  --icon-color-active: var(--nf-accent);
+  --shadow-s: var(--nf-shadow);
+  --size-4-2: 2px;
+  --size-4-4: 4px;
+  --size-4-12: 12px;
+  --size-4-16: 16px;
+  --size-4-24: 24px;
   --font-ui-small: 12px;
   --font-ui-smaller: 11px;
   --font-ui-medium: 13px;
@@ -468,8 +481,9 @@
   --safe-area-inset-bottom: 0px;
 }
 [data-nf-theme="dark"] {
-  /* 暗色下按钮用品牌色保证可读，浅色下按钮沿用 Obsidian 的中性灰底 */
+  /* 暗色用更亮的蓝，保证在 #1e1e1e 上的对比度 */
   --interactive-accent: var(--nf-accent);
+  --interactive-accent-hover: var(--nf-accent);
   --text-on-accent: #0d1b2a;
 }
 

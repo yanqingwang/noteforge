@@ -636,3 +636,29 @@ lucide 的 id（`addRibbonIcon("map")`、`addRibbonIcon("bot-message-square")`�
 | 前端回归 | ✅ 487 tests / 37 files（新增 2 条：`askAi` 预填输入框 / `Events` 异步 rejection 兜底） |
 | `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
 | Chromium 实测（真实 App harness） | ✅ 6 个已启用插件全加载、0 未捕获异常；「…」菜单首项点击后面板打开、输入框值 = `请分析下面这段内容（来自当前笔记 [[HCM跟HRM差别.md]]）：\n\n> 力资本管理（Human Capi\n\n`；暗色下欢迎语 `#b4b4b4`、正文 `#d4d4d4`、`--interactive-accent: #6cb2ff`、发送按钮品牌蓝 `rgb(37,99,235)`、停止按钮警示红 `rgb(239,106,106)` |
+
+### HEIC 图片加载 + 首帧白屏修复（0.5.1 第五轮）
+
+用户反馈：`![[IMG_20261117_102354.heic]]` 在即输即显里显示不出来。
+
+| 缺陷 | 根因 | 修法 |
+|---|---|---|
+| HEIC 图片显示成原始文本 | 前端图片扩展名白名单只有 png/jpg/gif/svg/webp/bmp/ico，`![[x.heic]]` 被当成普通嵌入跳过 | `utils/renderable.ts` 新增 `IMAGE_EXTS`/`isImagePath` 单一来源，覆盖 heic/heif/avif/tif/tiff，livePreview / htmlAssets / Obsidian 图片视图统一引用 |
+| 即使识别出来，`<img>` 仍不显示 | 后端 `read_file_data` 的 MIME 只有 5 种，HEIC 落到 `application/octet-stream` | 抽 `image_mime()`（大小写不敏感，补 bmp/ico/avif/heic/heif/tiff），新增 2 条 Rust 单测 |
+| 不支持 HEIC 的引擎显示破图标 | 只写了 `onerror` 为空 | 解码失败收起 `<img>`，改为「📎 文件名」提示条，点击把光标放回源码行 |
+
+**引擎实测**：WKWebView 原生可解码 HEIC（`file://` 与 `data:image/heic;base64` 均得 3072×4096）；Chromium 不能，故在 Chromium harness 里走提示条降级路径。
+**数据完整性**：`makeImageSrcResolver` 返回 `data:image/heic;base64,…`，解码后 3475200 字节 ≈ 原文件 3475199 字节。
+
+**顺带修复：冷启动白屏**
+- 根因：`open_vault` 是同步 Tauri 命令，跑在主线程；首次访问 `~/Documents` 弹系统授权框，授权未点前主线程被 IPC 调用占住，窗口停在首帧之前。
+- 修法：`open_vault` 改 `async` + `spawn_blocking`；前端自动打开上次 vault 延后 60ms，先画出空状态。
+- 验收：重装后冷启动截图，窗口立刻显示完整界面（侧栏 1864 / 5288 篇笔记、即输即显表格正常），无白屏。
+
+**顺带修复**：Obsidian 变量桥接里 `--interactive-accent` 浅色下映射到 `--nf-bg`（白色），插件选中态/进度条在浅色下不可见 → 改为品牌色；暗色保持 `#6cb2ff`，并补 `--icon-color*` / `--background-modifier-success` / `--size-4-*` 等变量。
+
+| 检查项 | 结果 |
+|---|---|
+| 前端回归 | ✅ 489 tests / 37 files（新增 HEIC 渲染、解码失败降级 2 条） |
+| Rust 回归 | ✅ 22 tests（新增 MIME 映射 2 条） |
+| `tsc --noEmit` / `oxlint src` | ✅ 0 错误 / 0 告警 |
